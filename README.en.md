@@ -223,6 +223,9 @@ screen; when you die, the game shows your position.
 Endpoints: `GET /api/start`, `POST /api/score`, `GET /api/ranking?board=all|dino|cat|dog|bunny|chick|peng`,
 `POST /api/name`, `POST /api/delete`. `ranking` accepts `period=week|all`.
 
+Upstash archives free databases that go unused for a while: a daily Vercel cron ([vercel.json](vercel.json)) calls
+`GET /api/ping`, which makes one tiny read to keep the database active.
+
 **Privacy:** only your nickname (in capitals), your best score and a random id generated on your device are stored.
 The *Delete my data* button on the ranking screen (with double confirmation) removes your nickname and your scores
 from every board and generates a new id. Ranking queries are rate-limited per IP to keep costs down.

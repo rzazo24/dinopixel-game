@@ -221,6 +221,9 @@ Ranking online con **apodo**, en dos periodos: **Semana** (se reinicia sola cada
 Endpoints: `GET /api/start`, `POST /api/score`, `GET /api/ranking?board=all|dino|cat|dog|bunny|chick|peng`,
 `POST /api/name`, `POST /api/delete`. `ranking` acepta `period=week|all`.
 
+Upstash archiva las bases gratuitas que pasan un tiempo sin uso: un *cron* diario de Vercel ([vercel.json](vercel.json))
+llama a `GET /api/ping`, que hace una lectura mínima para mantenerla activa.
+
 **Privacidad:** solo se guardan tu apodo (en mayúsculas), tu mejor puntuación y un id aleatorio generado en tu
 dispositivo. El botón *Borrar mis datos* de la pantalla de ranking (con doble confirmación) elimina tu apodo y tus
 puntuaciones de todos los tableros y genera un id nuevo. La consulta del ranking está limitada por IP para acotar el

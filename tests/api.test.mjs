@@ -1,5 +1,6 @@
 // API tests: validation, anti-cheat, weekly + all-time boards, animal icons, delete, rate limits.
 import { createRequire } from 'node:module';
+import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, sleep, freePort, suite, startMockRedis, startSite, runUnconfigured } from './lib.mjs';
 
@@ -21,6 +22,14 @@ try {
   t.check('start -> 503 without Redis', runUnconfigured('start.js').status === 503);
   t.check('ranking -> 503 without Redis', runUnconfigured('ranking.js').status === 503);
   t.check('score -> 503 without Redis', runUnconfigured('score.js', { method: 'POST', body: {} }).status === 503);
+
+  /* ---- daily keep-alive (Vercel cron) ---- */
+  t.check('ping -> 503 without Redis', runUnconfigured('ping.js').status === 503);
+  const before = redis.log.length, ping = await get('/api/ping');
+  t.check('ping reaches Redis with a single read', ping.status === 200 && ping.body.ok && redis.log.slice(before).join() === 'ZCARD', redis.log.slice(before));
+  t.check('ping: POST -> 405', (await post('/api/ping', {})).status === 405);
+  const crons = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).crons || [];
+  t.check('vercel.json calls the ping once a day', crons.some((c) => c.path === '/api/ping' && /^\d+ \d+ \* \* \*$/.test(c.schedule)), crons);
 
   /* ---- run token ---- */
   const tk = await get('/api/start');

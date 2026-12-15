@@ -39,11 +39,11 @@ export function suite(name) {
 
 /* ---------- in-memory Redis (only the commands the API uses) ---------- */
 export async function startMockRedis(port) {
-  const kv = new Map(), z = new Map(), h = new Map();
+  const kv = new Map(), z = new Map(), h = new Map(), log = [];   // log: every command received
   const zs = (k) => z.get(k) || (z.set(k, new Map()), z.get(k));
   const hs = (k) => h.get(k) || (h.set(k, new Map()), h.get(k));
   function run(c) {
-    const [op, ...a] = c; const O = String(op).toUpperCase();
+    const [op, ...a] = c; const O = String(op).toUpperCase(); log.push(O);
     switch (O) {
       case 'SET': { const nx = a.slice(2).map(String).includes('NX'); if (nx && kv.has(a[0])) return null; kv.set(a[0], String(a[1])); return 'OK'; }
       case 'GET': return kv.has(a[0]) ? kv.get(a[0]) : null;
@@ -81,7 +81,7 @@ export async function startMockRedis(port) {
     });
   });
   await new Promise((r) => server.listen(port, r));
-  return { close: () => server.close(), reset: () => { kv.clear(); z.clear(); h.clear(); } };
+  return { log, close: () => server.close(), reset: () => { kv.clear(); z.clear(); h.clear(); } };
 }
 
 /* ---------- static site + API functions, like Vercel ---------- */
