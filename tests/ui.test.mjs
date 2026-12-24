@@ -76,7 +76,7 @@ try {
   await esc(); await sleep(100);
   t.check('Esc closes help', await hidden('help'));
   await click('ach-btn'); await sleep(200);
-  t.check('achievements screen: 0/28 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/28' && (await ev(`document.querySelectorAll('.ach').length`)) === 28);
+  t.check('achievements screen: 0/29 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/29' && (await ev(`document.querySelectorAll('.ach').length`)) === 29);
   await esc(); await sleep(100);
   t.check('Esc closes achievements', await hidden('ach'));
 
@@ -90,7 +90,7 @@ try {
   await ev(`window.__shared = null; navigator.share = (d) => { window.__shared = d; return Promise.resolve(); }`);
   await click('share-btn'); await sleep(200);
   const shared = await ev('window.__shared');
-  t.check('share sends score, animal and link', /puntos con Dino en DinoPixel/.test(shared?.text || '') && /\/$/.test(shared?.url || ''), shared);
+  t.check('share sends score, animal and link', /puntos con Dino en DinoPixel/.test(shared?.text || '') && /\/\?duel=[0-9a-z]+\.\d+\.dino\.n$/.test(shared?.url || ''), shared);
   t.check('sharing earns "Embajador"', await ev(`!!__dp.ach.share`));
   await click('pause-btn'); await sleep(150);
   t.check('pause menu hides the share button', !(await hidden('pause')) && (await hidden('share-btn')));
@@ -876,6 +876,67 @@ try {
   await fresh(); await startRun('dino'); await noObstacles(); await ev(`__dp.setScore(100)`); await sleep(100);
   t.check('ghost: no ghost and no "new record" on your first run', !(await ev(`__dp.recordBeat`)) && !(await ev(`__dp.textBoxes.some(b => b.t === 'RÉCORD')`)));
   await ev(`clearInterval(window.__clr)`);
+
+  {
+  /* ---- link duels ---- */
+  // the course: obstacle n depends only on the seed and n
+  const course = (seed, scores) => ev(`(() => { __dp.setSeed(${seed}); return JSON.stringify(${JSON.stringify(scores)}.map((v) => { __dp.setScore(v); __dp.o.length = 0; __dp.items.length = 0; __dp.spawn();
+    const o = __dp.o[0]; return [o.type, o.w, o.h, o.dy, Math.round(__dp.gap - __dp.speed * 30)]; })); })()`);
+  await fresh(); await startRun('dino'); await noObstacles(); await ev(`clearInterval(window.__clr)`); await click('pause-btn');
+  const flat = Array(30).fill(400), c1 = await course(12345, flat), c2 = await course(12345, flat), c3 = await course(999, flat);
+  t.check('duel: the same seed gives the same course', c1 === c2, [c1, c2]);
+  t.check('duel: another seed gives another course', c1 !== c3);
+  t.check('duel: the course has variety', new Set(JSON.parse(c1).map(String)).size > 10, c1);
+  const drift = JSON.parse(await course(12345, flat.map((v, i) => (i < 10 ? 100 : v))));   // a different score for a while...
+  t.check('duel: after the scores drift apart the course lines up again', JSON.stringify(drift.slice(10)) === JSON.stringify(JSON.parse(c1).slice(10)));
+  await click('home'); await startRun('dino'); const s1 = await ev(`__dp.runSeed`);
+  await click('pause-btn'); await click('home'); await startRun('dino');
+  t.check('duel: every normal run gets its own seed', (await ev(`__dp.runSeed`)) !== s1);
+  // the link: what is sent is what is read, and odd links are ignored
+  const back = await ev(`(() => { const u = new URL(__dp.duelLink(4000000000, 4230.7, __dp.ANIMALS[1], true, 'ÑU 1.A')); const d = __dp.parseDuel(u.search); return [d.seed, d.score, d.animal.id, d.mode, d.name]; })()`);
+  t.check('duel: the link carries seed, score, animal, mode and nickname', JSON.stringify(back) === JSON.stringify([4000000000, 4230, 'cat', 'hard', 'ÑU 1.A']), back);
+  t.check('duel: broken links are ignored', await ev(`['', '?duel=', '?duel=abc', '?duel=abc.50.unicorn.n', '?duel=abc.5.dino.n', '?duel=abc.99999999.dino.n', '?duel=abc.50.dino.z', '?duel=.50.dino.n'].every((q) => __dp.parseDuel(q) === null)`));
+  t.check('duel: a name that is not a nickname is replaced', await ev(`['<b>X</b>', 'DEMASIADOLARGO', '../X', ''].every((n) => __dp.parseDuel('?duel=abc.50.dino.n.' + encodeURIComponent(n)).name === 'TU RIVAL')`));
+  // playing one
+  const duelUrl = (q) => base + '/index.html?test=1&season=off&duel=' + q;
+  await fresh(`localStorage.setItem('dp-nick', 'ANA'); localStorage.setItem('dp-mode', 'zen'); localStorage.setItem('dp-hi-dino', '260')`);
+  await chrome.goto(duelUrl('3039.300.cat.h.RAUL'), 1400);
+  t.check('duel: the menu shows the challenge instead of the tag line', !(await hidden('duel')) && (await hidden('tag')) && /RAUL te reta! 300 puntos con Gato en difícil/.test(await ev(`document.getElementById('duel-text').textContent`)) && (await ev(`document.querySelector('#play span').textContent`)) === 'JUGAR DUELO', await ev(`document.getElementById('duel-text').textContent`));
+  t.check('duel: the mode buttons are hidden (the duel sets the mode)', (await hidden('mode')) && (await hidden('zone')));
+  await chrome.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 340, deviceScaleFactor: 2, mobile: true }); await sleep(400);
+  const duelOver = await ev(`document.documentElement.scrollHeight - innerHeight`);
+  await chrome.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 560, deviceScaleFactor: 1, mobile: false });
+  t.check('duel: the menu still fits a landscape phone', duelOver <= 0, duelOver);
+  await ev(`window.__sent = []; const f0 = window.fetch; window.fetch = (u, o) => { __sent.push(String(u)); return f0(u, o); }`);
+  await click('play'); await sleep(300);
+  t.check('duel: the start screen names the rival and the score', await ev(`__dp.textBoxes.some(b => /RAUL/.test(b.t))`));
+  await tap(); await sleep(150); await noObstacles(); await grounded();
+  t.check('duel: it runs on the seed and in the mode of the link', (await ev(`__dp.runSeed`)) === parseInt('3039', 36) && (await ev(`__dp.runMode`)) === 'hard');
+  await ev(`__dp.setScore(262)`); await sleep(100);
+  t.check('duel: the rival runs ahead, with their name, in place of the record ghost', (await ev(`__dp.ghostX()`)) > 300 && (await ev(`__dp.textBoxes.some(b => b.t === 'RAUL')`)) && !(await ev(`__dp.textBoxes.some(b => b.t === 'RÉCORD')`)));
+  const crash = async () => { await ev(`clearInterval(window.__clr); window.__k = setInterval(() => { if (__dp.state !== 'running') return clearInterval(window.__k); __dp.P.shield = 0; __dp.P.inv = 0; if (!__dp.o.length) __dp.spawn(); __dp.o[0].x = 60; __dp.o[0].dy = -50; __dp.o[0].h = 50; }, 5)`); return chrome.waitFor(`__dp.state === 'over'`, 10000, 50); };
+  await crash(); await sleep(200);
+  t.check('duel: lost, the game over says how many points were missing', (await ev(`__dp.textBoxes.some(b => /RAUL: \\d+/.test(b.t))`)) && (await ev(`__dp.duelBeat`)) === false && !(await ev(`!!__dp.ach.duel`)), await ev(`__dp.textBoxes.map(b => b.t)`));
+  await click('pause-btn'); await click('home'); await sleep(200);
+  t.check('duel: back in the menu it is still on, with your best try', !(await hidden('duel')) && /Tu mejor intento: 2\d\d/.test(await ev(`document.getElementById('duel-text').textContent`)), await ev(`document.getElementById('duel-text').textContent`));
+  await click('play'); await sleep(300); await tap(); await sleep(150); await noObstacles(); await grounded();
+  await ev(`__dp.setScore(299.5)`); await chrome.waitFor(`__dp.duelBeat`, 5000, 30); await sleep(50);
+  t.check('duel: passing the rival wins it: notice and "Duelista"', (await ev(`__dp.duelBeat`)) && (await ev(`__dp.banner.text`)) === 'Has superado a RAUL!' && (await ev(`!!__dp.ach.duel`)) && (await ev(`__dp.stats.duels`)) === 1, await ev(`__dp.banner.text`));
+  await crash(); await sleep(500);
+  t.check('duel: won, the game over says so', await ev(`__dp.textBoxes.some(b => /Duelo ganado a RAUL/.test(b.t))`));
+  t.check('duel: duels are not sent to the ranking', !(await ev(`__sent.some((u) => /api\\/score/.test(u))`)) && (await ev(`__sent.some((u) => /api\\/start/.test(u))`)));
+  await ev(`window.__shared = null; navigator.share = (d) => { window.__shared = d; return Promise.resolve(); }`);
+  await click('share-btn'); await sleep(200);
+  const rematch = await ev(`window.__shared`);
+  t.check('duel: a won duel is sent back on the same course, with your name and score', /Duelo ganado/.test(rematch?.text || '') && /\?duel=3039\.3\d\d\.dino\.h\.ANA$/.test(rematch?.url || ''), rematch);
+  await click('pause-btn'); await click('home'); await sleep(200);
+  t.check('duel: once won, the menu goes back to normal (and a reload does not bring it back)', (await hidden('duel')) && !(await hidden('tag')) && !(await hidden('mode')) && !(await hidden('zone')) && !/duel/.test(await ev(`location.search`)) && /test=1/.test(await ev(`location.search`)) && (await ev(`document.querySelector('#play span').textContent`)) === 'JUGAR');
+  await chrome.goto(duelUrl('3039.300.cat.n'), 1400); await click('duel-quit');
+  t.check('duel: it can be dismissed from the menu', (await hidden('duel')) && (await ev(`__dp.duel`)) === null && !/duel/.test(await ev(`location.search`)));
+  // zen runs are shared without a duel
+  await startRun('dino'); await ev(`__dp.setScore(500)`);
+  t.check('duel: a zen run has no duel to share', (await ev(`__dp.runMode`)) === 'zen' && (await ev(`refreshShare(); document.querySelector('#share-btn span').textContent`)) === 'Compartir');
+  }
 
   /* ---- coins counter: collected / came by ---- */
   await fresh(); await startRun('dino'); await noObstacles(); await grounded();

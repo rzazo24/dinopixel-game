@@ -38,6 +38,7 @@
   <div class="wallet" id="wallet" title="Tus monedas: toca para ir a la tienda" data-en-title="Your coins: tap to open the shop" role="button" tabindex="0"><i data-icon="coin"></i><span id="coins-total">0</span></div>
   <h1>DINO<span>PIXEL</span></h1>
   <p class="tag" id="tag" data-en="Run, jump and dodge">Corre, salta y esquiva</p>
+  <div id="duel" class="duel" hidden><p id="duel-text"></p><button id="duel-quit" class="small" type="button" aria-label="Dejar el duelo" data-en-label="Leave the duel"><i data-icon="close"></i></button></div>
   <p class="label" data-en="Pick your animal">Elige tu animal</p>
   <div id="picker" class="picker"></div>
   <p class="ability" id="ability"></p>
@@ -64,7 +65,7 @@
 <div id="stage" hidden>
   <canvas id="game" width="600" height="200" aria-label="Juego" data-en-label="Game"></canvas>
   <button id="pause-btn" class="round" type="button" aria-label="Pausa" data-en-label="Pause"><i data-icon="pause"></i></button>
-  <button id="share-btn" class="small" type="button" hidden data-en="Share"><i data-icon="share"></i><span>Compartir</span></button>
+  <button id="share-btn" class="small" type="button" hidden data-en="Challenge a friend"><i data-icon="share"></i><span>Retar a un amigo</span></button>
   <div id="pause" class="overlay" hidden>
     <h2 data-en="PAUSED">PAUSA</h2>
     <button id="resume" class="big" type="button" data-en="RESUME"><i data-icon="play"></i><span>SEGUIR</span></button>
@@ -202,6 +203,7 @@
 <script src="js/canvas.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/progress.js"></script>
+<script src="js/duel.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/scenery.js"></script>
 <script src="js/render.js"></script>

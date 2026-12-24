@@ -60,6 +60,7 @@ const HELP = {
       'Cada partida trae <em>3 misiones</em> (míralas en la pausa) que dan monedas al cumplirlas.',
       'Cada semana hay <em>3 retos semanales</em> (botón <em>Reto</em> del menú) que suman todas tus partidas de la semana y dan 300–400 monedas.',
       'Un <em>fantasma</em> de tu animal corre donde acaba tu récord: si lo adelantas, ¡nuevo récord!',
+      'Al terminar una partida, <em>Retar a un amigo</em> manda un enlace con tu puntuación: tu amigo corre el <em>mismo recorrido</em> con tu silueta marcando dónde acabaste. Los duelos no entran en el ranking.',
       'Al final de cada zona llega un <em>jefe</em>: una oleada de su obstáculo móvil (tormenta de arena, avalancha, hora punta...). Llega a la zona siguiente para superarlo: <em>+100 puntos</em>.',
       'Tras la última zona empieza otra <em>vuelta</em>, cada una con su clima: <em>viento</em> (con las rachas flotas más al saltar), <em>niebla</em> (los obstáculos se ven más tarde), <em>tormenta</em> (más obstáculos que se mueven) y después combinados. Cada vuelta da de 50 a 150 monedas, y sus jefes son más largos, traen pájaros y dan <em>+200 puntos</em>.',
       'Botón <em>Modo</em> del menú: <em>Difícil</em> (más rápido y más pájaros; en el ranking sale con la marca DIF) o <em>Zen</em> (no puedes perder y puedes empezar en una zona que ya hayas alcanzado; no cuenta para nada: ideal para practicar).',
@@ -81,6 +82,7 @@ const HELP = {
       'Every run brings <em>3 missions</em> (see them in the pause menu) that pay coins when done.',
       'Every week there are <em>3 weekly challenges</em> (<em>Daily</em> button in the menu) that add up all your runs of the week and give 300–400 coins.',
       'A <em>ghost</em> of your animal runs where your record ends: overtake it for a new record!',
+      'After a run, <em>Challenge a friend</em> sends a link with your score: your friend runs the <em>same course</em>, with your silhouette marking where you ended. Duels do not enter the ranking.',
       'At the end of each zone a <em>boss</em> arrives: a wave of its moving obstacle (sandstorm, avalanche, rush hour...). Reach the next zone to beat it: <em>+100 points</em>.',
       'After the last zone another <em>lap</em> begins, each with its own weather: <em>wind</em> (gusts make your jumps float), <em>fog</em> (you see obstacles later), <em>storm</em> (more moving obstacles), and then in pairs. Each lap pays 50 to 150 coins, and its bosses last longer, bring birds and give <em>+200 points</em>.',
       '<em>Mode</em> button in the menu: <em>Hard</em> (faster, more birds; marked HARD in the ranking) or <em>Zen</em> (you cannot lose and can start in a zone you have reached; nothing counts: great for practice).',
@@ -120,16 +122,19 @@ $('help-btn2').addEventListener('click', openHelp);
 /* ---------- share ---------- */
 const shareBtn = $('share-btn');
 let shareWanted = false;                            // a run just ended and is worth sharing
-function refreshShare() { shareBtn.hidden = !(shareWanted && !paused); }   // hidden behind the pause menu
+const shareLabel = () => (runMode === 'zen' ? L('Compartir', 'Share') : L('Retar a un amigo', 'Challenge a friend'));   // zen runs have no score worth a duel
+function refreshShare() { shareBtn.querySelector('span').textContent = shareLabel(); shareBtn.hidden = !(shareWanted && !paused); }   // hidden behind the pause menu
 function showShare(on) { shareWanted = on; refreshShare(); }
 function flashShare(msg) {
-  const span = shareBtn.querySelector('span'), old = L('Compartir', 'Share');
+  const span = shareBtn.querySelector('span');
   span.textContent = msg;
-  setTimeout(() => { span.textContent = old; }, 1800);
+  setTimeout(() => { span.textContent = shareLabel(); }, 1800);
 }
 async function shareRun() {
-  const text = L('He llegado a ' + Math.floor(score) + ' puntos con ' + animal.name + ' en DinoPixel. ¿Puedes superarme?', 'I scored ' + Math.floor(score) + ' points with the ' + animal.name.toLowerCase() + ' in DinoPixel. Can you beat me?');
-  const url = location.origin + '/';
+  const pts = Math.floor(score), zen = runMode === 'zen', back = duel && duelBeat;   // back: a won duel is sent back as a rematch
+  const text = zen ? L('Juega conmigo a DinoPixel', 'Come and play DinoPixel')
+    : (back ? L('¡Duelo ganado! ', 'Duel won! ') : '') + L('He llegado a ' + pts + ' puntos con ' + animal.name + ' en DinoPixel. ¿Puedes superarme en el mismo recorrido?', 'I scored ' + pts + ' points with the ' + animal.name.toLowerCase() + ' in DinoPixel. Can you beat me on the same course?');
+  const url = zen ? location.origin + '/' : duelLink(runSeed, score, animal, runMode === 'hard', nick);
   try {
     if (navigator.share) { await navigator.share({ title: 'DinoPixel', text, url }); stats.shared = 1; checkAch(); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }       // user closed the share sheet
@@ -152,7 +157,7 @@ function renderStats() {
     [L('Saltos', 'Jumps'), num(stats.jumps)], [L('Obstáculos esquivados', 'Obstacles dodged'), num(stats.dodged)], [L('Pájaros esquivados', 'Birds dodged'), num(stats.birds)],
     [L('Monedas recogidas', 'Coins collected'), num(stats.coins)], [L('Monedas gastadas', 'Coins spent'), num(stats.spent)],
     [L('Monedas de premios', 'Prize coins'), num(stats.bonus)], [L('Retos diarios completados', 'Daily challenges done'), num(stats.dailyDone)], [L('Retos semanales completados', 'Weekly challenges done'), num(stats.weeklyDone || 0)], [L('Racha de retos', 'Challenge streak'), num(stats.dailyStreak) + (stats.dailyStreak === 1 ? L(' día', ' day') : L(' días', ' days'))],
-    [L('Misiones completadas', 'Missions done'), num(stats.missions || 0)], [L('Jefes de zona superados', 'Zone bosses beaten'), num(stats.bosses || 0)], [L('Mejor combo', 'Best combo'), num(stats.bestCombo || 0)], [L('Vuelta más alta', 'Highest lap'), num(stats.bestLap || 1)],
+    [L('Misiones completadas', 'Missions done'), num(stats.missions || 0)], [L('Jefes de zona superados', 'Zone bosses beaten'), num(stats.bosses || 0)], [L('Duelos ganados', 'Duels won'), num(stats.duels || 0)], [L('Mejor combo', 'Best combo'), num(stats.bestCombo || 0)], [L('Vuelta más alta', 'Highest lap'), num(stats.bestLap || 1)],
     [L('Logros', 'Achievements'), done + '/' + ACH.length], [L('Animales', 'Animals'), ANIMALS.filter(unlocked).length + '/' + ANIMALS.length],
   ];
   const tbl = document.createElement('table'); tbl.className = 'stats';

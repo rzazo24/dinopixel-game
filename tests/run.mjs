@@ -17,6 +17,9 @@ for (const f of files) {
 // the scripts share one global scope: together they must not declare the same name twice (each file alone looks fine)
 const page = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="(js\/[^"]+)"/g)].map((m) => fs.readFileSync(path.join(ROOT, m[1]), 'utf8')).join('\n');
 try { new vm.Script(page, { filename: 'all js/*.js together' }); } catch (e) { failed++; console.log('  FAIL  scripts together: ' + e.message); }
+// ...and two functions with the same name are not even an error: the last one silently wins
+const fns = [...page.matchAll(/^(?:async )?function\*? (\w+)/gm)].map((m) => m[1]), twice = fns.filter((n, i) => fns.indexOf(n) !== i);
+if (twice.length) { failed++; console.log('  FAIL  functions declared twice: ' + twice.join(', ')); }
 console.log(failed ? `-- Syntax: ${failed} file(s) with errors` : `-- Syntax: ${files.length}/${files.length} files ok`);
 
 for (const s of ['api.test.mjs', 'ui.test.mjs']) {

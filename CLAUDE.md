@@ -19,7 +19,7 @@ https://dinopixel-game.vercel.app/ (Vercel deploys `main` automatically). Full d
 ## Code layout
 
 `js/*.js` are classic scripts sharing one global scope, loaded in order by [index.html](index.html) (and listed
-in `sw.js`): i18n, sprites, helpers, canvas, audio, progress, engine, scenery, render, controls, screens, ranking, daily,
+in `sw.js`): i18n, sprites, helpers, canvas, audio, progress, duel, engine, scenery, render, controls, screens, ranking, daily,
 cloud, menu. A file may only use what earlier files define at load time. Match the existing style: dense
 one-liners, short trailing `//` comments, English comments, Spanish file headers.
 
@@ -27,6 +27,8 @@ one-liners, short trailing `//` comments, English comments, Spanish file headers
   with `blit(img, x, y, w, h)`. Animal grid 16 cells, scale `S = 3`.
 - **Zones**: `BIOMES` in helpers.js (every `BIOME_LEN = 1500` points); each zone needs obstacles in `OBST`, a mover
   in `MOVERS`/`ZONE_MOVER` (sprites.js), a song in `SONGS` (audio.js) and a landscape in `SCENES` (scenery.js).
+- **Course**: everything random about obstacles and pickups uses `rand()` (seeded per spawn, see duel.js), never `Math.random()`:
+  link duels replay the same course.
 - **Storage**: `store` / `jsonStore` over localStorage. Every `dp-*` key travels in the cloud save except the
   device settings in `CLOUD_SKIP` (cloud.js); add new device-only settings there.
 - **Shop items** (`SKINS`, `HATS`) are bought once and work on every animal; `season: 'halloween'` items are only

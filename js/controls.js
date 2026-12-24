@@ -154,6 +154,7 @@ function exitGame() {
   menu.hidden = false;
   showShare(false);
   stopMusic(0.2);
+  if (duel && duel.won) endDuel(); else showDuel();      // won: back to normal runs; not yet: still on, with your best try
   refreshPicker();
   $('play').focus();
 }

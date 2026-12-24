@@ -78,6 +78,12 @@ runs don't count.
 close to your best score with that animal. When you overtake it, *New record!* shows up. It doesn't appear on your
 first run or in Zen mode.
 
+**Link duels:** after a run, **Challenge a friend** sends a link with your score, your animal, the mode and your nickname.
+Whoever opens it sees the challenge in the menu and, with any animal, runs the **same course** (the same sequence of
+obstacles), with your animal's silhouette running where your run ended. Overtaking it wins the duel (*Duellist*
+achievement), and they can send the challenge back. There is no limit of tries. Duels give coins and count for your own
+records, but they don't enter the ranking, because the course can be practised.
+
 **Stats:** a tab inside **Achievements** with runs, time played, best score, jumps, dodges, coins collected and
 spent, and each animal's record.
 
@@ -161,11 +167,11 @@ Records are saved per animal in the browser (`localStorage`).
 
 ## Achievements
 
-28 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
+29 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
 progress of each one. Among them: scores (500 to 7000), runs played, jumps, obstacles and birds dodged, coins (100
 and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide),
 1500 with every animal, unlocking all 9, reaching the top 3 of the ranking, being number 1 of the week, completing 7
-daily challenges, a 50 combo, completing a lap of every zone, sharing, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
+daily challenges, a 50 combo, completing a lap of every zone, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
 open the game are marked by themselves, without notices.
 
 ## Settings
@@ -261,9 +267,13 @@ DevTools. The game exposes `window.__dp` only when the URL has `?test=1`. If Chr
 
 ## Sharing
 
-When you die a **Share** button appears: it opens the phone's share menu (or copies the text and link to the
+When you die a **Challenge a friend** button appears (in Zen mode, **Share**, without a duel): it opens the phone's share menu (or copies the text and link to the
 clipboard on desktop). The game link shows a preview with an image on WhatsApp, Telegram and social networks
 (`og-image.png`, made from the game itself).
+
+The whole duel is in the link, with nothing stored on the server: `/?duel=<seed>.<score>.<animal>.<n|h>.<nickname>`
+(`h` = hard mode; the nickname is optional). Each obstacle is drawn from the seed and its position alone, so the course
+matches even if the scores drift apart; what depends on the score (zone, birds, bosses) can vary.
 
 ## Running it locally
 
@@ -288,7 +298,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v91';   // -> 'dinopixel-v92', ...
+const CACHE = 'dinopixel-v92';   // -> 'dinopixel-v93', ...
 ```
 
 Install notes:
@@ -310,6 +320,7 @@ js/             the game, split by topic and loaded in this order:
   canvas.js       canvas at native resolution and notch margins
   audio.js        effects, chiptune music and vibration
   progress.js     unlocks, achievements and abilities
+  duel.js         link duels and seeded courses
   engine.js       state, obstacles, physics and collisions
   scenery.js      sky, each zone's landscape and ground
   render.js       game drawing and pixel font

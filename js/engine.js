@@ -9,7 +9,8 @@ let state = 'ready';                                    // ready | running | ove
 let paused = false;
 let score, speed, hi, night = 0, nightTarget = 0, worldX, distSince, gap, mile, flash, diedAt;
 let obstacles, dust, animT, flapT = 0, jumpHeld = false, runTime = 0;
-let recordBeat = false;                                  // "Nuevo récord!" already shown this run
+let recordBeat = false, duelBeat = false;                // "Nuevo récord!" / "Has superado a..." already shown this run
+let runSeed = 0, spawnN = 0, rand = Math.random;         // this run's course (see duel.js): every spawn draws from its own stream
 let items = [], coinsRun = 0, coinsMissed = 0, magnetT = 0;   // pickups (see addItems); coins that went by uncollected
 let banner = { text: '', t: 0 }, newlyUnlocked = [];
 let runToken = null, lastRank = null, pendingRun = null;
@@ -75,7 +76,7 @@ function reset() {
   score = 0; speed = START_SPEED; worldX = 0; distSince = 0; gap = 320; mile = 0; flash = 0;
   night = 0; nightTarget = 0; animT = 0; flapT = 0;
   obstacles = []; dust = [];
-  items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; recordBeat = false;
+  items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; recordBeat = false; duelBeat = false; spawnN = 0;
   bufT = 0; shakeT = 0; popups = []; patternQ = []; combo = 0; boss = null; bossZone = -1;
   P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0;
   P.shield = animal.id === 'dog' ? 1 : 0;
@@ -98,7 +99,8 @@ function start() {
   endZen();
   dailyStart();
   reset();
-  runMode = mode;
+  runMode = duel ? duel.mode : mode;                     // a duel is played in the challenger's mode and on the same course
+  runSeed = duel ? duel.seed : newSeed();
   if (runMode === 'zen') {
     zenStats = JSON.stringify(stats); persist.on = false;   // nothing written while it runs (see saveStats / cloudSave)
     score = zenZone * BIOME_LEN; biome = biomePrev = zenZone % BIOMES.length; mile = Math.floor(score / 100); bossZone = zenZone;
@@ -110,6 +112,7 @@ function start() {
   if (runMode === 'hard') banner = { text: L('Modo difícil', 'Hard mode'), t: 150 };
   else if (HALLOWEEN && runMode === 'normal') banner = { text: L('Feliz Halloween!', 'Happy Halloween!'), t: 150 };
   else if (CHRISTMAS && runMode === 'normal') banner = { text: NEWYEAR ? L('Feliz ', 'Happy ') + newYear() + '!' : KINGS ? L('Felices Reyes!', 'Happy Three Kings!') : L('Feliz Navidad!', 'Merry Christmas!'), t: 150 };
+  if (duel) banner = { text: L('Duelo: supera los ' + duel.score + ' de ' + duel.name, 'Duel: beat the ' + duel.score + ' of ' + duel.name), t: 200 };
   state = 'running';
   stopMusic(0.05); startMusic(true);
   lastRank = null;
@@ -127,6 +130,7 @@ function die() {
   haptic([70, 40, 140]);
   if (score > hi) { hi = Math.floor(score); store.set('dp-hi-' + animal.id, String(hi)); animalBest[animal.id] = hi; }
   if (score > best) { best = Math.floor(score); store.set('dp-best', String(best)); }
+  if (duel) duel.best = Math.max(duel.best, Math.floor(score));
   dailyEnd();
   stats.runs++;
   if (runMode !== 'zen') weeklyCheck();               // "Juega N partidas" counts at the end of each run
@@ -134,7 +138,7 @@ function die() {
   checkAch();
   saveStats();
   submitRun();
-  showShare(score >= 20);
+  showShare(score >= DUEL_MIN);
 }
 
 const JUMP_BUFFER = 9;                                   // frames (~150 ms) a press in the air is remembered
@@ -177,15 +181,15 @@ const COIN_POINTS = 10, RISKY_FROM = 500;
 const MAGNET_TIME = () => (gear === 'scarf' ? 600 : 360) + upg.magnet * 60, MAGNET_REACH = () => (gear === 'scarf' ? 260 : 170);   // magnet scarf: 10 s and a longer reach
 const BIRD_LEAD = () => (gear === 'goggles' ? speed * 50 : 0);   // aviator goggles: birds start further out, announced at the edge
 function addItems(o) {
-  const r = Math.random();
+  const r = rand();
   if (score > 400 && r < 0.07 + upg.power * 0.012) {   // "Más potenciadores": up to 13%
-    items.push({ kind: Math.random() < 0.5 ? 'shield' : 'magnet', x: o.x + o.w + 120, dy: -80, w: 18, h: 18 });
+    items.push({ kind: rand() < 0.5 ? 'shield' : 'magnet', x: o.x + o.w + 120, dy: -80, w: 18, h: 18 });
     tip(items[items.length - 1].kind);
     return;
   }
   if (score < 50 || r > (gear === 'collar' ? 0.85 : 0.5)) return;   // lucky collar: coins after most obstacles
   // risky spots (from 500 points): gold coins worth 2, right above a low/mid bird or high over a cactus (a full jump)
-  if (score > RISKY_FROM && Math.random() < 0.3 + upg.gold * 0.06 &&   // "Fiebre del oro": up to 60%
+  if (score > RISKY_FROM && rand() < 0.3 + upg.gold * 0.06 &&   // "Fiebre del oro": up to 60%
       !(o.type === 'bird' && o.dy === BIRD_HIGH)) {
     const top = o.type === 'bird' ? o.dy - 22 : -(o.h + 78);
     tip('gold');
@@ -193,14 +197,14 @@ function addItems(o) {
     return;
   }
   tip('coin');
-  if (o.type === 'cactus' && Math.random() < 0.6) {
+  if (o.type === 'cactus' && rand() < 0.6) {
     const n = 5, cx = o.x + o.w / 2, span = 150;
     for (let i = 0; i < n; i++) {
       const u = i / (n - 1) - 0.5;
       items.push({ kind: 'coin', x: cx + u * span - 7, dy: -(o.h + 30 + 50 * (1 - 4 * u * u)), w: 14, h: 14 });
     }
   } else {
-    const high = Math.random() < 0.5, n = 3 + ((Math.random() * 3) | 0), x0 = o.x + o.w + 60;
+    const high = rand() < 0.5, n = 3 + ((rand() * 3) | 0), x0 = o.x + o.w + 60;
     for (let i = 0; i < n; i++) items.push({ kind: 'coin', x: x0 + i * 24, dy: high ? -95 : -36, w: 14, h: 14 });
   }
 }
@@ -224,7 +228,7 @@ function collect(it) {
 const MOVER_FROM = 800;
 function makeMover() {
   const kind = ZONE_MOVER[BIOMES[biome].id], spec = MOVERS[kind];
-  let extra = rnd(spec.extra[0], spec.extra[1]);
+  let extra = lerp(spec.extra[0], spec.extra[1], rand());
   const prev = obstacles[obstacles.length - 1];
   if (prev && prev.x > PX) {
     const pe = prev.extra || 0, safe = speed * 30 + 80;
@@ -246,10 +250,10 @@ function spawnCactus(n, bigOK = true) {
   const parts = [];
   let w = 0, h = 0;
   for (let i = 0; i < n; i++) {
-    const big = bigOK && n < 3 && Math.random() < 0.4;   // 3-cactus groups stay small so they remain jumpable
+    const big = bigOK && n < 3 && rand() < 0.4;   // 3-cactus groups stay small so they remain jumpable
     const k = big ? 4 : 3;
-    const kinds = BIOMES[biome].obs;
-    const kind = SEASON && Math.random() < 0.2 ? (HALLOWEEN ? 'pumpkin' : 'xtree') : kinds[(Math.random() * kinds.length) | 0];   // pumpkins / Christmas trees among the cacti
+    const kinds = BIOMES[biome].obs, rs = rand(), rk = rand();   // always two draws, so the season does not change the course
+    const kind = SEASON && rs < 0.2 ? (HALLOWEEN ? 'pumpkin' : 'xtree') : kinds[(rk * kinds.length) | 0];   // pumpkins / Christmas trees among the cacti
     parts.push({ k, dx: w, kind });
     w += 10 * k + 6;
     h = Math.max(h, 13 * k);
@@ -269,19 +273,21 @@ const PATTERNS = {
 };
 const tightGap = () => speed * 30 + 130;
 function spawn() {
+  rand = courseRand(runSeed, spawnN++);
   let lead = 0;
+  const rg = rand(), rb = rand(), rm = rand(), rt = rand(), rp = rand();   // gap, bird?, mover?, type, pattern?: drawn first, whatever the score and gear turn them into
   if (boss) {                                           // zone boss: a wave of the zone's moving obstacle
-    if (lap && Math.random() < 0.25) lead = spawnBird([BIRD_HIGH, BIRD_MID, BIRD_LOW][(Math.random() * 3) | 0]);   // from the second lap, with birds
+    if (lap && rand() < 0.25) lead = spawnBird([BIRD_HIGH, BIRD_MID, BIRD_LOW][(rand() * 3) | 0]);   // from the second lap, with birds
     else {
       const m = makeMover();
       if (m) obstacles.push(m); else spawnCactus(1, false);
     }
-    gap = speed * 30 + 170 + rnd(0, 80); distSince = -lead;
+    gap = speed * 30 + 170 + rg * 80; distSince = -lead;
     return;
   }
-  if (!patternQ.length && score > PATTERN_FROM && Math.random() < PATTERN_CHANCE) {
+  if (!patternQ.length && score > PATTERN_FROM && rp < PATTERN_CHANCE) {
     const names = Object.keys(PATTERNS);
-    patternQ = PATTERNS[names[(Math.random() * names.length) | 0]].slice();
+    patternQ = PATTERNS[names[(rand() * names.length) | 0]].slice();
   }
   if (patternQ.length) {
     lead = patternQ.shift()();
@@ -289,12 +295,12 @@ function spawn() {
     distSince = -lead;
     return;
   }
-  const birdOK = runMode === 'hard' ? score > HARD.birdsFrom && Math.random() < HARD.birds : score > 300 && Math.random() < 0.3;
-  const mover = !birdOK && score > MOVER_FROM && Math.random() < (twist('storm') ? 0.45 : 0.25) ? makeMover() : null;
+  const birdOK = runMode === 'hard' ? score > HARD.birdsFrom && rb < HARD.birds : score > 300 && rb < 0.3;
+  const mover = !birdOK && score > MOVER_FROM && rm < (twist('storm') ? 0.45 : 0.25) ? makeMover() : null;
   if (mover) { obstacles.push(mover); tip('mover'); }
-  else if (birdOK) lead = spawnBird([BIRD_HIGH, BIRD_MID, BIRD_LOW][(Math.random() * 3) | 0]);
-  else spawnCactus(1 + ((Math.random() * (score > 150 ? 3 : 2)) | 0));
-  gap = speed * 30 + 120 + rnd(0, 260);
+  else if (birdOK) lead = spawnBird([BIRD_HIGH, BIRD_MID, BIRD_LOW][(rt * 3) | 0]);
+  else spawnCactus(1 + ((rt * (score > 150 ? 3 : 2)) | 0));
+  gap = speed * 30 + 120 + rg * 260;
   distSince = -lead;
 }
 
@@ -399,6 +405,11 @@ function update(dt) {
   if (runMode !== 'zen') { dailyCheck(); weeklyCheck(); }
   if (!recordBeat && hi > 0 && score > hi && runMode !== 'zen') {   // overtaking the record ghost
     recordBeat = true; banner = { text: L('Nuevo récord!', 'New record!'), t: 150 }; sfx.ach(); haptic([30, 40, 30]);
+  }
+
+  if (duel && !duelBeat && Math.floor(score) > duel.score) {   // overtaking the rival's ghost: the duel is won, however far the run goes
+    duelBeat = true; banner = { text: L('Has superado a ', 'You beat ') + duel.name + '!', t: 180 }; sfx.unlock(); haptic([30, 40, 30, 40, 80]);
+    if (!duel.won) { duel.won = true; stats.duels = (stats.duels || 0) + 1; saveStats(); checkAch(); }
   }
 
   checkMissions();

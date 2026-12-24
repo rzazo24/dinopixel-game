@@ -34,16 +34,17 @@ function ghostImg(img) {
   }
   return c;
 }
-const ghostX = () => PX + (hi - score) / (0.12 * (animal.id === 'peng' ? 1.5 : 1));
+// In a duel it is your rival's animal instead, where their run ended.
+const ghostX = (pts = duel ? duel.score : hi) => PX + (pts - score) / (0.12 * (animal.id === 'peng' ? 1.5 : 1));
 function drawGhost() {
-  if (state !== 'running' || runMode === 'zen' || hi <= 0) return;
+  if (state !== 'running' || runMode === 'zen' || !(duel || hi > 0)) return;
   const x = ghostX();
   if (x > W + 60 || x < -60) return;
-  const lk = lookOf(animal), f = Math.floor(animT / 40) % 2;
+  const lk = duel ? { pad: 0, frames: duel.animal.frames } : lookOf(animal), f = Math.floor(animT / 40) % 2;
   ctx.globalAlpha = 0.35;
   blit(ghostImg(lk.frames[f]), Math.round(x), GROUND - (SP + lk.pad) * S, SP * S, (SP + lk.pad) * S);
   ctx.globalAlpha = 0.7;
-  if (x > PX + 30) pixText(L('RÉCORD', 'RECORD'), Math.round(x) + SP * S / 2, GROUND - (SP + lk.pad) * S - 16, 2, 'center', '#ffffff', false);
+  if (x > PX + 30) pixText(duel ? duel.name : L('RÉCORD', 'RECORD'), Math.round(x) + SP * S / 2, GROUND - (SP + lk.pad) * S - 16, 2, 'center', duel ? '#ffd23f' : '#ffffff', !!duel);
   ctx.globalAlpha = 1;
 }
 function drawPlayer() {
@@ -354,13 +355,16 @@ function draw() {
   } else if (state === 'ready') {
     const lines = [{ t: animal.name, s: 4, gap: 4 }, { t: L('Toca la pantalla o pulsa espacio', 'Tap the screen or press space'), s: 2 },
       { t: ABILITY[animal.id][0] + ': ' + ABILITY[animal.id][1], s: 2, c: '#ffd23f', gap: 4 }];
-    if (mode !== 'normal') lines.push({ t: mode === 'zen' ? L('Modo zen: no puedes perder, no cuenta', 'Zen mode: you cannot lose, nothing counts') : L('Modo difícil: más rápido y más pájaros', 'Hard mode: faster, more birds'), s: 2, c: mode === 'zen' ? '#9be564' : '#ff6b6b', gap: 2 });
+    const md = duel ? duel.mode : mode;
+    if (duel) lines.push({ t: L('Duelo: supera los ' + duel.score + ' de ' + duel.name, 'Duel: beat the ' + duel.score + ' of ' + duel.name), s: 2, c: '#ffd23f', gap: 2 });
+    if (md !== 'normal') lines.push({ t: md === 'zen' ? L('Modo zen: no puedes perder, no cuenta', 'Zen mode: you cannot lose, nothing counts') : L('Modo difícil: más rápido y más pájaros', 'Hard mode: faster, more birds'), s: 2, c: md === 'zen' ? '#9be564' : '#ff6b6b', gap: 2 });
     lines.push({ t: daily.done ? L('Reto del día: completado', 'Daily challenge: done') : L('Reto: ', 'Challenge: ') + dailyText(daily), s: 2, c: '#9be564' });
     stackLines(lines, ty - 14, my);
   } else if (state === 'over') {
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, W, H);
     const lines = [{ t: 'Game over', s: 4, c: '#ffd23f', gap: 4 }, { t: L('Toca o pulsa espacio para reintentar', 'Tap or press space to retry'), s: 2, gap: 6 }];
     const add = (t, c) => lines.push({ t, s: 2, c });
+    if (duel) add(duelBeat ? L('Duelo ganado a ', 'Duel won against ') + duel.name + '! +' + (Math.floor(score) - duel.score) : L('Puntos que faltan para superar a ', 'Points left to beat ') + duel.name + ': ' + (duel.score + 1 - Math.floor(score)), duelBeat ? '#ffd23f' : '#ffffff');
     if (coinsRun + coinsMissed) add(L('Monedas: ', 'Coins: ') + coinsRun + ' / ' + (coinsRun + coinsMissed) + (coinsMissed ? L(' - perdidas: ', ' - missed: ') + coinsMissed : ''), '#ffd23f');
     if (dailyDoneRun) add(L('Reto del día completado! +', 'Daily challenge done! +') + dailyDoneRun, '#9be564');
     else if (!daily.done) add(L('Reto: ', 'Challenge: ') + Math.min(daily.n, dailyProgress()) + ' / ' + daily.n, '#9be564');

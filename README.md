@@ -82,6 +82,12 @@ Las partidas en modo Zen no cuentan.
 cuando te acercas a tu mejor puntuación con ese animal. Cuando la adelantas aparece *¡Nuevo récord!*. No sale en la
 primera partida ni en modo Zen.
 
+**Duelos por enlace:** al terminar una partida, **Retar a un amigo** manda un enlace con tu puntuación, tu animal, el modo
+y tu apodo. Quien lo abre ve el reto en el menú y, con el animal que quiera, corre el **mismo recorrido** (la misma
+secuencia de obstáculos), con la silueta de tu animal corriendo donde acabó tu partida. Si te adelanta, gana el duelo (logro
+*Duelista*) y puede devolverte el reto. Se puede intentar las veces que haga falta. Los duelos dan monedas y cuentan para
+los récords propios, pero no entran en el ranking, porque el recorrido se puede practicar.
+
 **Estadísticas:** pestaña dentro de **Logros** con partidas, tiempo jugado, mejor puntuación, saltos, esquivas,
 monedas recogidas y gastadas, y el récord de cada animal.
 
@@ -165,9 +171,9 @@ Los récords se guardan por animal en el navegador (`localStorage`).
 
 ## Logros
 
-28 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
+29 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
 uno. Entre ellos: puntuaciones (500 a 7000), partidas jugadas, saltos, obstáculos y pájaros esquivados, monedas (100 y 1000), aguantar 2 minutos, uno por habilidad (doble salto del gato, escudo del perro, planeo de la gallina, deslizar del
-pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, compartir, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
+pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
 navegador (`localStorage`); los que ya cumplas al abrir el juego se marcan solos, sin avisos.
 
 ## Ajustes
@@ -260,9 +266,13 @@ DevTools. El juego expone `window.__dp` solo si la URL lleva `?test=1`. Si Chrom
 
 ## Compartir
 
-Al morir aparece el botón **Compartir**: abre el menú de compartir del móvil (o copia el texto y el enlace al
+Al morir aparece el botón **Retar a un amigo** (en modo Zen, **Compartir**, sin duelo): abre el menú de compartir del móvil (o copia el texto y el enlace al
 portapapeles en escritorio). El enlace al juego muestra una vista previa con imagen en WhatsApp, Telegram y redes
 (`og-image.png`, generada a partir del propio juego).
+
+El duelo va entero en el enlace, sin guardar nada en el servidor: `/?duel=<semilla>.<puntos>.<animal>.<n|h>.<apodo>`
+(`h` = modo difícil; el apodo es opcional). Cada obstáculo se sortea solo con la semilla y su número de orden, así que el
+recorrido coincide aunque las puntuaciones se separen; lo que depende de los puntos (zona, pájaros, jefes) puede variar.
 
 ## Ejecutarlo en local
 
@@ -287,7 +297,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v91';   // -> 'dinopixel-v92', ...
+const CACHE = 'dinopixel-v92';   // -> 'dinopixel-v93', ...
 ```
 
 Notas de instalación:
@@ -309,6 +319,7 @@ js/             el juego, dividido por temas y cargado en este orden:
   canvas.js       canvas a resolución nativa y márgenes del notch
   audio.js        efectos, música chiptune y vibración
   progress.js     desbloqueos, logros y habilidades
+  duel.js         duelos por enlace y recorridos con semilla
   engine.js       estado, obstáculos, física y colisiones
   scenery.js      cielo, paisaje de cada zona y suelo
   render.js       dibujo del juego y fuente pixel

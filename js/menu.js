@@ -136,7 +136,8 @@ const reachedZones = () => BIOMES.filter((_, i) => best >= i * BIOME_LEN).length
 function showMode() {
   $('mode').querySelector('span').textContent = L('Modo: ', 'Mode: ') + MODE_NAME[mode];
   $('mode').classList.toggle('off', mode !== 'normal');
-  $('zone').hidden = mode !== 'zen';
+  $('mode').hidden = !!duel;                              // a duel fixes the mode
+  $('zone').hidden = mode !== 'zen' || !!duel;
   zenZone = Math.min(zenZone, reachedZones() - 1);
   $('zone').querySelector('span').textContent = L('Empezar: ', 'Start: ') + BIOMES[zenZone].name;
 }
@@ -205,6 +206,7 @@ if ('serviceWorker' in navigator) {
 /* ---------- test hook: only when the URL has ?test=1 (used by tests/, harmless otherwise) ---------- */
 if (/[?&]test=1/.test(location.search)) {
   window.__dp = {
+    get duel() { return duel; }, get duelBeat() { return duelBeat; }, parseDuel, duelLink, get runSeed() { return runSeed; }, setSeed: (v) => { runSeed = v; spawnN = 0; },
     ANIMALS, ACH, stats, ach, snow, seasonOf, partyOf, newYear, PARTY, seasonStale, get sparks() { return sparks; }, upg, MAGNET_TIME, get coinsMissed() { return coinsMissed; }, get weekly() { return weekly; }, makeWeekly, weekStr, loadWeekly: () => { weekly = loadWeekly(); return weekly; }, ghostX, get recordBeat() { return recordBeat; }, music, sfx, get master() { return master; }, press, setScore: (v) => { score = v; },
      setJump: (v) => { jumpHeld = v; },
     get P() { return P; }, get o() { return obstacles; }, get state() { return state; }, get score() { return score; },

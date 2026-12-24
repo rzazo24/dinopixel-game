@@ -36,6 +36,7 @@ function submitRun() {
   const sc = Math.floor(score);
   if (sc < 20 || !runToken) return;                 // trivial runs and runs without a server token are not ranked
   if (runMode === 'zen') return;                   // zen runs are never ranked
+  if (duel) return;                                // nor duels: their course is known and can be practised
   const run = { animal: animal.id, gear, hard: runMode === 'hard', score: sc, t: runToken };
   runToken = null;
   if (!nick) {
