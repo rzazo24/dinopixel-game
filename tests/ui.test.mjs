@@ -976,6 +976,14 @@ try {
   const kept = await ev(`__dp.score`); await chrome.waitFor(`!__dp.maze`, 5000, 10);
   t.check('maze: the run goes on with what you got, protected and with the road clear', (await ev(`__dp.state`)) === 'running' && (await ev(`__dp.score`)) >= kept && (await ev(`__dp.P.inv`)) > 0 && (await ev(`__dp.o.length`)) === 0);
   t.check('maze: its time does not count as running time', (await ev(`__dp.stats.longestRun`)) - run0 < 1.5, [run0, await ev(`__dp.stats.longestRun`)]);
+  // spaced by running time, not by points
+  const nextBoss = async (from) => { const n = await ev(`__dp.stats.bosses`); await ev(`__dp.setScore(${from})`); await chrome.waitFor(`__dp.stats.bosses > ${n}`, 5000, 20); await sleep(100); return ev(`!!__dp.maze`); };
+  t.check('maze: the next bosses do not open another one right away', !(await nextBoss(4490)) && !(await nextBoss(5990)));
+  await ev(`mazeAt = runTime - 118`);
+  t.check('maze: nor just before 2 minutes of running', !(await nextBoss(7490)));
+  await ev(`mazeAt = runTime - 121`);
+  t.check('maze: after 2 minutes, the next boss does (whatever the zone)', await nextBoss(8990 + 1500));
+  await ev(`leaveMaze()`);
   // clearing it
   await ev(`__dp.startMaze()`); await calm();
   const bonus0 = await ev(`__dp.stats.bonus`), pt0 = await ev(`(() => { const m = __dp.maze; const up = m.open[4][1]; m.food.forEach((r) => r.fill(null)); m.food[up ? 4 : 6][1] = 'crumb'; m.left = 1; return m.pts; })()`);

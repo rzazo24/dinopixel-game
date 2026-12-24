@@ -3,11 +3,12 @@
 'use strict';
 
 /* ---------- the maze (bonus stage) ---------- */
-// Beating the boss of every second zone (3000, 6000, 9000...) opens it. The run waits meanwhile: nothing here can end it.
+// Beating the second zone's boss (3000 points) opens it, and later any boss after MZ_EVERY seconds of running. The run waits meanwhile: nothing here can end it.
 // Run through the corridors eating crumbs and coins; birds chase you; a star scares them for a while and lets you catch them.
 // It ends when you eat everything, get caught or run out of time, and you keep whatever you got.
 const MZ_COLS = 21, MZ_ROWS = 11;                        // odd: corridors on odd cells, walls between them
 const MZ_TIME = 2400, MZ_INTRO = 150, MZ_OUTRO = 130, MZ_SCARE = 420;   // frames: 40 s to play, 7 s of scared birds
+const MZ_EVERY = 120;                                    // seconds of running (the maze itself does not count) between two mazes
 const MZ_SPEED = 0.1, MZ_BIRD = 0.06, MZ_BIRD_MAX = 0.08;   // cells per frame; birds get a little faster every lap
 const MZ_CRUMB = 5, MZ_CATCH = 50, MZ_CLEAR = 250, MZ_PRIZE = 25;   // points per crumb / bird / whole maze (it stays under a zone), and coins for clearing it
 const MAZE_ON = !/[?&]maze=off/.test(location.search);   // (tests of other things jump over the scores where it opens)
@@ -80,7 +81,7 @@ function endMaze(how) {
   saveStats(); checkAch();
 }
 function leaveMaze() {                                   // back to the run: a clear road and a moment of protection
-  maze = null; P.inv = Math.max(P.inv, 90); distSince = 0; gap = 420; jumpHeld = false;
+  maze = null; mazeAt = runTime; P.inv = Math.max(P.inv, 90); distSince = 0; gap = 420; jumpHeld = false;
 }
 function mzTurn(e) { e.x += e.dx; e.y += e.dy; e.dx = -e.dx; e.dy = -e.dy; e.p = 1 - e.p; }   // half way along: go back
 function mzPlayer(dt) {

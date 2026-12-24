@@ -48,8 +48,8 @@ en la pantalla final. En los últimos 250 puntos de cada zona llega su **jefe**:
 (*Tormenta de arena*, *Avalancha*, *Hora punta*, *Lluvia de cocos*, *Erupción*, *Noche de fantasmas*). Llegar a la zona
 siguiente lo supera y da **+100 puntos**.
 
-**Fase especial (laberinto):** al superar el jefe de cada segunda zona (3000, 6000, 9000 puntos…) la carrera se detiene y
-entras en un laberinto visto desde arriba. Deslizando el dedo (o con las flechas / WASD) recorres los pasillos comiendo
+**Fase especial (laberinto):** al superar el jefe de la segunda zona (3000 puntos) la carrera se detiene y
+entras en un laberinto visto desde arriba. Después sale otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Deslizando el dedo (o con las flechas / WASD) recorres los pasillos comiendo
 migas (5 puntos) y monedas mientras te persiguen los pájaros; con una estrella los asustas 7 s y puedes atraparlos (+50). Tienes 40 s:
 comértelo todo da **+250 puntos y 25 monedas**. Si te pillan o se acaba el tiempo, la carrera sigue y conservas lo ganado. Cada
 laberinto se genera al momento (en un duelo, el mismo para los dos) y desde la segunda vuelta hay un pájaro más.
@@ -314,7 +314,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v95';   // -> 'dinopixel-v96', ...
+const CACHE = 'dinopixel-v96';   // -> 'dinopixel-v97', ...
 ```
 
 Notas de instalación:

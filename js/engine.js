@@ -35,6 +35,7 @@ function zoneOrder(l) {
   return a;
 }
 const lapOf = (zn) => Math.floor(zn / BIOMES.length), zoneAt = (zn) => zoneOrder(lapOf(zn))[zn % BIOMES.length];
+let mazeAt = -Infinity;                                  // running time when the last maze ended (they are spaced by time: with combos, points fly)
 let lap = 0, maze = null;                                // maze: the bonus stage being played (maze.js), or null
 const twist = (id) => lapTwists(lap).includes(id);
 const gust = () => (twist('wind') && flapT % GUST_EVERY < GUST_LEN ? Math.sin(flapT % GUST_EVERY / GUST_LEN * Math.PI) ** 0.5 : 0);   // 0..1, eases in and out
@@ -95,7 +96,7 @@ function reset() {
   obstacles = []; dust = [];
   items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; starT = 0; slowT = 0; recordBeat = false; duelBeat = false; spawnN = 0;
   bufT = 0; shakeT = 0; popups = []; patternQ = []; combo = 0; boss = null; bossZone = -1;
-  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null;
+  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null; mazeAt = -Infinity;
   P.shield = animal.id === 'dog' ? 1 : 0;
   P.ownShield = P.shield;   // the dog's own shield (used first); only it counts for the achievement
   banner = { text: '', t: 0 }; newlyUnlocked = [];
@@ -497,7 +498,7 @@ function update(dt) {
   if (boss && score % BIOME_LEN < BIOME_LEN - bossLen()) {
     boss = null; score += bossPoints(); stats.bosses = (stats.bosses || 0) + 1;
     popup(L('Superado! +', 'Beaten! +') + bossPoints(), '#9be564'); sfx.ach(); checkAch();
-    toMaze = MAZE_ON && zn % 2 === 0;                     // every second boss opens the maze
+    toMaze = MAZE_ON && zn >= 2 && runTime - mazeAt >= MZ_EVERY;   // a boss opens the maze, from the second one on and not too often
   }
   // zones
   const zNow = Math.floor(score / BIOME_LEN);

@@ -46,8 +46,8 @@ coins, reach the second zone or beat a boss) worth 20–30 coins; they show in t
 the last 250 points of every zone its **boss** arrives: a wave of its moving obstacle (*Sandstorm*, *Avalanche*, *Rush
 hour*, *Coconut rain*, *Eruption*, *Ghost night*). Reaching the next zone beats it and gives **+100 points**.
 
-**Bonus stage (maze):** beating the boss of every second zone (3000, 6000, 9000 points…) stops the run and takes you into
-a maze seen from above. Swipe (or use the arrow keys / WASD) through the corridors eating crumbs (5 points) and coins while
+**Bonus stage (maze):** beating the second zone's boss (3000 points) stops the run and takes you into
+a maze seen from above. Later another one comes after a boss, with at least 2 minutes of running between them. Swipe (or use the arrow keys / WASD) through the corridors eating crumbs (5 points) and coins while
 birds chase you; a star scares them for 7 s and lets you catch them (+50). You have 40 s: eating everything gives **+250 points
 and 25 coins**. If you get caught or time runs out, the run goes on and you keep what you got. Each maze is generated on
 the spot (in a duel, the same one for both) and from the second lap there is one more bird.
@@ -315,7 +315,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v95';   // -> 'dinopixel-v96', ...
+const CACHE = 'dinopixel-v96';   // -> 'dinopixel-v97', ...
 ```
 
 Install notes:
