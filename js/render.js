@@ -221,7 +221,7 @@ function pixText(str, x, y, s, align = 'left', color = '#fff', shadow = true) {
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function drawHUD() {
-  const c = col('hud');
+  const c = maze ? '#e8e8ff' : col('hud');
   const blink = flash > 0 && Math.floor(flash / 7) % 2 === 0;
   ctx.globalAlpha = 0.6;
   pixText('HI ' + pad(hi), W - 86 - insetR, 12, 2, 'right', c, false);
@@ -244,6 +244,7 @@ function drawHUD() {
   const hiLeft = W - 86 - insetR - 94, rows = [[12, hiLeft - 12], [32, coinsLeft - 12], [52, W - insetR - 12]];
   const tw = (t) => [...t.normalize('NFC')].length * 12 - 2, GAP = 18;
   const iw = (it) => tw(it[0]) + (it[2] ? 20 : 0);
+  if (maze) items.length = 0;                                      // the maze shows its clock there
   let bottom = 26;
   for (const [y, right] of rows) {
     if (!items.length) break;
@@ -316,6 +317,7 @@ function drawStorm() {
 }
 function draw() {
   textBoxes.length = 0;
+  if (maze && state === 'running') return drawMaze();
   // scroll clouds
   const v = state === 'running' ? speed : 0;
   clouds.forEach((c) => { c.x -= v * 0.2 + (state === 'running' ? 0 : 0.1); if (c.x < -80) { c.x = W + rnd(0, 80); c.y = rnd(20, Math.max(40, GROUND - 110)); } });

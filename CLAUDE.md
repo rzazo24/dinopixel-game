@@ -19,7 +19,7 @@ https://dinopixel-game.vercel.app/ (Vercel deploys `main` automatically). Full d
 ## Code layout
 
 `js/*.js` are classic scripts sharing one global scope, loaded in order by [index.html](index.html) (and listed
-in `sw.js`): i18n, sprites, helpers, canvas, audio, progress, duel, engine, scenery, render, controls, screens, ranking, daily,
+in `sw.js`): i18n, sprites, helpers, canvas, audio, progress, duel, engine, scenery, render, maze, controls, screens, ranking, daily,
 cloud, menu. A file may only use what earlier files define at load time. Match the existing style: dense
 one-liners, short trailing `//` comments, English comments, Spanish file headers.
 
@@ -47,7 +47,7 @@ canvas strings within it. Numbers use `toLocaleString(LOCALE)`.
 
 - The game exposes `window.__dp` only with `?test=1`; add getters there in [js/menu.js](js/menu.js) when a test
   needs state.
-- UI tests load `?test=1&season=off`, force Spanish (`dp-lang`) and start with today's daily challenge already
+- UI tests load `?test=1&season=off&maze=off` (`maze=off`: no bonus stage when a test jumps over 3000, 6000... points), force Spanish (`dp-lang`) and start with today's daily challenge already
   done (see `fresh()` in [tests/ui.test.mjs](tests/ui.test.mjs)), so results don't depend on the date. Seasonal
   features are tested with `&season=halloween`.
 - Every feature or fix gets a test; check it fails without the change (mutation check) before committing.

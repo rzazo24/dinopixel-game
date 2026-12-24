@@ -173,11 +173,13 @@ $('home').addEventListener('click', exitGame);
 
 /* ---------- input ---------- */
 function press() {
+  if (maze) return;                                            // no jumping in the maze
   if (state === 'ready') { start(); jump(); }
   else if (state === 'over') { if (performance.now() - diedAt > 350) start(); }
   else jump();
 }
 
+const MAZE_KEYS = { ArrowRight: [1, 0], KeyD: [1, 0], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowDown: [0, 1], KeyS: [0, 1], ArrowUp: [0, -1], KeyW: [0, -1] };
 document.addEventListener('keydown', (e) => {
   if (!cloudEl.hidden) { if (e.code === 'Escape') { e.preventDefault(); closeCloud(); } return; }
   if (!dailyEl.hidden) { if (e.code === 'Escape') { e.preventDefault(); closeDaily(); } return; }
@@ -194,6 +196,8 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.repeat) { if (e.code === 'Space' || e.code === 'ArrowUp') e.preventDefault(); return; }
+  const to = MAZE_KEYS[e.code];
+  if (maze && !paused && to) { e.preventDefault(); mazeDir(...to); return; }
   switch (e.code) {
     case 'Space': case 'ArrowUp': case 'KeyW':
       e.preventDefault();
@@ -214,12 +218,21 @@ document.addEventListener('keyup', (e) => {
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (paused) return;
+  if (maze) { mazeFrom = [e.clientX, e.clientY]; return; }
   jumpHeld = true; press();                                  // tap anywhere: jump (hold for a higher jump)
   swipeY = e.clientY;
 });
+let mazeFrom = null;                                         // the maze: swipe towards where to go, and keep swiping without lifting the finger
+canvas.addEventListener('pointermove', (e) => {
+  if (!maze || !mazeFrom) return;
+  const dx = e.clientX - mazeFrom[0], dy = e.clientY - mazeFrom[1];
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+  if (Math.abs(dx) > Math.abs(dy)) mazeDir(Math.sign(dx), 0); else mazeDir(0, Math.sign(dy));
+  mazeFrom = [e.clientX, e.clientY];
+});
 let swipeY = null;                                           // swipe down in the air: fast fall
 canvas.addEventListener('pointermove', (e) => { if (swipeY !== null && e.clientY - swipeY > 40) { swipeY = null; jumpHeld = false; fastFall(); } });
-canvas.addEventListener('pointerup', () => { swipeY = null; });
+canvas.addEventListener('pointerup', () => { swipeY = null; mazeFrom = null; });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => canvas.addEventListener(n, () => { jumpHeld = false; }));
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'running') setPaused(true); });
 window.addEventListener('blur', () => { jumpHeld = false; if (state === 'running') setPaused(true); });

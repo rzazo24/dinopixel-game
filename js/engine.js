@@ -24,7 +24,7 @@ const lapTwists = (l) => (l < LAPS.length ? LAPS[l] : LAPS[1 + (l - 1) % (LAPS.l
 const TWIST_NAME = { wind: L('Viento', 'Wind'), fog: L('Niebla', 'Fog'), storm: L('Tormenta', 'Storm') };
 const lapPrize = (l) => Math.min(150, 25 + 25 * l);      // coins for completing a lap: 50, 75, 100... up to 150
 const GUST_EVERY = 420, GUST_LEN = 210, GUST_LIFT = 0.12;   // wind: ~3.5 s gusts every 7 s that make jumps float (12% less gravity)
-let lap = 0;
+let lap = 0, maze = null;                                // maze: the bonus stage being played (maze.js), or null
 const twist = (id) => lapTwists(lap).includes(id);
 const gust = () => (twist('wind') && flapT % GUST_EVERY < GUST_LEN ? Math.sin(flapT % GUST_EVERY / GUST_LEN * Math.PI) ** 0.5 : 0);   // 0..1, eases in and out
 // Modes: normal; hard (faster, more birds, marked in the ranking); zen (you can't lose, nothing is saved or ranked,
@@ -81,7 +81,7 @@ function reset() {
   obstacles = []; dust = [];
   items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; starT = 0; slowT = 0; recordBeat = false; duelBeat = false; spawnN = 0;
   bufT = 0; shakeT = 0; popups = []; patternQ = []; combo = 0; boss = null; bossZone = -1;
-  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0;
+  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null;
   P.shield = animal.id === 'dog' ? 1 : 0;
   P.ownShield = P.shield;   // the dog's own shield (used first); only it counts for the achievement
   banner = { text: '', t: 0 }; newlyUnlocked = [];
@@ -189,7 +189,7 @@ const BIRD_LEAD = () => (gear === 'goggles' ? speed * 50 : 0);   // aviator gogg
 const POWERS = { shield: 0.28, magnet: 0.24, star: 0.18, clock: 0.18, rocket: 0.12 }, POWER_IDS = Object.keys(POWERS);
 const STAR_TIME = 480, SLOW_TIME = 240, SLOW = 0.35, FLY_TIME = 240, FLY_COINS = 10;
 const flyH = () => Math.min(150, GROUND - 100);          // high enough to clear it all, still on screen on small phones
-const slowPace = () => 1 - SLOW * Math.max(0, Math.min(1, slowT / 30));   // 0.65 while it lasts, back to normal over the last half second
+const slowPace = () => maze ? 1 : 1 - SLOW * Math.max(0, Math.min(1, slowT / 30));   // 0.65 while it lasts, back to normal over the last half second
 function pickPower(r) {
   for (const k of POWER_IDS) if ((r -= POWERS[k]) < 0) return k;
   return 'shield';
@@ -222,13 +222,16 @@ function addItems(o) {
     for (let i = 0; i < n; i++) items.push({ kind: 'coin', x: x0 + i * 24, dy: high ? -95 : -36, w: 14, h: 14 });
   }
 }
+function earnCoins(v) {
+  coinsRun += v; stats.coins += v;
+  if (HALLOWEEN) stats.candy += v;                       // coins are candies at Halloween ("Truco o trato")
+  if (CHRISTMAS) stats.gifts += v;                       // and presents at Christmas ("Feliz Navidad")
+}
 function collect(it) {
   if (it.kind === 'coin') {
     const v = it.v || 1;                                // gold coins in risky spots are worth 2
     if (v > 1) runBest.gold = (runBest.gold || 0) + 1;
-    score += COIN_POINTS * v * comboMult(); coinsRun += v; stats.coins += v;
-    if (HALLOWEEN) stats.candy += v;                       // coins are candies at Halloween ("Truco o trato")
-    if (CHRISTMAS) stats.gifts += v;                       // and presents at Christmas ("Feliz Navidad")
+    score += COIN_POINTS * v * comboMult(); earnCoins(v);
     sfx.coin(); checkAch();
   } else if (it.kind === 'shield') {
     P.shield++; sfx.power(); banner = { text: (P.shield > 1 ? L('Escudo x', 'Shield x') + P.shield : L('Escudo', 'Shield')) + '!', t: 90 };   // shields stack
@@ -371,6 +374,7 @@ function playerBox() {
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
 function update(dt) {
+  if (maze && state === 'running') return updateMaze(dt);   // the run waits while the bonus stage is on
   nightTarget = NEWYEAR ? 1 : Math.floor((score + (HALLOWEEN ? 350 : 0)) / 700) % 2;   // Halloween: night comes sooner; New Year: always night (fireworks)
   night += Math.sign(nightTarget - night) * Math.min(Math.abs(nightTarget - night), 0.006 * dt);
   dust.forEach((d) => { d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt; });
@@ -443,6 +447,7 @@ function update(dt) {
   checkMissions();
   // zone boss: the last bossLen() points of every zone are a wave of its moving obstacle; reach the next zone to beat it
   const zn = Math.floor(score / BIOME_LEN);
+  let toMaze = false;
   if (!boss && bossZone < zn && score >= MOVER_FROM && score % BIOME_LEN >= BIOME_LEN - bossLen()) {
     bossZone = zn; boss = { zone: BIOMES[biome].id };
     patternQ = [];
@@ -451,6 +456,7 @@ function update(dt) {
   if (boss && score % BIOME_LEN < BIOME_LEN - bossLen()) {
     boss = null; score += bossPoints(); stats.bosses = (stats.bosses || 0) + 1;
     popup(L('Superado! +', 'Beaten! +') + bossPoints(), '#9be564'); sfx.ach(); checkAch();
+    toMaze = MAZE_ON && zn % 2 === 0;                     // every second boss opens the maze
   }
   // zones
   const bi = Math.floor(score / BIOME_LEN) % BIOMES.length;
@@ -466,6 +472,7 @@ function update(dt) {
     sfx.unlock(); haptic([40, 60, 40]); saveStats(); checkAch();
   }
   if (biomeT < 1) biomeT = Math.min(1, biomeT + dt / 120);
+  if (toMaze) return startMaze();                        // (once the zone and lap have changed, so their notices wait for the way back)
 
   // milestone
   const m = Math.floor(score / 100);

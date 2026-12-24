@@ -48,6 +48,12 @@ en la pantalla final. En los últimos 250 puntos de cada zona llega su **jefe**:
 (*Tormenta de arena*, *Avalancha*, *Hora punta*, *Lluvia de cocos*, *Erupción*, *Noche de fantasmas*). Llegar a la zona
 siguiente lo supera y da **+100 puntos**.
 
+**Fase especial (laberinto):** al superar el jefe de cada segunda zona (3000, 6000, 9000 puntos…) la carrera se detiene y
+entras en un laberinto visto desde arriba. Deslizando el dedo (o con las flechas / WASD) recorres los pasillos comiendo
+migas (5 puntos) y monedas mientras te persiguen los pájaros; con una estrella los asustas 7 s y puedes atraparlos (+50). Tienes 40 s:
+comértelo todo da **+250 puntos y 25 monedas**. Si te pillan o se acaba el tiempo, la carrera sigue y conservas lo ganado. Cada
+laberinto se genera al momento (en un duelo, el mismo para los dos) y desde la segunda vuelta hay un pájaro más.
+
 **Monedas y objetos:** las monedas dan 10 puntos y salen en arco sobre algunos cactus (se cogen al saltarlos) o en
 fila tras un obstáculo, a ras de suelo o en alto. Desde 400 puntos aparecen, de vez en cuando, un **escudo** (aguanta
 un golpe, con cualquier animal; se acumulan) y un **imán** (atrae las monedas cercanas durante 6 s; si coges otro, el tiempo se suma), una **estrella** (+1 al
@@ -174,9 +180,9 @@ Los récords se guardan por animal en el navegador (`localStorage`).
 
 ## Logros
 
-30 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
+31 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
 uno. Entre ellos: puntuaciones (500 a 7000), partidas jugadas, saltos, obstáculos y pájaros esquivados, monedas (100 y 1000), aguantar 2 minutos, uno por habilidad (doble salto del gato, escudo del perro, planeo de la gallina, deslizar del
-pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
+pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
 navegador (`localStorage`); los que ya cumplas al abrir el juego se marcan solos, sin avisos.
 
 ## Ajustes
@@ -301,7 +307,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v93';   // -> 'dinopixel-v94', ...
+const CACHE = 'dinopixel-v94';   // -> 'dinopixel-v95', ...
 ```
 
 Notas de instalación:
@@ -327,6 +333,7 @@ js/             el juego, dividido por temas y cargado en este orden:
   engine.js       estado, obstáculos, física y colisiones
   scenery.js      cielo, paisaje de cada zona y suelo
   render.js       dibujo del juego y fuente pixel
+  maze.js         fase especial: el laberinto
   controls.js     iconos, volumen, velocidad, bucle, pausa y entrada
   screens.js      ayuda, compartir y logros
   ranking.js      ranking online

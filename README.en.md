@@ -46,6 +46,12 @@ coins, reach the second zone or beat a boss) worth 20–30 coins; they show in t
 the last 250 points of every zone its **boss** arrives: a wave of its moving obstacle (*Sandstorm*, *Avalanche*, *Rush
 hour*, *Coconut rain*, *Eruption*, *Ghost night*). Reaching the next zone beats it and gives **+100 points**.
 
+**Bonus stage (maze):** beating the boss of every second zone (3000, 6000, 9000 points…) stops the run and takes you into
+a maze seen from above. Swipe (or use the arrow keys / WASD) through the corridors eating crumbs (5 points) and coins while
+birds chase you; a star scares them for 7 s and lets you catch them (+50). You have 40 s: eating everything gives **+250 points
+and 25 coins**. If you get caught or time runs out, the run goes on and you keep what you got. Each maze is generated on
+the spot (in a duel, the same one for both) and from the second lap there is one more bird.
+
 **Coins and items:** coins give 10 points and appear in an arc over some cacti (you grab them by jumping) or in a
 row after an obstacle, at ground level or up high. From 400 points a **shield** (takes one hit, with any animal;
 they stack), a **magnet** (pulls in nearby coins for 6 s; another one adds 6 more seconds), a **star** (+1 to the score
@@ -170,11 +176,11 @@ Records are saved per animal in the browser (`localStorage`).
 
 ## Achievements
 
-30 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
+31 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
 progress of each one. Among them: scores (500 to 7000), runs played, jumps, obstacles and birds dodged, coins (100
 and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide),
 1500 with every animal, unlocking all 9, reaching the top 3 of the ranking, being number 1 of the week, completing 7
-daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
+daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
 open the game are marked by themselves, without notices.
 
 ## Settings
@@ -302,7 +308,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v93';   // -> 'dinopixel-v94', ...
+const CACHE = 'dinopixel-v94';   // -> 'dinopixel-v95', ...
 ```
 
 Install notes:
@@ -328,6 +334,7 @@ js/             the game, split by topic and loaded in this order:
   engine.js       state, obstacles, physics and collisions
   scenery.js      sky, each zone's landscape and ground
   render.js       game drawing and pixel font
+  maze.js         bonus stage: the maze
   controls.js     icons, volume, speed, loop, pause and input
   screens.js      help, sharing and achievements
   ranking.js      online ranking

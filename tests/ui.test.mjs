@@ -7,7 +7,7 @@ const redisPort = await freePort(), sitePort = await freePort();
 const redis = await startMockRedis(redisPort);
 const site = await startSite(sitePort, redisPort);
 const chrome = await launchChrome({ width: 1000, height: 560 });
-const base = site.base, url = base + '/index.html?test=1&season=off';   // seasonal events are tested on their own (see Halloween)
+const base = site.base, url = base + '/index.html?test=1&season=off&maze=off';   // seasonal events are tested on their own (see Halloween)
 const ev = chrome.ev;
 
 async function fresh(seed = '') {                // clean storage (seeded before the game loads, so pagehide cannot overwrite it)
@@ -76,7 +76,7 @@ try {
   await esc(); await sleep(100);
   t.check('Esc closes help', await hidden('help'));
   await click('ach-btn'); await sleep(200);
-  t.check('achievements screen: 0/30 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/30' && (await ev(`document.querySelectorAll('.ach').length`)) === 30);
+  t.check('achievements screen: 0/31 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/31' && (await ev(`document.querySelectorAll('.ach').length`)) === 31);
   await esc(); await sleep(100);
   t.check('Esc closes achievements', await hidden('ach'));
 
@@ -877,6 +877,78 @@ try {
   await fresh(); await startRun('dino'); await noObstacles(); await ev(`__dp.setScore(100)`); await sleep(100);
   t.check('ghost: no ghost and no "new record" on your first run', !(await ev(`__dp.recordBeat`)) && !(await ev(`__dp.textBoxes.some(b => b.t === 'RÉCORD')`)));
   await ev(`clearInterval(window.__clr)`);
+
+  {
+  /* ---- bonus stage: the maze ---- */
+  await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off', 1400);
+  const mazes = await ev(`(() => { let bad = 0; const looks = new Set(); for (let s = 0; s < 2000; s++) { const m = __dp.makeMaze(__dp.courseRand(s, 7)), seen = new Set(['1,5']), q = [[1, 5]]; let dead = 0;
+    while (q.length) { const [x, y] = q.pop(); let k = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!m.open[y + b][x + a]) continue; k++; const n = (x + a) + ',' + (y + b); if (!seen.has(n)) { seen.add(n); q.push([x + a, y + b]); } } if (k < 2) dead++; }
+    const f = m.food.flat(), count = (k) => f.filter((v) => v === k).length;
+    if (dead || seen.size !== m.open.flat().filter(Boolean).length || count('star') !== 2 || count('coin') !== 6 || count('crumb') + 9 !== seen.size) bad++;
+    looks.add(JSON.stringify(m.open)); } return [bad, looks.size, JSON.stringify(__dp.makeMaze(__dp.courseRand(5, 7))) === JSON.stringify(__dp.makeMaze(__dp.courseRand(5, 7)))]; })()`);
+  t.check('maze: 2000 mazes, all connected, without dead ends, with 2 stars and 6 coins', mazes[0] === 0, mazes);
+  t.check('maze: they are varied, and the same seed gives the same one (duels)', mazes[1] > 1900 && mazes[2], mazes);
+  const key = (code) => ev(`document.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}', bubbles: true, cancelable: true }))`);
+  const mazeRun = async (from) => { await startRun('dino'); await noObstacles(); await grounded(); await ev(`__dp.setScore(${from})`); };
+  await mazeRun(1495); await chrome.waitFor(`__dp.biome === 'snow'`, 5000, 30); await sleep(200);
+  t.check('maze: the first boss does not open it', (await ev(`__dp.stats.bosses`)) === 1 && !(await ev(`!!__dp.maze`)));
+  await ev(`__dp.setVars({ slowT: 200 }); __dp.setScore(2990)`);
+  t.check('maze: the second one does', await chrome.waitFor(`!!__dp.maze`, 5000, 30));
+  await sleep(150);
+  t.check('maze: it says what to do, and waits meanwhile', (await ev(`__dp.textBoxes.some((b) => b.t === 'Fase especial!')`)) && (await ev(`__dp.textBoxes.some((b) => /flechas|Desliza/.test(b.t))`)) && (await ev(`__dp.maze.t`)) === 2400);
+  t.check('maze: slow motion waits for the way back', (await ev(`__dp.simPace()`)) === 1 && (await ev(`__dp.slowT`)) > 0);
+  const calm = () => ev(`(() => { const m = __dp.maze; m.intro = 0; m.birds.forEach((b) => { b.wait = 1e6; b.x = 19; b.y = 9; b.dx = b.dy = b.p = 0; }); })()`);   // birds asleep in a corner
+  await calm();
+  const sc0 = await ev(`__dp.score`), run0 = await ev(`__dp.stats.longestRun`);
+  const way = await ev(`(() => { const m = __dp.maze; return m.open[4][1] ? 'ArrowUp' : 'ArrowDown'; })()`), other = way === 'ArrowUp' ? 'ArrowDown' : 'ArrowUp';
+  await key('ArrowLeft'); await sleep(200);
+  t.check('maze: it does not go through walls', (await ev(`__dp.maze.me.x + ',' + __dp.maze.me.y`)) === '1,5');
+  await key(way); await sleep(450);
+  const went = await ev(`__dp.maze.me.y`);
+  t.check('maze: arrow keys move it, eating crumbs (5 points each)', went !== 5 && (await ev(`__dp.score`)) > sc0 && (await ev(`(() => { const m = __dp.maze; return m.pts === (m.open.flat().filter(Boolean).length - 1 - m.left) * 5 + m.coins * 5; })()`)), [went, await ev(`__dp.maze.pts`)]);
+  const lane = await ev(`(() => { const m = __dp.maze, e = m.me; e.x = 1; e.y = ${way === 'ArrowUp' ? 4 : 6}; e.p = 0.2; e.dx = 0; e.dy = ${way === 'ArrowUp' ? -1 : 1}; return e.dy; })()`);
+  await key(other); await sleep(60);
+  t.check('maze: it can turn back half way', (await ev(`__dp.maze.me.dy`)) === -lane, [lane, await ev(`__dp.maze.me.dy`)]);
+  await key('Space'); await sleep(60);
+  t.check('maze: there is no jumping', (await ev(`__dp.P.h`)) === 0);
+  await click('pause-btn'); const tp = await ev(`__dp.maze.t`); await sleep(300);
+  t.check('maze: the pause stops its clock', (await ev(`__dp.maze.t`)) === tp); await click('resume');
+  // swipes, without lifting the finger
+  const swipe = (type, x, y) => ev(`document.getElementById('game').dispatchEvent(new PointerEvent('${type}', { clientX: ${x}, clientY: ${y}, bubbles: true }))`);
+  await ev(`(() => { const e = __dp.maze.me; e.x = 1; e.y = 5; e.dx = e.dy = e.p = 0; __dp.maze.want = null; })()`);
+  await swipe('pointerdown', 300, 300); await swipe('pointermove', 300, 310);
+  const small = await ev(`__dp.maze.want`);
+  const seenDirs = await ev(`(() => { const c = document.getElementById('game'), at = (x, y) => { c.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, bubbles: true })); return String(__dp.maze.want); }; return [at(340, 305), at(335, 350), at(290, 345), at(292, 300)]; })()`);
+  await swipe('pointerup', 292, 300);
+  t.check('maze: swipes choose the way, one after another', small === null && seenDirs.join(' ') === '1,0 0,1 -1,0 0,-1', [small, seenDirs]);
+  // a star scares the birds: catching one gives 50 points
+  await ev(`(() => { const m = __dp.maze, e = m.me, b = m.birds[0]; m.want = null; e.x = 1; e.y = 5; e.dx = e.dy = e.p = 0; m.scare = 400; b.wait = 0; b.x = 1; b.y = 5; b.dx = b.dy = b.p = 0; window.__p0 = m.pts; })()`); await sleep(120);
+  t.check('maze: a scared bird can be caught (+50) and goes back to its corner', (await ev(`__dp.maze.pts - window.__p0`)) === 50 && (await ev(`__dp.maze.birds[0].wait`)) > 0 && (await ev(`__dp.maze.birds[0].x`)) === 19 && !(await ev(`__dp.maze.end`)));
+  // caught: the stage ends, not the run
+  await ev(`(() => { const m = __dp.maze, b = m.birds[0]; m.scare = 0; b.wait = 0; b.x = 1; b.y = 5; b.dx = b.dy = b.p = 0; })()`);
+  t.check('maze: a bird ends the stage, not the run', (await chrome.waitFor(`__dp.maze && __dp.maze.end === 'caught'`, 3000, 20)) && (await ev(`__dp.state`)) === 'running');
+  await sleep(100); t.check('maze: the summary shows the points', await ev(`__dp.textBoxes.some((b) => b.t === 'Te han pillado!')`));
+  const kept = await ev(`__dp.score`); await chrome.waitFor(`!__dp.maze`, 5000, 10);
+  t.check('maze: the run goes on with what you got, protected and with the road clear', (await ev(`__dp.state`)) === 'running' && (await ev(`__dp.score`)) >= kept && (await ev(`__dp.P.inv`)) > 0 && (await ev(`__dp.o.length`)) === 0);
+  t.check('maze: its time does not count as running time', (await ev(`__dp.stats.longestRun`)) - run0 < 1.5, [run0, await ev(`__dp.stats.longestRun`)]);
+  // clearing it
+  await ev(`__dp.startMaze()`); await calm();
+  const bonus0 = await ev(`__dp.stats.bonus`), pt0 = await ev(`(() => { const m = __dp.maze; const up = m.open[4][1]; m.food.forEach((r) => r.fill(null)); m.food[up ? 4 : 6][1] = 'crumb'; m.left = 1; return m.pts; })()`);
+  await key(way); await ev(`__dp.maze.want = __dp.maze.open[4][1] ? [0, -1] : [0, 1]`);
+  t.check('maze: eating everything clears it (+250, 25 coins, "Explorador")', (await chrome.waitFor(`__dp.maze && __dp.maze.end === 'clear'`, 4000, 20)) && (await ev(`__dp.maze.pts`)) === pt0 + 255 && (await ev(`__dp.stats.bonus`)) === bonus0 + 25 && (await ev(`!!__dp.ach.maze`)));
+  await ev(`__dp.startMaze()`); await calm(); await ev(`__dp.maze.t = 3`);
+  t.check('maze: it also ends when the time is up', await chrome.waitFor(`__dp.maze && __dp.maze.end === 'time'`, 3000, 20));
+  for (const [w, h] of [[1000, 560], [640, 360], [568, 320]]) {
+    await chrome.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(150);
+    await ev(`__dp.startMaze()`); await sleep(120);
+    const clash = await ev(`(() => { const T = __dp.textBoxes, bad = []; T.forEach((p, i) => { if (p.x < 0 || p.x + p.w > __dp.W || p.y + p.h > __dp.H) bad.push(p.t); T.slice(i + 1).forEach((q) => { if (p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y) bad.push(p.t + ' / ' + q.t); }); }); return bad; })()`);
+    t.check(`maze ${w}x${h}: the texts fit and do not overlap`, clash.length === 0, clash);
+  }
+  await chrome.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 560, deviceScaleFactor: 1, mobile: false });
+  await click('pause-btn'); await click('home'); await sleep(200); await startRun('dino');
+  t.check('maze: leaving to the menu forgets it', !(await ev(`!!__dp.maze`)));
+  await ev(`clearInterval(window.__clr)`);
+  }
 
   /* ---- power-ups: star, clock, rocket ---- */
   await fresh(`localStorage.setItem('dp-best', '1000')`); await startRun('cat'); await noObstacles(); await grounded();   // the cat: pressing in flight must not waste its double jump
