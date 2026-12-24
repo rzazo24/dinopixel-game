@@ -46,6 +46,25 @@ coins, reach the second zone or beat a boss) worth 20–30 coins; they show in t
 the last 250 points of every zone its **boss** arrives: a wave of its moving obstacle (*Sandstorm*, *Avalanche*, *Rush
 hour*, *Coconut rain*, *Eruption*, *Ghost night*). Reaching the next zone beats it and gives **+100 points**.
 
+**Bosses in person:** if at least 40 seconds of running have gone by since the last one, the boss itself comes out instead of the
+wave, on the right, with its own attacks. Before each shot a **red strip** shows where it will pass: if it is low, jump; if it is
+high, stay on the ground. What falls from the sky is announced by its shadow.
+
+| Zone | Boss | Attacks |
+| --- | --- | --- |
+| Desert | Cactus king | low and high spines, tumbleweeds |
+| Snow | Yeti | snowballs that grow as they roll, icicles |
+| City | Mad traffic light | cars, buses (long jump) and high signs; its light warns you too: red, stay; green, jump |
+| Jungle | Gorilla | bouncing coconuts (jump some, others go over you) and tremors |
+| Volcano | Lava golem | cracks in the ground, rocks and flames |
+| Graveyard | Giant pumpkin | ghosts that almost vanish, and bats |
+| North Pole | Nutcracker | falling presents, baubles and high candy canes |
+
+It has 3 attacks (4 from the second lap on, and longer ones from the third), one per piece of its life bar. In a breather it lets a
+**bomb** slip: catch it with a jump to throw it back, and it loses its last attack and drops 12 coins instead of 6. During the fight
+the score moves at its own pace up to the end of the zone; in return, the prize (100, or 200 from the second lap on) is multiplied by
+your combo. In a duel, its attacks are the same for both.
+
 **Bonus stages:** beating the second zone's boss (3000 points) stops the run and takes you into a minigame seen from above. Later another one comes after a
 boss, with at least 2 minutes of running between them. There are three and they **take turns** (the first one is random). They last 40 seconds, clearing one gives
 **+250 points and 25 coins**, and if you get caught or time runs out, the run goes on and you keep what you got. In a duel they are the same for both.
@@ -171,7 +190,7 @@ To try it out of season: `?season=halloween` in the URL (and `?season=off` to tu
 - **Atmosphere:** it **snows** in every zone, coins are **presents** and **Christmas trees** show up among the
   obstacles. The menu turns green and red, with falling snow, two trees and a *Merry Christmas!*.
 - **North Pole zone:** a sixth zone after the volcano, with giant presents and Christmas trees, a **runaway
-  sleigh** as the moving obstacle, its *Runaway sleigh* boss and its own Christmas song.
+  sleigh** as the moving obstacle, its boss (*Runaway sleigh*, or the *Nutcracker* in person) and its own Christmas song.
 - **Seasonal shop:** **Reindeer** and **Elf hat** hats (300), and **Elf** and **Gingerbread** colors (300).
   On sale only those days, but what you buy stays forever.
 - **Special challenge on the 25th:** collect 25 presents in one run (100 coins).
@@ -216,11 +235,11 @@ Records are saved per animal in the browser (`localStorage`).
 
 ## Achievements
 
-35 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
+36 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
 progress of each one. Among them: scores (500 to 7000), runs played, jumps, obstacles and birds dodged, coins (100
 and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide),
 1500 with every animal, unlocking all 9, reaching the top 3 of the ranking, being number 1 of the week, completing 7
-daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, a crossing and a line of chicks, getting through the 4 surprise events, choosing 5 different perks, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
+daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, a crossing and a line of chicks, getting through the 4 surprise events, choosing 5 different perks, beating 5 different bosses in person, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
 open the game are marked by themselves, without notices.
 
 ## Settings
@@ -348,7 +367,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v101';   // -> 'dinopixel-v102', ...
+const CACHE = 'dinopixel-v102';   // -> 'dinopixel-v103', ...
 ```
 
 Install notes:
@@ -378,6 +397,7 @@ js/             the game, split by topic and loaded in this order:
   cross.js        bonus stage: the crossing
   chicks.js       bonus stage: the line of chicks
   events.js       surprise events of the laps
+  boss.js         zone bosses in person
   perks.js        perks chosen after each lap
   controls.js     icons, volume, speed, loop, pause and input
   screens.js      help, sharing and achievements

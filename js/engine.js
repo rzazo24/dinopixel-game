@@ -37,6 +37,7 @@ function zoneOrder(l) {
 const lapOf = (zn) => Math.floor(zn / BIOMES.length), zoneAt = (zn) => zoneOrder(lapOf(zn))[zn % BIOMES.length];
 let perks = new Set(), perk = null, perkDue = false, perkAt = -Infinity, perkShown = 0, shieldAt = 0;   // perks (perks.js): owned in this run; the options on offer, or null; one is due; when the last one was offered
 let evt = null, evAt = -Infinity, evZone = -1, evLast = '';   // surprise event going on (events.js), when the last one ended, its zone and kind
+let fightAt = -Infinity, bossOut = null;                 // boss fights (boss.js): running time when the last one ended; the beaten boss on its way out
 let mazeAt = -Infinity;                                  // running time when the last maze ended (they are spaced by time: with combos, points fly)
 let lap = 0, maze = null, stageN = 0;                    // maze: the bonus stage being played (maze.js, cross.js, chicks.js), or null; how many there have been in this run
 const twist = (id) => lapTwists(lap).includes(id);
@@ -70,6 +71,8 @@ const TIPS = {
   evflock: L('Bandada: solo pájaros. Salta los bajos y pasa bajo los altos', 'Flock: only birds. Jump the low ones and run under the high ones'),
   evdark: L('Apagón: solo ves lo que tienes cerca. Reacciona rápido', 'Blackout: you only see what is near. React fast'),
   boss: L('Jefe de zona: aguanta hasta la zona siguiente para superarlo', 'Zone boss: hold on until the next zone to beat it'),
+  fight: L('Jefe: la franja roja avisa. Si es baja, salta. Si es alta, no saltes', 'Boss: the red strip is a warning. If it is low, jump. If it is high, stay down'),
+  ammo: L('Coge la bomba y se la devuelves al jefe', 'Catch the bomb to throw it back at the boss'),
   wind: L('Viento: con cada racha flotas más al saltar. Cae rápido si te pasas', 'Wind: every gust makes your jumps float. Drop fast if you overshoot'),
   fog: L('Niebla: los obstáculos se ven más tarde. Estate atento', 'Fog: you see obstacles later. Stay sharp'),
   storm: L('Tormenta: hay más obstáculos que se mueven', 'Storm: more moving obstacles'),
@@ -102,7 +105,7 @@ function reset() {
   obstacles = []; dust = [];
   items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; starT = 0; slowT = 0; recordBeat = false; duelBeat = false; spawnN = 0;
   bufT = 0; shakeT = 0; popups = []; patternQ = []; combo = 0; boss = null; bossZone = -1;
-  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null; stageN = 0; mazeAt = -Infinity; evt = null; evAt = -Infinity; evZone = -1; evLast = '';
+  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null; stageN = 0; mazeAt = -Infinity; evt = null; evAt = -Infinity; evZone = -1; evLast = ''; fightAt = -Infinity; bossOut = null;
   perks = new Set(); perk = null; perkDue = false; perkAt = -Infinity; shieldAt = 0;
   P.shield = animal.id === 'dog' ? 1 : 0;
   P.ownShield = P.shield;   // the dog's own shield (used first); only it counts for the achievement
@@ -257,6 +260,7 @@ function earnCoins(v) {
 }
 const coinValue = (it) => (it.v || 1) * (perks.has('coins') ? 2 : 1);   // gold coins in risky spots are worth 2; the perk doubles them all
 function collect(it) {
+  if (it.kind === 'ammo') return throwBack();            // a boss's bomb
   if (it.kind === 'coin') {
     const v = coinValue(it);
     if (it.v > 1) runBest.gold = (runBest.gold || 0) + 1;
@@ -454,9 +458,9 @@ function update(dt) {
   // speed rises fast at first and then more and more slowly towards the maximum (it used to hit it at 2100 points)
   const s0 = runMode === 'hard' ? HARD.start : START_SPEED, s1 = runMode === 'hard' ? HARD.max : MAX_SPEED;   // hard: faster from the start
   speed = s0 + (s1 - s0) * (1 - Math.exp(-score / SPEED_RAMP));
-  const pts = speed * dt * 0.12;
-  score += pts * (animal.id === 'peng' ? 1.5 : 1) * comboMult();   // penguin: +50% points; combos: x2 / x3
-  if (animal.id === 'peng') stats.slidePts += pts * 0.5;
+  const pts = speed * dt * 0.12, fight = fightOn();
+  score += fight ? fightPoints(dt) : pts * (animal.id === 'peng' ? 1.5 : 1) * comboMult();   // penguin: +50% points; combos: x2 / x3; a boss in person has its own pace (boss.js)
+  if (animal.id === 'peng' && !fight) stats.slidePts += pts * 0.5;
   runTime += dt / 60 / simPace();                             // real seconds survived in this run
   stats.longestRun = Math.max(stats.longestRun || 0, runTime);
   worldX += speed * dt;
@@ -511,18 +515,24 @@ function update(dt) {
   }
 
   checkMissions();
-  // zone boss: the last bossLen() points of every zone are a wave of its moving obstacle; reach the next zone to beat it
+  // zone boss: the last bossLen() points of every zone are a wave of its moving obstacle; reach the next zone to beat it.
+  // Now and then it comes in person instead, with its own attacks (boss.js), and its prize is multiplied by the combo
+  if (fight) updateFight(dt);
+  if (bossOut && (bossOut.t += dt) > 50) bossOut = null;
   const zn = Math.floor(score / BIOME_LEN);
   let toMaze = false;
   if (!boss && !evt && bossZone < zn && score >= MOVER_FROM && score % BIOME_LEN >= BIOME_LEN - bossLen()) {
-    bossZone = zn; boss = { zone: BIOMES[biome].id };
-    patternQ = [];
-    banner = { text: BOSS_NAME[boss.zone] + '!', t: 150 }; sfx.power(); shakeT = 8; tip('boss');
+    bossZone = zn; boss = { zone: BIOMES[biome].id }; patternQ = [];
+    if (EXTRAS_ON && runTime - fightAt >= FIGHT_EVERY) boss.fight = planFight(boss.zone);
+    banner = { text: (boss.fight ? L('Jefe: ', 'Boss: ') + BOSSES[boss.zone].name : BOSS_NAME[boss.zone]) + '!', t: 150 }; sfx.power(); shakeT = 8; tip(boss.fight ? 'fight' : 'boss');
   }
-  if (boss && score % BIOME_LEN < BIOME_LEN - bossLen()) {
-    boss = null; score += bossPoints(); stats.bosses = (stats.bosses || 0) + 1;
-    popup(L('Superado! +', 'Beaten! +') + bossPoints(), '#9be564'); sfx.ach(); checkAch();
+  if (boss && (boss.fight ? boss.fight.done : score % BIOME_LEN < BIOME_LEN - bossLen())) {
+    const won = bossPoints() * (boss.fight ? comboMult() : 1);
+    boss = null; score += won; stats.bosses = (stats.bosses || 0) + 1;
+    popup((fight ? L('Jefe superado! +', 'Boss beaten! +') : L('Superado! +', 'Beaten! +')) + won, '#9be564'); sfx.ach();
     toMaze = EXTRAS_ON && zn >= 2 && runTime - mazeAt >= MZ_EVERY;   // a boss opens a bonus stage, from the second one on and not too often
+    if (fight) endFight(fight, toMaze);
+    checkAch();
   }
   // zones
   const zNow = Math.floor(score / BIOME_LEN);
@@ -560,7 +570,8 @@ function update(dt) {
   if (distSince >= gap) spawn();
   const pb = playerBox();
   for (const o of obstacles) {
-    o.x -= speed * dt * (1 + (o.extra || 0));                     // movers go faster than the ground
+    o.x -= (o.v || speed * (1 + (o.extra || 0))) * dt;            // movers go faster than the ground; a boss's shots have a speed of their own
+    if (o.type === 'shot' || o.open) moveShot(o, dt);
     if (o.type === 'mover' && MOVERS[o.kind].bounce) { o.phase += dt * 0.12; o.dy = o.base - Math.abs(Math.sin(o.phase)) * MOVERS[o.kind].bounce; }
     if (o.type === 'bird') o.f = ((animT / 14) | 0) % 2;
     moveNew(o);
@@ -611,7 +622,7 @@ function update(dt) {
   if (magnetT > 0) magnetT -= dt;
   const pcx = PX + 24, pcy = -(P.h + 24);
   for (const it of items) {
-    it.x -= speed * dt;
+    it.x -= (it.v && it.kind === 'ammo' ? it.v : speed) * dt;
     if (it.rest && it.dy < it.rest) it.dy = Math.min(it.rest, it.dy + it.fall * dt);   // coin rain: down in 38 frames on any screen, before you get there
     if (it.kind === 'coin' && Math.abs(it.x + 7 - pcx) < MAGNET_REACH()) {
       const k = Math.min(1, 0.15 * dt);
@@ -621,4 +632,5 @@ function update(dt) {
   }
   items.forEach((it) => { if (!it.got && it.x + it.w <= -20 && it.kind === 'coin' && state === 'running') coinsMissed += coinValue(it); });
   items = items.filter((it) => !it.got && it.x + it.w > -20);
+  if (fightOn()) score = Math.min(score, fightOn().to - 1);   // coins and close calls do not end a boss fight
 }

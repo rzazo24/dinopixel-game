@@ -19,14 +19,15 @@ https://dinopixel-game.vercel.app/ (Vercel deploys `main` automatically). Full d
 ## Code layout
 
 `js/*.js` are classic scripts sharing one global scope, loaded in order by [index.html](index.html) (and listed
-in `sw.js`): i18n, sprites, helpers, canvas, audio, progress, duel, engine, scenery, render, maze, cross, chicks, events, perks, controls, screens, ranking, daily,
+in `sw.js`): i18n, sprites, helpers, canvas, audio, progress, duel, engine, scenery, render, maze, cross, chicks, events, boss, perks, controls, screens, ranking, daily,
 cloud, menu. A file may only use what earlier files define at load time. Match the existing style: dense
 one-liners, short trailing `//` comments, English comments, Spanish file headers.
 
 - **Sprites** are row strings + palette, built with `sprite(rows, pal)` (adds a 1-cell outline margin) and drawn
   with `blit(img, x, y, w, h)`. Animal grid 16 cells, scale `S = 3`.
 - **Zones**: `BIOMES` in helpers.js (every `BIOME_LEN = 1500` points); each zone needs obstacles in `OBST`, a mover
-  in `MOVERS`/`ZONE_MOVER` (sprites.js), a song in `SONGS` (audio.js) and a landscape in `SCENES` (scenery.js).
+  in `MOVERS`/`ZONE_MOVER` (sprites.js), a song in `SONGS` (audio.js), a landscape in `SCENES` (scenery.js)
+  and a boss in `BOSSES` (boss.js; add new ones at the end: their order is a bit in the save).
 - **Course**: everything random about obstacles and pickups uses `rand()` (seeded per spawn, see duel.js), never `Math.random()`:
   link duels replay the same course.
 - **Storage**: `store` / `jsonStore` over localStorage. Every `dp-*` key travels in the cloud save except the
@@ -47,7 +48,7 @@ canvas strings within it. Numbers use `toLocaleString(LOCALE)`.
 
 - The game exposes `window.__dp` only with `?test=1`; add getters there in [js/menu.js](js/menu.js) when a test
   needs state.
-- UI tests load `?test=1&season=off&extras=off` (`extras=off`: no bonus stages, surprise events or perks when a test jumps to a high score), force Spanish (`dp-lang`) and start with today's daily challenge already
+- UI tests load `?test=1&season=off&extras=off` (`extras=off`: no bonus stages, surprise events, bosses in person or perks when a test jumps to a high score), force Spanish (`dp-lang`) and start with today's daily challenge already
   done (see `fresh()` in [tests/ui.test.mjs](tests/ui.test.mjs)), so results don't depend on the date. Seasonal
   features are tested with `&season=halloween`.
 - Every feature or fix gets a test; check it fails without the change (mutation check) before committing.

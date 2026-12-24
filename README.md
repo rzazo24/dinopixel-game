@@ -48,6 +48,25 @@ en la pantalla final. En los últimos 250 puntos de cada zona llega su **jefe**:
 (*Tormenta de arena*, *Avalancha*, *Hora punta*, *Lluvia de cocos*, *Erupción*, *Noche de fantasmas*). Llegar a la zona
 siguiente lo supera y da **+100 puntos**.
 
+**Jefes en persona:** si han pasado al menos 40 segundos de carrera desde el último, en lugar de la oleada sale el propio jefe, a la
+derecha, con sus ataques. Antes de cada disparo, una **franja roja** marca por dónde va a pasar: si es baja, salta; si es alta,
+quédate en el suelo. Lo que cae del cielo avisa con su sombra.
+
+| Zona | Jefe | Ataques |
+| --- | --- | --- |
+| Desierto | Rey cactus | espinas bajas y altas, plantas rodadoras |
+| Nieve | Yeti | bolas de nieve que crecen al rodar, carámbanos |
+| Ciudad | Semáforo loco | coches, autobuses (salto largo) y señales altas; su luz también avisa: rojo, quieto; verde, salta |
+| Selva | Gorila | cocos que botan (unos se saltan, otros pasan por encima) y temblores |
+| Volcán | Gólem de lava | grietas en el suelo, rocas y llamas |
+| Cementerio | Calabaza gigante | fantasmas que casi desaparecen y murciélagos |
+| Polo Norte | Cascanueces | regalos que caen, bolas de Navidad y bastones altos |
+
+Tiene 3 ataques (4 desde la segunda vuelta, y más largos desde la tercera), uno por tramo de su barra de vida. En una pausa se le escapa
+una **bomba**: si la coges saltando, se la devuelves, pierde su último ataque y suelta 12 monedas en vez de 6. Durante la pelea los
+puntos avanzan a su propio ritmo hasta el final de la zona; a cambio, el premio (100, o 200 desde la segunda vuelta) se multiplica
+por tu combo. En un duelo, sus ataques son los mismos para los dos.
+
 **Fases especiales:** al superar el jefe de la segunda zona (3000 puntos) la carrera se detiene y entras en un minijuego visto desde arriba. Después sale
 otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay tres y se **turnan** (el primero, al azar). Duran 40 segundos, completarlos da
 **+250 puntos y 25 monedas** y, si te pillan o se acaba el tiempo, la carrera sigue y conservas lo ganado. En un duelo son iguales para los dos.
@@ -175,7 +194,7 @@ Para probarlo fuera de fecha: `?season=halloween` en la URL (y `?season=off` par
 - **Ambiente:** **nieva** en todas las zonas, las monedas son **regalos** y salen **árboles de Navidad** entre los
   obstáculos. El menú se viste de verde y rojo, con nieve cayendo, dos árboles y un *¡Feliz Navidad!*.
 - **Zona Polo Norte:** sexta zona después del volcán, con regalos gigantes y árboles de Navidad, un **trineo
-  desbocado** como obstáculo móvil, su jefe *Trineo desbocado* y su propia canción navideña.
+  desbocado** como obstáculo móvil, su jefe (*Trineo desbocado* o el *Cascanueces* en persona) y su propia canción navideña.
 - **Tienda de temporada:** gorros **Reno** y **Gorro de elfo** (300), y colores **Elfo** y **Jengibre** (300).
   Solo se venden esos días, pero lo que compres se queda para siempre.
 - **Reto especial el 25:** recoge 25 regalos en una partida (100 monedas).
@@ -220,9 +239,9 @@ Los récords se guardan por animal en el navegador (`localStorage`).
 
 ## Logros
 
-35 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
+36 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
 uno. Entre ellos: puntuaciones (500 a 7000), partidas jugadas, saltos, obstáculos y pájaros esquivados, monedas (100 y 1000), aguantar 2 minutos, uno por habilidad (doble salto del gato, escudo del perro, planeo de la gallina, deslizar del
-pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, un cruce y una fila de pollitos, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
+pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, un cruce y una fila de pollitos, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, superar a 5 jefes distintos en persona, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
 navegador (`localStorage`); los que ya cumplas al abrir el juego se marcan solos, sin avisos.
 
 ## Ajustes
@@ -347,7 +366,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v101';   // -> 'dinopixel-v102', ...
+const CACHE = 'dinopixel-v102';   // -> 'dinopixel-v103', ...
 ```
 
 Notas de instalación:
@@ -377,6 +396,7 @@ js/             el juego, dividido por temas y cargado en este orden:
   cross.js        fase especial: el cruce
   chicks.js       fase especial: la fila de pollitos
   events.js       eventos sorpresa de las vueltas
+  boss.js         jefes de zona en persona
   perks.js        ventajas que se eligen al completar una vuelta
   controls.js     iconos, volumen, velocidad, bucle, pausa y entrada
   screens.js      ayuda, compartir y logros

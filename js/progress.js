@@ -76,6 +76,7 @@ const ACH = [
   { id: 'maze', name: L('Explorador', 'Explorer'), desc: L('Completa un laberinto', 'Clear a maze'), goal: 1, val: () => stats.mazes || 0 },
   { id: 'cross', name: L('Peatón', 'Pedestrian'), desc: L('Completa un cruce', 'Clear a crossing'), goal: 1, val: () => stats.crosses || 0 },
   { id: 'chicks', name: L('Gallinero', 'Full coop'), desc: L('Reúne la fila de pollitos entera', 'Gather the whole line of chicks'), goal: 1, val: () => stats.chicks || 0 },
+  { id: 'bosses', name: L('Cazajefes', 'Boss hunter'), desc: L('Supera a 5 jefes de zona distintos, en persona', 'Beat 5 different zone bosses, in person'), goal: 5, val: () => (stats.bossKinds || 0).toString(2).replace(/0/g, '').length },
   { id: 'events', name: L('Todoterreno', 'All-rounder'), desc: L('Supera los 4 eventos sorpresa', 'Get through the 4 surprise events'), goal: 4, val: () => (stats.events || 0).toString(2).replace(/0/g, '').length },
   { id: 'powers', name: L('Arsenal', 'Arsenal'), desc: L('Usa los 5 potenciadores', 'Use all 5 power-ups'), goal: 5, val: () => (stats.powers || 0).toString(2).replace(/0/g, '').length },
   { id: 'perks', name: L('Estratega', 'Strategist'), desc: L('Elige 5 ventajas distintas', 'Choose 5 different perks'), goal: 5, val: () => (stats.perks || 0).toString(2).replace(/0/g, '').length },

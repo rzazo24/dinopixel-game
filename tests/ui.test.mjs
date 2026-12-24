@@ -76,7 +76,7 @@ try {
   await esc(); await sleep(100);
   t.check('Esc closes help', await hidden('help'));
   await click('ach-btn'); await sleep(200);
-  t.check('achievements screen: 0/35 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/35' && (await ev(`document.querySelectorAll('.ach').length`)) === 35);
+  t.check('achievements screen: 0/36 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/36' && (await ev(`document.querySelectorAll('.ach').length`)) === 36);
   await esc(); await sleep(100);
   t.check('Esc closes achievements', await hidden('ach'));
 
@@ -934,7 +934,7 @@ try {
   t.check('maze: 2000 mazes, all connected, without dead ends, with 2 stars and 6 coins', mazes[0] === 0, mazes);
   t.check('maze: they are varied, and the same seed gives the same one (duels)', mazes[1] > 1900 && mazes[2], mazes);
   const key = (code) => ev(`document.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}', bubbles: true, cancelable: true }))`);
-  const mazeRun = async (from) => { await startRun('dino'); await noObstacles(); await grounded(); await ev(`__dp.setScore(${from})`); };
+  const mazeRun = async (from) => { await startRun('dino'); await noObstacles(); await grounded(); await ev(`fightAt = Infinity; __dp.setScore(${from})`); };   // (fightAt: bosses come as waves here)
   await mazeRun(1495); await chrome.waitFor(`__dp.biome === 'snow'`, 5000, 30); await sleep(200);
   await ev(`stageKind = () => 'maze'`);                  // (it takes turns with the others)
   t.check('maze: the first boss does not open it', (await ev(`__dp.stats.bosses`)) === 1 && !(await ev(`!!__dp.maze`)));
@@ -1203,6 +1203,63 @@ try {
   await ev(`clearInterval(window.__clr)`);
   }
 
+  /* ---- zone bosses in person ---- */
+  {
+  await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off', 1400);
+  await startRun('dino'); await grounded();
+  // each check runs whole fights in one go, step by step (update), so nothing depends on the clock
+  await ev(`muted = true; window.__begin = (zn, seed = 5) => { reset(); state = 'running'; runMode = 'normal'; hi = 1e6; best = 1e6; runSeed = seed; missions = []; zoneNo = zn; lap = look = lookPrev = lapOf(zn); biome = biomePrev = zoneAt(zn); bossZone = zn - 1; mazeAt = runTime; score = (zn + 1) * 1500 - bossLen() + 0.1; update(1); return fightOn(); };
+    window.__safe = (each) => { let n = 0; while (fightOn() && n++ < 3000) { P.inv = 9; update(1); if (each) each(); } P.inv = 0; return n; };
+    // a player that jumps the low ones in time and stays down for the high ones; returns what hit it
+    window.__play = (bomb) => { const by = []; let n = 0; const mid = PX + 24; while (fightOn() && n++ < 3000) { const low = [...obstacles.filter((o) => !(SHOTS[o.kind] && SHOTS[o.kind].lane === 'high')), ...(bomb ? items.filter((i) => i.kind === 'ammo') : [])].map((o) => (o.x + o.w / 2 - mid) / (o.v || speed)).filter((u) => u > 0 && u <= 18); jumpHeld = true; if (low.length && P.h === 0) jump(); P.shield = 1; const s = P.shield; update(1); if (P.shield < s) { const o = obstacles.find((x) => x.hit && !by.includes(x)); by.push(o); } } jumpHeld = false; P.shield = 0; return by.map((o) => o ? o.kind || o.look || o.type : '?'); }`);
+  // when
+  t.check('boss fight: the first boss comes in person, announced by its name', await ev(`(() => { const f = __begin(0); return !!f && f.zone === 'desert' && banner.text === 'Jefe: Rey cactus!' && f.shots.length > 0; })()`));
+  t.check('boss fight: at most one every 40 s of running; the usual wave otherwise', (await ev(`(() => { const at = (s) => { __begin(1); boss = null; bossZone = 0; runTime = 100; fightAt = 100 - s; score = 3000 - bossLen() + 1; update(1); return !!boss && !!boss.fight; }; return [at(38), at(41)].join() + ',' + (() => { fightAt = runTime; boss = null; bossZone = 0; score = 2760; update(1); return banner.text; })(); })()`)) === 'false,true,Avalancha!');
+  t.check('boss fight: every zone has its boss, with attacks that exist', await ev(`BIOMES.every((b) => BOSSES[b.id]) && Object.keys(ZONE_MOVER).every((z) => BOSSES[z] && BOSSES[z].atks.length === 3 && BOSSES[z].atks.flat().every((k) => SHOTS[k] && (SHOTS[k].drop ? OBST[SHOTS[k].drop] : SHOTS[k].pit || SHOTS[k].imgs.length)))`));
+  const plan = await ev(`(() => { const p = (zn, s) => { const f = __begin(zn, s); return f.shots.map((x) => x.kind + Math.round(x.at)).join(); }; const seen = new Set(); for (let s = 0; s < 40; s++) seen.add(p(0, s)); return [p(0, 7) === p(0, 7), seen.size > 20, __begin(0).n, __begin(5).n, __begin(10).shots.length > __begin(5).shots.length].join(); })()`);
+  t.check('boss fight: the same plan for the same seed (duels), one more attack from lap 2 and longer ones from lap 3', plan === 'true,true,3,4,true', plan);
+  // each shot is announced and reaches you when it was planned to, on any lap
+  const late = await ev(`(() => { const bad = []; for (let zn = 0; zn < 15; zn++) { const f = __begin(zn, zn), got = new Map(), born = new Map(); let last = -1;
+    __safe(() => { obstacles.forEach((o) => { if (!born.has(o)) born.set(o, f.t); if (o.x + o.w / 2 <= PX + 24 && !got.has(o)) got.set(o, f.t); }); });
+    const at = [...got.values()].sort((a, b) => a - b), want = f.shots.map((s) => s.at); if (at.length !== want.length || at.some((v, i) => Math.abs(v - want[i]) > 4)) bad.push([zn, f.zone, at.map(Math.round), want.map(Math.round)]);
+    if (f.shots.some((s) => s.go - s.warn < 25 || s.at - s.go < 39) || want.some((v, i) => i && v - want[i - 1] < 46)) bad.push([zn, 'tight']); } return bad; })()`);
+  t.check('boss fight: every shot reaches you when planned, with time to see it and to land between two', late.length === 0, late);
+  // fair: a good player gets through all of them, and standing still or always jumping does not
+  const fair = await ev(`(() => { const bad = []; for (let zn = 0; zn < 20; zn++) for (let s = 0; s < 6; s++) for (const bomb of [false, true]) { __begin(zn, s); const by = __play(bomb); if (by.length) bad.push([zn, s, bomb, by]); } return bad; })()`);
+  t.check('boss fight: all of them can be beaten without a hit, going for the bomb or not', fair.length === 0, fair);
+  t.check('boss fight: standing still gets you hit', await ev(`[0, 1, 2, 3, 4].every((zn) => { __begin(zn); let n = 0; while (state === 'running' && n++ < 1500) update(1); return state === 'over'; })`));
+  t.check('boss fight: jumping under a high shot gets you hit', await ev(`['spineHi', 'cocoHi', 'sign', 'bat', 'caneHi'].every((kind) => { const f = __begin(0); obstacles = []; f.shots = [{ kind, atk: 0, at: f.t + 60, go: f.t + 14, warn: f.t, on: false }]; f.ammo = 0; f.end = f.t + 90; let n = 0; while (state === 'running' && n++ < 80) { if (n === 52) { jumpHeld = true; jump(); } update(1); } jumpHeld = false; return state === 'over'; })`));
+  // the score has its own pace: exactly to the end of the zone, never backwards; the zone does not change before
+  const pace = await ev(`(() => { __begin(0); combo = 30; let min = 9, max = 0, last = score, zones = new Set(), stuck = 0; const n = __safe(() => { if (!fightOn()) return; combo = 30; min = Math.min(min, score - last); max = Math.max(max, score - last); last = score; zones.add(zoneNo); }); return [min >= 0, max < 2, zones.size, zoneNo, Math.floor(score) - 1500 >= 300 && score < 1510 + 300, popups.some((p) => p.text === 'Jefe superado! +300'), stats.bossKinds & 1, n > 300 && n < 900].join(); })()`);
+  t.check('boss fight: the score walks to the end of the zone, and the prize is multiplied by the combo', pace === 'true,true,1,1,true,true,1,true', pace);
+  t.check('boss fight: coins taken meanwhile do not end it early', await ev(`(() => { const f = __begin(0); for (let i = 0; i < 40; i++) { items.push({ kind: 'coin', v: 2, x: PX + 10, dy: -30, w: 14, h: 14 }); P.inv = 9; update(1); if (score >= 1500) return false; } return fightOn() === f && zoneNo === 0; })()`));
+  t.check('boss fight: nothing else spawns meanwhile', await ev(`(() => { __begin(5); let ok = true; const n0 = spawnN; __safe(() => { if (fightOn() && spawnN !== n0) ok = false; }); return ok; })()`));
+  // the bomb
+  const bomb = await ev(`(() => { const run = (take) => { const f = __begin(0), n0 = f.shots.length, e0 = f.end; let seen = 0; __safe(() => { const b = items.find((i) => i.kind === 'ammo'); if (b) { seen = 1; if (take) { items = items.filter((i) => i !== b); collect(b); } } }); return [seen, f.hits, f.shots.length < n0, f.end < e0 - 60, items.filter((i) => i.kind === 'coin').length].join(); }; const pw = stats.powers; return [run(false), run(true), stats.powers === pw].join('/'); })()`);
+  t.check('boss fight: a bomb gets loose; caught, it costs the boss an attack and twice the coins', bomb === '1,0,false,false,6/1,1,true,true,12/true', bomb);
+  t.check('boss fight: the bomb is taken with a jump, not by running', await ev(`(() => { const go = (up) => { const f = __begin(0); f.shots = [0, 1].map((atk) => ({ kind: 'tumble', atk, at: 400 + atk * 100, go: 350 + atk * 100, warn: 320 + atk * 100, on: false })); f.end = 520; f.ammo = f.t + 60; let n = 0; while (n++ < 90) { const b = items.find((i) => i.kind === 'ammo'); if (up && b && P.h === 0 && (b.x - PX - 12) / b.v < 16) { jumpHeld = true; jump(); } P.inv = 9; update(1); } jumpHeld = false; return f.hits; }; return go(true) === 1 && go(false) === 0; })()`));
+  // the ending: with a bonus stage, the coins go straight to your pocket; a second life or a new run leaves nothing behind
+  t.check('boss fight: it opens a bonus stage too, and its coins are not lost', await ev(`(() => { __begin(1); mazeAt = -Infinity; const c = coinsRun; __safe(); const r = !!maze && coinsRun - c === FIGHT_COINS && !fightOn(); maze = null; return r; })()`));
+  t.check('boss fight: a hit with a second life leaves the fight going', await ev(`(() => { const f = __begin(0); perks.add('second'); let n = 0; while (perks.has('second') && n++ < 900) update(1); return state === 'running' && fightOn() === f && f.t < f.end; })()`));
+  t.check('boss fight: a new run starts without it', await ev(`(() => { __begin(0); reset(); return !fightOn() && !bossOut && fightAt === -Infinity; })()`));
+  t.check('boss fights: five different ones earn "Cazajefes"', await ev(`(() => { delete ach.bosses; stats.bossKinds = 0b1111; checkAch(); const a = !!ach.bosses; stats.bossKinds = 0b11111; checkAch(); return !a && !!ach.bosses; })()`));
+  // drawing: the strip shows where it will come, and the boss fits on a small phone next to you
+  const strip = await ev(`(() => { const red = (y) => { const [r, g, b] = ctx.getImageData(Math.round(W * 0.6) * K, Math.round(y) * K, 1, 1).data; return r - (g + b) / 2; }; const see = (kind) => { const f = __begin(0); obstacles = []; items = []; bossOut = null; popups = []; banner.t = 0; tipShow = null; f.shots = [{ kind, atk: 0, at: f.t + 100, go: f.t + 50, warn: f.t + 1, on: false }]; night = 0; shakeT = 0; draw(); const a = [red(GROUND - 20), red(GROUND - 90)]; f.t += 45; draw(); const b = [red(GROUND - 20), red(GROUND - 90)]; return [b[0] - a[0] > 20, b[1] - a[1] > 20].join(); }; return see('tumble') + '/' + see('spineHi'); })()`);
+  t.check('boss fight: a red strip marks the low or the high way before the shot', strip === 'true,false/false,true', strip);
+  await chrome.send('Emulation.setDeviceMetricsOverride', { width: 568, height: 320, deviceScaleFactor: 2, mobile: true }); await sleep(300);
+  t.check('boss fight: on a small phone the boss fits and every fight can still be beaten', await ev(`(() => { if (bossX() < W / 2 || bossX() + BOSS_W > W || GROUND - BOSS_H - 16 < 60) return false; for (let zn = 0; zn < 15; zn++) { __begin(zn, zn); if (__play(false).length) return false; } return true; })()`));
+  await chrome.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 560, deviceScaleFactor: 1, mobile: false }); await sleep(200);
+  // seasonal ones, and none with the extras off
+  for (const [season, zone] of [['halloween', 'graveyard'], ['christmas', 'northpole']]) {
+    const helpers = await ev(`[__begin, __safe, __play].map(String)`); await chrome.goto(base + '/index.html?test=1&season=' + season, 1400); await startRun('dino');
+    await ev(`muted = true; [window.__begin, window.__safe, window.__play] = [${helpers.join(',')}]`);
+    t.check('boss fight: ' + zone + ' has its own, and it can be beaten', await ev(`[1, 2, 3].every((s) => { const f = __begin(5, s); return f.zone === '${zone}' && __play(true).length === 0 && stats.bossKinds; })`));
+  }
+  await chrome.goto(url, 1400); await startRun('dino');
+  t.check('boss fight: only waves with extras=off', await ev(`(() => { score = 1260; bossZone = -1; update(1); return !!boss && !boss.fight; })()`));
+  await click('pause-btn'); await click('home'); await sleep(150);
+  }
+
   /* ---- perks: one of three after each lap ---- */
   {
   const withExtras = base + '/index.html?test=1&season=off';
@@ -1217,7 +1274,7 @@ try {
   t.check('perks: not the ones you have, nor a double jump for the cat, nor lives in zen', (await never(`perks.add('coins')`, ['coins'])) === 0 && (await never(`animal = ANIMALS.find((a) => a.id === 'cat')`, ['jump'])) === 0 && (await never(`runMode = 'zen'`, ['shield', 'second'])) === 0 && (await never(``, ['jump'])) > 50);
   t.check('perks: two left are offered as two', (await ev(`(() => { PERK_IDS.slice(2).forEach((k) => perks.add(k)); const n = perkOptions().length; perks.clear(); return n; })()`)) === 2);
   // a lap brings the choice, and everything waits
-  await ev(`bossZone = 4; score = 7495; zoneNo = 4; mazeAt = runTime`);
+  await ev(`bossZone = 4; score = 7495; zoneNo = 4; mazeAt = runTime; fightAt = Infinity`);
   t.check('perks: completing a lap offers three', (await chrome.waitFor(`!!perk`, 4000, 10)) && !(await hidden('perk')) && (await ev(`perkList.children.length`)) === 3 && (await ev(`__dp.lap`)) === 1);
   await pick(0); await key('Digit1');
   t.check('perks: a tap meant for a jump chooses nothing', (await ev(`!!perk && perks.size === 0`)));
@@ -1233,7 +1290,7 @@ try {
   const go = await ev(`score`); await sleep(200); t.check('perks: and the run goes on', (await ev(`score`)) > go); await noObstacles();
   t.check('perks: counted for the achievement', (await ev(`stats.perks === 1 << PERK_IDS.indexOf('${want}')`)));
   await key('KeyP'); t.check('perks: the pause menu lists them', (await ev(`document.getElementById('missions').textContent.includes('Ventajas: ' + PERKS['${want}'].name)`))); await key('KeyP');
-  const lapNow = async (since) => { await ev(`perk = null; perkDue = false; perkAt = runTime - ${since}; mazeAt = runTime; evt = null; boss = null; bossZone = 9; lap = 1; zoneNo = 9; score = 14995`); await chrome.waitFor(`lap === 2`, 4000, 10); await sleep(80); const r = await ev(`!!perk`); await ev(`perk = null; showPerk()`); return r; };
+  const lapNow = async (since) => { await ev(`perk = null; perkDue = false; perkAt = runTime - ${since}; mazeAt = runTime; evt = null; fightAt = Infinity; boss = null; bossZone = 9; lap = 1; zoneNo = 9; score = 14995`); await chrome.waitFor(`lap === 2`, 4000, 10); await sleep(80); const r = await ev(`!!perk`); await ev(`perk = null; showPerk()`); return r; };
   t.check('perks: at most one choice per minute of running', !(await lapNow(57)) && (await lapNow(61)));
   // the maze goes first
   await ev(`perk = null; perkAt = -Infinity; evt = null; boss = { zone: 'desert' }; mazeAt = -Infinity; bossZone = 14; lap = 2; zoneNo = 14; score = 22499`);
@@ -1577,8 +1634,8 @@ try {
   t.check('christmas: North Pole zone after the volcano, with its sleigh mover and song', (await ev(`__dp.biome`)) === 'northpole' && (await ev(`(() => { __dp.o.length = 0; return __dp.spawnMover(); })()`))?.kind === 'sled' && (await ev(`!!__dp.SONGS.northpole`)));
   const npk = await ev(`(() => { const s = new Set(); for (let i = 0; i < 300; i++) { __dp.o.length = 0; __dp.spawn(); __dp.o.forEach(o => (o.parts || []).forEach(p => s.add(p.kind))); } __dp.o.length = 0; return [...s]; })()`);
   t.check('christmas: the North Pole has giant presents and trees', npk.includes('present') && npk.includes('xtree'), npk);
-  await ev(`__dp.setScore(8750)`); await sleep(400);
-  t.check('christmas: North Pole boss is the runaway sleigh', /Trineo/.test((await ev(`__dp.banner.text`)) || '') && (await ev(`__dp.boss`))?.zone !== undefined, await ev(`__dp.banner.text`));
+  await ev(`fightAt = Infinity; __dp.setScore(8750)`); await sleep(400);
+  t.check('christmas: the North Pole wave is the runaway sleigh', /Trineo/.test((await ev(`__dp.banner.text`)) || '') && (await ev(`__dp.boss`))?.zone !== undefined, await ev(`__dp.banner.text`));
   const xd = await ev(`__dp.makeDaily('2026-12-25', ['dino'])`);
   t.check('christmas: special daily challenge on the 25th (25 presents, 100 coins)', xd.special === 'christmas' && xd.n === 25 && xd.reward === 100 && xd.type === 'coins');
   const so = (d) => ev(`__dp.seasonOf(new Date(${JSON.stringify(d)} + 'T12:00'))`);
