@@ -26,7 +26,12 @@ try {
   /* ---- daily keep-alive (Vercel cron) ---- */
   t.check('ping -> 503 without Redis', runUnconfigured('ping.js').status === 503);
   const before = redis.log.length, ping = await get('/api/ping');
-  t.check('ping reaches Redis with a single read', ping.status === 200 && ping.body.ok && redis.log.slice(before).join() === 'ZCARD', redis.log.slice(before));
+  t.check('ping reaches Redis with a single read', ping.status === 200 && ping.body.ok && redis.log.slice(before).join() === 'GET', redis.log.slice(before));
+  t.check('ping: says the cron never ran until it does', ping.body.lastCron === null, ping.body);
+  const cronCall = await fetch(B + '/api/ping', { headers: { 'User-Agent': 'vercel-cron/1.0' } }), seen = (await get('/api/ping')).body.lastCron;
+  t.check('ping: the cron call leaves its time, and a normal call shows it', cronCall.status === 200 && !/s-maxage/.test(cronCall.headers.get('cache-control')) && Math.abs(Date.now() - Date.parse(seen)) < 5000, seen);
+  await sleep(20); await get('/api/ping');
+  t.check('ping: a normal call does not count as the cron', (await get('/api/ping')).body.lastCron === seen);
   t.check('ping: POST -> 405', (await post('/api/ping', {})).status === 405);
   const crons = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).crons || [];
   t.check('vercel.json calls the ping once a day', crons.some((c) => c.path === '/api/ping' && /^\d+ \d+ \* \* \*$/.test(c.schedule)), crons);

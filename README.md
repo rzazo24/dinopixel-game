@@ -246,7 +246,8 @@ Endpoints: `GET /api/start`, `POST /api/score`, `GET /api/ranking?board=all|dino
 `POST /api/name`, `POST /api/delete`. `ranking` acepta `period=week|all`.
 
 Upstash archiva las bases gratuitas que pasan un tiempo sin uso: un *cron* diario de Vercel ([vercel.json](vercel.json))
-llama a `GET /api/ping`, que hace una lectura mínima para mantenerla activa.
+llama a `GET /api/ping`, que deja anotada la hora para mantenerla activa. Al abrir
+`/api/ping`, `lastCron` dice cuándo se ejecutó por última vez (`null` = nunca).
 
 **Privacidad:** solo se guardan tu apodo (en mayúsculas), tu mejor puntuación y un id aleatorio generado en tu
 dispositivo. El botón *Borrar mis datos* de la pantalla de ranking (con doble confirmación) elimina tu apodo y tus

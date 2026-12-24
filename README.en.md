@@ -248,7 +248,8 @@ Endpoints: `GET /api/start`, `POST /api/score`, `GET /api/ranking?board=all|dino
 `POST /api/name`, `POST /api/delete`. `ranking` accepts `period=week|all`.
 
 Upstash archives free databases that go unused for a while: a daily Vercel cron ([vercel.json](vercel.json)) calls
-`GET /api/ping`, which makes one tiny read to keep the database active.
+`GET /api/ping`, which writes down the time to keep the database active. Opening
+`/api/ping`, `lastCron` says when it last ran (`null` = never).
 
 **Privacy:** only your nickname (in capitals), your best score and a random id generated on your device are stored.
 The *Delete my data* button on the ranking screen (with double confirmation) removes your nickname and your scores
