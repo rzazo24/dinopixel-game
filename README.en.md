@@ -46,11 +46,15 @@ coins, reach the second zone or beat a boss) worth 20–30 coins; they show in t
 the last 250 points of every zone its **boss** arrives: a wave of its moving obstacle (*Sandstorm*, *Avalanche*, *Rush
 hour*, *Coconut rain*, *Eruption*, *Ghost night*). Reaching the next zone beats it and gives **+100 points**.
 
-**Bonus stage (maze):** beating the second zone's boss (3000 points) stops the run and takes you into
-a maze seen from above. Later another one comes after a boss, with at least 2 minutes of running between them. Swipe (or use the arrow keys / WASD) through the corridors eating crumbs (5 points) and coins while
-birds chase you; a star scares them for 7 s and lets you catch them (+50). You have 40 s: eating everything gives **+250 points
-and 25 coins**. If you get caught or time runs out, the run goes on and you keep what you got. Each maze is generated on
-the spot (in a duel, the same one for both) and from the second lap there is one more bird.
+**Bonus stages:** beating the second zone's boss (3000 points) stops the run and takes you into a minigame seen from above. Later another one comes after a
+boss, with at least 2 minutes of running between them. There are two and they **take turns** (the first one is random). They last 40 seconds, clearing one gives
+**+250 points and 25 coins**, and if you get caught or time runs out, the run goes on and you keep what you got. In a duel they are the same for both.
+
+- **Maze**: swipe (or use the arrow keys / WASD) through the corridors eating crumbs (5 points) and coins while birds chase you; a star scares them for 7
+  seconds and lets you catch them (50 points each). It is generated on the spot, and from the second lap there is one more bird.
+- **Crossing**: 3 stretches of lanes with the zone's moving obstacle on them (cars, snowballs, coconuts...). A tap goes one step forward and a swipe moves you
+  that way (or arrow keys / WASD, and space to go forward). You have 3 lives: each hit sends you back to the last safe strip. Each new row gives 10 points and
+  each stretch 50. Traffic gets faster every lap.
 
 **Coins and items:** coins give 10 points and appear in an arc over some cacti (you grab them by jumping) or in a
 row after an obstacle, at ground level or up high. From 400 points a **shield** (takes one hit, with any animal;
@@ -207,11 +211,11 @@ Records are saved per animal in the browser (`localStorage`).
 
 ## Achievements
 
-33 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
+34 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
 progress of each one. Among them: scores (500 to 7000), runs played, jumps, obstacles and birds dodged, coins (100
 and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide),
 1500 with every animal, unlocking all 9, reaching the top 3 of the ranking, being number 1 of the week, completing 7
-daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, getting through the 4 surprise events, choosing 5 different perks, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
+daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze and a crossing, getting through the 4 surprise events, choosing 5 different perks, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
 open the game are marked by themselves, without notices.
 
 ## Settings
@@ -339,7 +343,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v98';   // -> 'dinopixel-v99', ...
+const CACHE = 'dinopixel-v99';   // -> 'dinopixel-v100', ...
 ```
 
 Install notes:
@@ -365,7 +369,8 @@ js/             the game, split by topic and loaded in this order:
   engine.js       state, obstacles, physics and collisions
   scenery.js      sky, each zone's landscape and ground
   render.js       game drawing and pixel font
-  maze.js         bonus stage: the maze
+  maze.js         bonus stages: the common part and the maze
+  cross.js        bonus stage: the crossing
   events.js       surprise events of the laps
   perks.js        perks chosen after each lap
   controls.js     icons, volume, speed, loop, pause and input

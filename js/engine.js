@@ -38,7 +38,7 @@ const lapOf = (zn) => Math.floor(zn / BIOMES.length), zoneAt = (zn) => zoneOrder
 let perks = new Set(), perk = null, perkDue = false, perkAt = -Infinity, perkShown = 0, shieldAt = 0;   // perks (perks.js): owned in this run; the options on offer, or null; one is due; when the last one was offered
 let evt = null, evAt = -Infinity, evZone = -1, evLast = '';   // surprise event going on (events.js), when the last one ended, its zone and kind
 let mazeAt = -Infinity;                                  // running time when the last maze ended (they are spaced by time: with combos, points fly)
-let lap = 0, maze = null;                                // maze: the bonus stage being played (maze.js), or null
+let lap = 0, maze = null, stageN = 0;                    // maze: the bonus stage being played (maze.js, cross.js), or null; how many there have been in this run
 const twist = (id) => lapTwists(lap).includes(id);
 const gust = () => (twist('wind') && flapT % GUST_EVERY < GUST_LEN ? Math.sin(flapT % GUST_EVERY / GUST_LEN * Math.PI) ** 0.5 : 0);   // 0..1, eases in and out
 // Modes: normal; hard (faster, more birds, marked in the ranking); zen (you can't lose, nothing is saved or ranked,
@@ -102,7 +102,7 @@ function reset() {
   obstacles = []; dust = [];
   items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; starT = 0; slowT = 0; recordBeat = false; duelBeat = false; spawnN = 0;
   bufT = 0; shakeT = 0; popups = []; patternQ = []; combo = 0; boss = null; bossZone = -1;
-  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null; mazeAt = -Infinity; evt = null; evAt = -Infinity; evZone = -1; evLast = '';
+  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null; stageN = 0; mazeAt = -Infinity; evt = null; evAt = -Infinity; evZone = -1; evLast = '';
   perks = new Set(); perk = null; perkDue = false; perkAt = -Infinity; shieldAt = 0;
   P.shield = animal.id === 'dog' ? 1 : 0;
   P.ownShield = P.shield;   // the dog's own shield (used first); only it counts for the achievement
@@ -512,7 +512,7 @@ function update(dt) {
   if (boss && score % BIOME_LEN < BIOME_LEN - bossLen()) {
     boss = null; score += bossPoints(); stats.bosses = (stats.bosses || 0) + 1;
     popup(L('Superado! +', 'Beaten! +') + bossPoints(), '#9be564'); sfx.ach(); checkAch();
-    toMaze = EXTRAS_ON && zn >= 2 && runTime - mazeAt >= MZ_EVERY;   // a boss opens the maze, from the second one on and not too often
+    toMaze = EXTRAS_ON && zn >= 2 && runTime - mazeAt >= MZ_EVERY;   // a boss opens a bonus stage, from the second one on and not too often
   }
   // zones
   const zNow = Math.floor(score / BIOME_LEN);
@@ -532,7 +532,7 @@ function update(dt) {
     perkDue = EXTRAS_ON && runTime - perkAt >= PERK_EVERY;   // offered in the next step (after the maze, if there is one)
   }
   if (biomeT < 1) biomeT = Math.min(1, biomeT + dt / 120);
-  if (toMaze) return startMaze();                        // (once the zone and lap have changed, so their notices wait for the way back)
+  if (toMaze) return startStage();                        // (once the zone and lap have changed, so their notices wait for the way back)
 
   if (EXTRAS_ON) maybeEvent();
   if (evt) updateEvent(dt);

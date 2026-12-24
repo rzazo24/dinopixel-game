@@ -74,6 +74,7 @@ const ACH = [
   { id: 'combo50', name: L('En racha', 'On a roll'), desc: L('Esquiva 50 obstáculos seguidos sin un golpe', 'Dodge 50 obstacles in a row without a hit'), goal: 50, val: () => stats.bestCombo || 0 },
   { id: 'lap', name: L('Vuelta al mundo', 'Round the world'), desc: L('Pasa por todas las zonas y empieza la vuelta 2', 'Go through every zone and start lap 2'), goal: 1, val: () => stats.laps || 0 },
   { id: 'maze', name: L('Explorador', 'Explorer'), desc: L('Completa un laberinto', 'Clear a maze'), goal: 1, val: () => stats.mazes || 0 },
+  { id: 'cross', name: L('Peatón', 'Pedestrian'), desc: L('Completa un cruce', 'Clear a crossing'), goal: 1, val: () => stats.crosses || 0 },
   { id: 'events', name: L('Todoterreno', 'All-rounder'), desc: L('Supera los 4 eventos sorpresa', 'Get through the 4 surprise events'), goal: 4, val: () => (stats.events || 0).toString(2).replace(/0/g, '').length },
   { id: 'powers', name: L('Arsenal', 'Arsenal'), desc: L('Usa los 5 potenciadores', 'Use all 5 power-ups'), goal: 5, val: () => (stats.powers || 0).toString(2).replace(/0/g, '').length },
   { id: 'perks', name: L('Estratega', 'Strategist'), desc: L('Elige 5 ventajas distintas', 'Choose 5 different perks'), goal: 5, val: () => (stats.perks || 0).toString(2).replace(/0/g, '').length },

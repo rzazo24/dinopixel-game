@@ -48,11 +48,15 @@ en la pantalla final. En los últimos 250 puntos de cada zona llega su **jefe**:
 (*Tormenta de arena*, *Avalancha*, *Hora punta*, *Lluvia de cocos*, *Erupción*, *Noche de fantasmas*). Llegar a la zona
 siguiente lo supera y da **+100 puntos**.
 
-**Fase especial (laberinto):** al superar el jefe de la segunda zona (3000 puntos) la carrera se detiene y
-entras en un laberinto visto desde arriba. Después sale otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Deslizando el dedo (o con las flechas / WASD) recorres los pasillos comiendo
-migas (5 puntos) y monedas mientras te persiguen los pájaros; con una estrella los asustas 7 s y puedes atraparlos (+50). Tienes 40 s:
-comértelo todo da **+250 puntos y 25 monedas**. Si te pillan o se acaba el tiempo, la carrera sigue y conservas lo ganado. Cada
-laberinto se genera al momento (en un duelo, el mismo para los dos) y desde la segunda vuelta hay un pájaro más.
+**Fases especiales:** al superar el jefe de la segunda zona (3000 puntos) la carrera se detiene y entras en un minijuego visto desde arriba. Después sale
+otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay dos y se **alternan** (el primero, al azar). Duran 40 segundos, completarlos da
+**+250 puntos y 25 monedas** y, si te pillan o se acaba el tiempo, la carrera sigue y conservas lo ganado. En un duelo son iguales para los dos.
+
+- **Laberinto**: deslizando el dedo (o con las flechas / WASD) recorres los pasillos comiendo migas (5 puntos) y monedas mientras te persiguen pájaros; una
+  estrella los asusta 7 segundos y te deja atraparlos (50 puntos cada uno). Se genera al momento y desde la segunda vuelta hay un pájaro más.
+- **Cruce**: 3 tramos de carriles por los que pasa el obstáculo móvil de la zona (coches, bolas de nieve, cocos...). Tocar avanza un paso y deslizar te mueve
+  en esa dirección (o flechas / WASD, y espacio para avanzar). Tienes 3 vidas: cada golpe te devuelve a la última franja segura. Cada fila nueva da 10 puntos
+  y cada tramo, 50. En cada vuelta el tráfico va más rápido.
 
 **Monedas y objetos:** las monedas dan 10 puntos y salen en arco sobre algunos cactus (se cogen al saltarlos) o en
 fila tras un obstáculo, a ras de suelo o en alto. Desde 400 puntos aparecen, de vez en cuando, un **escudo** (aguanta
@@ -211,9 +215,9 @@ Los récords se guardan por animal en el navegador (`localStorage`).
 
 ## Logros
 
-33 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
+34 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
 uno. Entre ellos: puntuaciones (500 a 7000), partidas jugadas, saltos, obstáculos y pájaros esquivados, monedas (100 y 1000), aguantar 2 minutos, uno por habilidad (doble salto del gato, escudo del perro, planeo de la gallina, deslizar del
-pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
+pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto y un cruce, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
 navegador (`localStorage`); los que ya cumplas al abrir el juego se marcan solos, sin avisos.
 
 ## Ajustes
@@ -338,7 +342,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v98';   // -> 'dinopixel-v99', ...
+const CACHE = 'dinopixel-v99';   // -> 'dinopixel-v100', ...
 ```
 
 Notas de instalación:
@@ -364,7 +368,8 @@ js/             el juego, dividido por temas y cargado en este orden:
   engine.js       estado, obstáculos, física y colisiones
   scenery.js      cielo, paisaje de cada zona y suelo
   render.js       dibujo del juego y fuente pixel
-  maze.js         fase especial: el laberinto
+  maze.js         fases especiales: lo común y el laberinto
+  cross.js        fase especial: el cruce
   events.js       eventos sorpresa de las vueltas
   perks.js        ventajas que se eligen al completar una vuelta
   controls.js     iconos, volumen, velocidad, bucle, pausa y entrada

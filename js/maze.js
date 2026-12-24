@@ -1,9 +1,21 @@
-// DinoPixel - fase especial: un laberinto entre zonas, visto desde arriba.
+// DinoPixel - fases especiales entre zonas (lo común a todas) y la primera de ellas: un laberinto visto desde arriba.
 // Classic script: shares the page's global scope with the other js/ files, loaded in order by index.html.
 'use strict';
 
-/* ---------- the maze (bonus stage) ---------- */
-// Beating the second zone's boss (3000 points) opens it, and later any boss after MZ_EVERY seconds of running. The run waits meanwhile: nothing here can end it.
+/* ---------- bonus stages ---------- */
+// Beating the second zone's boss (3000 points) opens one, and later any boss after MZ_EVERY seconds of running. The run waits meanwhile:
+// nothing there can end it. They take turns, starting with either; whichever is on lives in `maze`, and its kind says which one it is.
+const STAGES = { maze: () => startMaze(), cross: () => startCross() }, STAGE_IDS = Object.keys(STAGES);
+function stageKind(n) { return STAGE_IDS[(n + ((courseRand(runSeed, 7e6)() * STAGE_IDS.length) | 0)) % STAGE_IDS.length]; }
+function startStage() { STAGES[stageKind(stageN++)](); }
+function enterStage(o) {
+  maze = { t: MZ_TIME, intro: MZ_INTRO, outro: 0, end: '', pts: 0, coins: 0, pops: [], want: null, ...o };
+  obstacles = []; items = []; patternQ = []; popups = []; dust = []; shakeT = 0; jumpHeld = false; bufT = 0;
+  P.h = 0; P.vy = 0; P.fly = 0; P.doubled = false; P.fast = false;
+  sfx.unlock(); haptic([40, 60, 40]);
+}
+
+/* ---------- the maze ---------- */
 // Run through the corridors eating crumbs and coins; birds chase you; a star scares them for a while and lets you catch them.
 // It ends when you eat everything, get caught or run out of time, and you keep whatever you got.
 const MZ_COLS = 21, MZ_ROWS = 11;                        // odd: corridors on odd cells, walls between them
@@ -48,16 +60,13 @@ function makeMaze(r) {
 function startMaze() {
   const zn = Math.floor(score / BIOME_LEN), m = makeMaze(courseRand(runSeed, 1e6 + zn));   // same maze for both sides of a duel
   const birds = [[19, 5], [19, 1], [19, 9]].slice(0, lap ? 3 : 2);   // a third bird from the second lap
-  maze = {
-    ...m, left: m.food.flat().filter(Boolean).length, t: MZ_TIME, intro: MZ_INTRO, outro: 0, end: '', scare: 0, pts: 0, coins: 0, pops: [],
-    me: { x: 1, y: 5, dx: 0, dy: 0, p: 0, face: 1 }, want: null,
+  enterStage({
+    kind: 'maze', ...m, left: m.food.flat().filter(Boolean).length, scare: 0,
+    me: { x: 1, y: 5, dx: 0, dy: 0, p: 0, face: 1 },
     birds: birds.map(([x, y], i) => ({ x, y, hx: x, hy: y, dx: 0, dy: 0, p: 0, i, wait: i * 90 })),
-  };
-  obstacles = []; items = []; patternQ = []; popups = []; dust = []; shakeT = 0; jumpHeld = false; bufT = 0;
-  P.h = 0; P.vy = 0; P.fly = 0; P.doubled = false; P.fast = false;
-  sfx.unlock(); haptic([40, 60, 40]);
+  });
 }
-function mazeDir(dx, dy) { if (maze && !maze.outro) maze.want = [dx, dy]; }
+function mazeDir(dx, dy) { if (maze && !maze.outro && !(maze.kind === 'cross' && (maze.intro > 0 || maze.slide > 0))) maze.want = [dx, dy]; }   // (in the crossing, a press too early would be a hop onto the road)
 const mzOpen = (x, y) => !!(maze.open[y] && maze.open[y][x]);
 const mzPos = (e) => [e.x + e.dx * e.p, e.y + e.dy * e.p];
 function mzPop(text, color) { const [x, y] = mzPos(maze.me); maze.pops.push({ text, color, x, y, t: 50 }); }
@@ -77,7 +86,7 @@ function mazeEat(x, y) {
 }
 function endMaze(how) {
   maze.end = how; maze.outro = MZ_OUTRO;
-  if (how === 'caught') { sfx.die(); haptic(60); } else if (how === 'clear') { sfx.unlock(); haptic([40, 60, 40]); } else sfx.mile();
+  if (how === 'caught' || how === 'hit') { sfx.die(); haptic(60); } else if (how === 'clear') { sfx.unlock(); haptic([40, 60, 40]); } else sfx.mile();
   saveStats(); checkAch();
 }
 function leaveMaze() {                                   // back to the run: a clear road and a moment of protection
@@ -125,9 +134,11 @@ function mzBird(b, dt) {
 function updateMaze(dt) {
   stats.timeSec += dt / 60 / simPace();
   flapT += dt;
+  if (maze.kind === 'cross') maze.clock += dt;            // the traffic never stops
   if (maze.intro > 0) { maze.intro -= dt; return; }
   if (maze.outro) { if ((maze.outro -= dt) <= 0) leaveMaze(); return; }
   maze.pops.forEach((p) => { p.t -= dt; }); maze.pops = maze.pops.filter((p) => p.t > 0);
+  if (maze.kind === 'cross') return updateCross(dt);
   if (maze.scare > 0) maze.scare -= dt;
   mzPlayer(dt);
   if (maze.outro) return;
@@ -146,6 +157,7 @@ function updateMaze(dt) {
 
 /* ---------- drawing ---------- */
 function drawMaze() {
+  if (maze.kind === 'cross') return drawCross();
   const wall = mix(BIOMES[biome].day.hill2 || DAY.hill2, '#1b1b3a', 0.35), dark = mix(wall, '#000000', 0.35), lite = mix(wall, '#ffffff', 0.25), floor = '#12132b';
   ctx.fillStyle = mix(floor, '#000000', 0.35); ctx.fillRect(0, 0, W, H);
   const top = 50, c = Math.max(8, Math.floor(Math.min((H - top - 8) / MZ_ROWS, (W - insetL - insetR - 16) / MZ_COLS)));
@@ -177,8 +189,13 @@ function drawMaze() {
     blit(lk.frames[moving ? Math.floor(flapT / 6) % 2 : 0], -sz / 2, my + sz / 2 - sz * (SP + lk.pad) / SP, sz, sz * (SP + lk.pad) / SP);
     ctx.restore();
   }
-  maze.pops.forEach((p) => pixText(p.text, x0 + (p.x + 0.5) * c, y0 + p.y * c - 14 - (50 - p.t) * 0.4, 2, 'center', p.color));
-
+  drawPops(x0, y0, c);
+  stageHud([{ t: fine ? L('Muévete con las flechas', 'Move with the arrow keys') : L('Desliza el dedo hacia donde quieras ir', 'Swipe the way you want to go'), s: 2, gap: 2 },
+    { t: L('Cómetelo todo y evita a los pájaros', 'Eat everything and avoid the birds'), s: 2, gap: 2 }, { t: L('Con una estrella puedes atraparlos', 'With a star you can catch them'), s: 2, c: '#7fd0ff' }],
+  { clear: L('Laberinto completo!', 'Maze cleared!'), caught: L('Te han pillado!', 'Caught!') });
+}
+function drawPops(x0, y0, c) { maze.pops.forEach((p) => pixText(p.text, x0 + (p.x + 0.5) * c, y0 + p.y * c - 14 - (50 - p.t) * 0.4, 2, 'center', p.color)); }
+function stageHud(how, ends) {                           // score, clock, the notice at the start (how to play) and the summary (ends: titles by maze.end)
   if (!hudBottom || flapT % 30 < 1) measureHud();
   drawHUD();
   if (paused) return;
@@ -189,9 +206,8 @@ function drawMaze() {
   ctx.fillStyle = k < 0.25 ? '#ff6b6b' : '#9be564'; ctx.fillRect(bx + 2, 32, Math.round((w - 4) * k), 4);
   if (maze.intro <= 0 && !maze.outro) return;
   const lines = maze.intro > 0
-    ? [{ t: L('Fase especial!', 'Bonus stage!'), s: 4, c: '#ffd23f', gap: 6 }, { t: fine ? L('Muévete con las flechas', 'Move with the arrow keys') : L('Desliza el dedo hacia donde quieras ir', 'Swipe the way you want to go'), s: 2, gap: 2 },
-      { t: L('Cómetelo todo y evita a los pájaros', 'Eat everything and avoid the birds'), s: 2, gap: 2 }, { t: L('Con una estrella puedes atraparlos', 'With a star you can catch them'), s: 2, c: '#7fd0ff' }]
-    : [{ t: maze.end === 'clear' ? L('Laberinto completo!', 'Maze cleared!') : maze.end === 'caught' ? L('Te han pillado!', 'Caught!') : L('Tiempo!', 'Time is up!'), s: 4, c: '#ffd23f', gap: 6 },
+    ? [{ t: L('Fase especial!', 'Bonus stage!'), s: 4, c: '#ffd23f', gap: 6 }, ...how]
+    : [{ t: ends[maze.end] || L('Tiempo!', 'Time is up!'), s: 4, c: '#ffd23f', gap: 6 },
       { t: '+' + maze.pts + L(' puntos', ' points') + (maze.coins ? L(', monedas: ', ', coins: ') + maze.coins : ''), s: 2, gap: 2 },
       ...(maze.end === 'clear' && runMode !== 'zen' ? [{ t: L('Premio: +', 'Prize: +') + MZ_PRIZE + L(' monedas', ' coins'), s: 2, c: '#9be564', gap: 2 }] : []),
       { t: L('La carrera sigue!', 'The run goes on!'), s: 2, c: '#9be564' }];
