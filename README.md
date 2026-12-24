@@ -88,7 +88,13 @@ monedas recogidas y gastadas, y el récord de cada animal.
 **Zonas:** cada 1500 puntos cambias de escenario, con transición de colores y aviso: **Desierto** (cactus),
 **Nieve** (muñecos de nieve y pinos) y **Ciudad** (conos y bocas de incendio, con edificios al fondo), **Selva** (arbustos y tocones) y **Volcán**
 (rocas y rocas de lava). Después vuelve
-al desierto. Todos los obstáculos del suelo tienen el mismo tamaño, así que cambia el paisaje, no la dificultad.
+al desierto y empieza otra **vuelta**. Todos los obstáculos del suelo tienen el mismo tamaño, así que cambia el paisaje, no la dificultad.
+
+**Vueltas:** al pasar la última zona (7500 puntos; 9000 en Halloween y Navidad, que tienen seis zonas) empieza otra vuelta, cada una con su
+clima: la 2 trae **viento** (unas rachas con las que flotas más al saltar), la 3 **niebla** (los obstáculos se ven más tarde), la 4
+**tormenta** (lluvia, relámpagos suaves y más obstáculos que se mueven), y la 5 y la 6 los combinan; después se repiten. Cada
+vuelta da de 50 a 150 monedas. Desde la segunda, los **jefes** duran más (350 puntos), traen pájaros y dan **+200 puntos**. Con
+la opción de reducir movimiento del dispositivo no hay relámpagos.
 
 ## Halloween (del 24 de octubre al 2 de noviembre)
 
@@ -156,9 +162,9 @@ Los récords se guardan por animal en el navegador (`localStorage`).
 
 ## Logros
 
-26 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
+28 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
 uno. Entre ellos: puntuaciones (500 a 7000), partidas jugadas, saltos, obstáculos y pájaros esquivados, monedas (100 y 1000), aguantar 2 minutos, uno por habilidad (doble salto del gato, escudo del perro, planeo de la gallina, deslizar del
-pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, compartir, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
+pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, compartir, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
 navegador (`localStorage`); los que ya cumplas al abrir el juego se marcan solos, sin avisos.
 
 ## Ajustes
@@ -278,7 +284,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v89';   // -> 'dinopixel-v90', ...
+const CACHE = 'dinopixel-v90';   // -> 'dinopixel-v91', ...
 ```
 
 Notas de instalación:

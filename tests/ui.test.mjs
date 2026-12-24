@@ -76,7 +76,7 @@ try {
   await esc(); await sleep(100);
   t.check('Esc closes help', await hidden('help'));
   await click('ach-btn'); await sleep(200);
-  t.check('achievements screen: 0/27 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/27' && (await ev(`document.querySelectorAll('.ach').length`)) === 27);
+  t.check('achievements screen: 0/28 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/28' && (await ev(`document.querySelectorAll('.ach').length`)) === 28);
   await esc(); await sleep(100);
   t.check('Esc closes achievements', await hidden('ach'));
 
@@ -704,6 +704,41 @@ try {
   t.check('missions: "reach the second zone" done, its coins paid', (await ev(`__dp.missions[0].done`)) && (await ev(`__dp.stats.bonus`)) === bonus0 + 20 && (await ev(`__dp.stats.missions`)) === 1);
   await ev(`__dp.setScore(1600)`); await sleep(300);
   t.check('boss: only one per zone', !(await ev(`__dp.boss`)));
+
+  /* ---- laps: past the last zone everything starts again with weather ---- */
+  await fresh(); await startRun('dino'); await noObstacles(); await grounded();
+  t.check('laps: the first one is calm', (await ev(`__dp.lap`)) === 0 && (await ev(`__dp.gust()`)) === 0 && (await ev(`__dp.LAP_LEN`)) === 7500);
+  t.check('laps: wind, fog, storm, then in pairs, and it repeats', (await ev(`[1, 2, 3, 4, 5, 6].map((l) => __dp.lapTwists(l).join('+')).join()`)) === 'wind,fog,storm,wind+storm,wind+fog,wind');
+  t.check('laps: prizes grow up to 150 coins', (await ev(`[1, 2, 5, 9].map(__dp.lapPrize).join()`)) === '50,75,150,150');
+  const jumpPeak = async (flap) => { await grounded(); await ev(`__dp.setFlap(${flap})`); return maxHeight(`__dp.setJump(true); __dp.press()`, 1100); };
+  await ev(`__dp.setScore(100)`); const calm = await jumpPeak(20); await ev(`__dp.setJump(false)`);
+  await ev(`__dp.setMissions([]); window.__b0 = __dp.stats.bonus; __dp.setScore(7499)`); await chrome.waitFor(`__dp.lap === 1`, 4000);
+  t.check('laps: lap 2 is announced with its weather and pays 50 coins', (await ev(`__dp.banner.text`)) === 'Vuelta 2: Viento! +50' && (await ev(`__dp.stats.bonus - window.__b0`)) === 50 && (await ev(`__dp.biome`)) === 'desert', await ev(`[__dp.banner.text, __dp.stats.bonus - window.__b0]`));
+  t.check('laps: counted, with its achievement', (await ev(`__dp.stats.laps`)) === 1 && (await ev(`__dp.stats.bestLap`)) === 2 && !!(await ev(`__dp.ach.lap`)));
+  const windy = await jumpPeak(20); await ev(`__dp.setJump(false)`); const lull = await jumpPeak(230); await ev(`__dp.setJump(false)`);
+  t.check('laps: jumps float in a gust (a bit higher), not between gusts', windy > calm * 1.06 && windy < calm * 1.2 && Math.abs(lull - calm) < calm * 0.05, [calm, windy, lull]);
+  await ev(`__dp.setScore(8600)`); await sleep(300);
+  t.check('laps: from the second one, bosses start 350 points before the end', (await ev(`!!__dp.boss`)) === false);
+  await ev(`__dp.setScore(8660)`); await sleep(300);
+  const boss2 = await ev(`(() => { const out = new Set(); for (let i = 0; i < 80; i++) { __dp.o.length = 0; __dp.spawn(); out.add(__dp.o[0] && __dp.o[0].type); } __dp.o.length = 0; return [!!__dp.boss, ...out]; })()`);
+  t.check('laps: ...and mix birds into the wave', boss2[0] === true && boss2.includes('mover') && boss2.includes('bird'), boss2);
+  await ev(`__dp.setScore(8999)`); await sleep(400);
+  t.check('laps: beating them gives +200', await ev(`__dp.popups.some(p => p.text === 'Superado! +200')`));
+  // fog: a dark obstacle at the far edge is much paler than in a clear lap, and one close to the player is not
+  const contrast = () => ev(`(() => { const c = document.getElementById('game'), g = c.getContext('2d'), k = __dp.K, at = (x) => { const d = g.getImageData(Math.round(x * k), Math.round((__dp.GROUND - 4) * k), 1, 1).data; return d[0] + d[1] + d[2]; }; return [at(__dp.W * 0.3), at(__dp.W - 6)]; })()`);
+  await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyP'}))`);   // paused: the same frame, only the lap changes
+  const clear = await contrast(); await ev(`__dp.setLap(2)`); await sleep(150); const foggy = await contrast();
+  t.check('laps: fog hides the far side only', foggy[1] - clear[1] > 60 && Math.abs(foggy[0] - clear[0]) < 5, [clear, foggy]);
+  await ev(`__dp.setLap(3)`); await sleep(150); const stormy = await contrast();
+  t.check('laps: the storm darkens the stage', stormy[0] < clear[0] - 40, [clear, stormy]);
+  await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyP'}))`); await sleep(100);
+  const moverShare = (l) => ev(`(() => { __dp.setLap(${l}); __dp.setScore(${l} * 7500 + 300); let m = 0; for (let i = 0; i < 1500; i++) { __dp.o.length = 0; __dp.spawn(); if (__dp.o[0] && __dp.o[0].type === 'mover') m++; } __dp.o.length = 0; return m / 1500; })()`);
+  const mv1 = await moverShare(1), mv3 = await moverShare(3);
+  t.check('laps: the storm brings more moving obstacles', mv3 > mv1 * 1.3, [mv1, mv3]);
+  await click('pause-btn'); await click('home'); await click('ach-btn'); await ev(`document.querySelector('[data-atab=stats]').click()`); await sleep(150);
+  t.check('laps: the statistics show the highest lap', /Vuelta más alta\s*2/.test(await ev(`document.getElementById('ach-body').textContent`)));
+  await click('ach-close'); await startRun();
+  t.check('laps: a new run starts calm again', (await ev(`__dp.lap`)) === 0);
 
   /* ---- modes: normal, hard, zen (+ starting zone) ---- */
   await fresh(`localStorage.setItem('dp-best', '3200')`);

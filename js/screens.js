@@ -61,6 +61,7 @@ const HELP = {
       'Cada semana hay <em>3 retos semanales</em> (botón <em>Reto</em> del menú) que suman todas tus partidas de la semana y dan 300–400 monedas.',
       'Un <em>fantasma</em> de tu animal corre donde acaba tu récord: si lo adelantas, ¡nuevo récord!',
       'Al final de cada zona llega un <em>jefe</em>: una oleada de su obstáculo móvil (tormenta de arena, avalancha, hora punta...). Llega a la zona siguiente para superarlo: <em>+100 puntos</em>.',
+      'Tras la última zona empieza otra <em>vuelta</em>, cada una con su clima: <em>viento</em> (con las rachas flotas más al saltar), <em>niebla</em> (los obstáculos se ven más tarde), <em>tormenta</em> (más obstáculos que se mueven) y después combinados. Cada vuelta da de 50 a 150 monedas, y sus jefes son más largos, traen pájaros y dan <em>+200 puntos</em>.',
       'Botón <em>Modo</em> del menú: <em>Difícil</em> (más rápido y más pájaros; en el ranking sale con la marca DIF) o <em>Zen</em> (no puedes perder y puedes empezar en una zona que ya hayas alcanzado; no cuenta para nada: ideal para practicar).',
       'Cada animal guarda su <em>propio récord</em>.',
       'Si el juego te va muy rápido, baja la <em>velocidad</em> en el menú o en la pausa.',
@@ -81,6 +82,7 @@ const HELP = {
       'Every week there are <em>3 weekly challenges</em> (<em>Daily</em> button in the menu) that add up all your runs of the week and give 300–400 coins.',
       'A <em>ghost</em> of your animal runs where your record ends: overtake it for a new record!',
       'At the end of each zone a <em>boss</em> arrives: a wave of its moving obstacle (sandstorm, avalanche, rush hour...). Reach the next zone to beat it: <em>+100 points</em>.',
+      'After the last zone another <em>lap</em> begins, each with its own weather: <em>wind</em> (gusts make your jumps float), <em>fog</em> (you see obstacles later), <em>storm</em> (more moving obstacles), and then in pairs. Each lap pays 50 to 150 coins, and its bosses last longer, bring birds and give <em>+200 points</em>.',
       '<em>Mode</em> button in the menu: <em>Hard</em> (faster, more birds; marked HARD in the ranking) or <em>Zen</em> (you cannot lose and can start in a zone you have reached; nothing counts: great for practice).',
       'Each animal keeps its <em>own record</em>.',
       'If the game feels too fast, lower the <em>speed</em> in the menu or the pause screen.',
@@ -150,7 +152,7 @@ function renderStats() {
     [L('Saltos', 'Jumps'), num(stats.jumps)], [L('Obstáculos esquivados', 'Obstacles dodged'), num(stats.dodged)], [L('Pájaros esquivados', 'Birds dodged'), num(stats.birds)],
     [L('Monedas recogidas', 'Coins collected'), num(stats.coins)], [L('Monedas gastadas', 'Coins spent'), num(stats.spent)],
     [L('Monedas de premios', 'Prize coins'), num(stats.bonus)], [L('Retos diarios completados', 'Daily challenges done'), num(stats.dailyDone)], [L('Retos semanales completados', 'Weekly challenges done'), num(stats.weeklyDone || 0)], [L('Racha de retos', 'Challenge streak'), num(stats.dailyStreak) + (stats.dailyStreak === 1 ? L(' día', ' day') : L(' días', ' days'))],
-    [L('Misiones completadas', 'Missions done'), num(stats.missions || 0)], [L('Jefes de zona superados', 'Zone bosses beaten'), num(stats.bosses || 0)], [L('Mejor combo', 'Best combo'), num(stats.bestCombo || 0)],
+    [L('Misiones completadas', 'Missions done'), num(stats.missions || 0)], [L('Jefes de zona superados', 'Zone bosses beaten'), num(stats.bosses || 0)], [L('Mejor combo', 'Best combo'), num(stats.bestCombo || 0)], [L('Vuelta más alta', 'Highest lap'), num(stats.bestLap || 1)],
     [L('Logros', 'Achievements'), done + '/' + ACH.length], [L('Animales', 'Animals'), ANIMALS.filter(unlocked).length + '/' + ANIMALS.length],
   ];
   const tbl = document.createElement('table'); tbl.className = 'stats';

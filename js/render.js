@@ -390,6 +390,37 @@ function drawSnow() {                                            // Christmas: f
   });
   ctx.globalAlpha = 1;
 }
+// Lap weather (see LAPS in engine.js). Fog hides the far side of the stage, wind draws streaks, the storm brings rain and soft lightning.
+const drops = Array.from({ length: 70 }, () => ({ x: rnd(0, 1400), y: rnd(0, 400), v: rnd(7, 11) }));
+let boltT = 0, nextBolt = 300;
+function drawFog() {
+  ctx.fillStyle = mix(col('skyB'), night > 0.5 ? '#8a90b0' : '#ffffff', 0.45);
+  const x0 = Math.round(W * 0.55), top = 0.72 + 0.1 * Math.sin(flapT / 90);   // it breathes a little
+  for (let x = x0; x < W; x += 8) { ctx.globalAlpha = top * Math.min(1, (x - x0) / (W - x0) * 1.25); ctx.fillRect(x, 0, 8, GROUND); }
+  ctx.globalAlpha = 1;
+}
+function drawWind() {
+  const g = gust();
+  if (g <= 0) return;
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 16; i++) {
+    const len = 40 + i % 4 * 16, x = W - (flapT * (13 + i % 5 * 2) + i * 197) % (W + 200), y = 60 + i * 71 % Math.max(60, GROUND - 80) - (W - x) * 0.03;
+    ctx.globalAlpha = g * (0.3 + i % 3 * 0.12); ctx.fillRect(Math.round(x), Math.round(y), len, 2);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawStorm() {
+  ctx.fillStyle = '#0a1024'; ctx.globalAlpha = 0.28; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#bcd4f0'; ctx.globalAlpha = 0.55;
+  drops.forEach((d) => {
+    if (!paused) { d.y += d.v; d.x -= d.v * 0.5; }
+    if (d.y > GROUND) { d.y = rnd(-40, 0); d.x = rnd(0, W + 160); }
+    ctx.fillRect(Math.round(d.x), Math.round(d.y), 2, 9);
+  });
+  if (!paused && !reduceMotion.matches && (nextBolt -= 1) <= 0) { nextBolt = rnd(360, 640); boltT = 24; }   // one soft glow every 6-10 s, never a strobe
+  if (boltT > 0) { ctx.globalAlpha = 0.3 * boltT / 24; ctx.fillStyle = '#dfe8ff'; ctx.fillRect(0, 0, W, GROUND); if (!paused) boltT--; }
+  ctx.globalAlpha = 1;
+}
 function draw() {
   textBoxes.length = 0;
   // scroll specks/clouds
@@ -402,6 +433,7 @@ function draw() {
   drawBackground();
   drawObstacles();
   drawItems();
+  if (twist('fog')) drawFog();
   drawGhost();
   drawPlayer();
   drawShieldBubble();
@@ -414,6 +446,8 @@ function draw() {
   });
   ctx.globalAlpha = 1;
   if (CHRISTMAS) drawSnow();
+  if (twist('storm')) drawStorm();
+  drawWind();
   ctx.restore();
   if (!hudBottom || flapT % 30 < 1) measureHud();                // (also right after the stage shows up)
   let my = drawHUD();

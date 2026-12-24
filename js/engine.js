@@ -16,6 +16,16 @@ let runToken = null, lastRank = null, pendingRun = null;
 let biome = 0, biomePrev = 0, biomeT = 1, gear = 'none';   // gear: the accessory worn this run (fixed at the start)   // online ranking (see the ranking section below)
 let bufT = 0, shakeT = 0, popups = [], combo = 0, patternQ = [];
 let missions = [], runBest = {}, boss = null, bossZone = -1;
+// Laps: after the last zone the tour starts again, each lap with its own weather (wind, fog, storm; then in pairs)
+const LAP_LEN = BIOME_LEN * BIOMES.length;
+const LAPS = [[], ['wind'], ['fog'], ['storm'], ['wind', 'storm'], ['wind', 'fog']];
+const lapTwists = (l) => (l < LAPS.length ? LAPS[l] : LAPS[1 + (l - 1) % (LAPS.length - 1)]);
+const TWIST_NAME = { wind: L('Viento', 'Wind'), fog: L('Niebla', 'Fog'), storm: L('Tormenta', 'Storm') };
+const lapPrize = (l) => Math.min(150, 25 + 25 * l);      // coins for completing a lap: 50, 75, 100... up to 150
+const GUST_EVERY = 420, GUST_LEN = 210, GUST_LIFT = 0.12;   // wind: ~3.5 s gusts every 7 s that make jumps float (12% less gravity)
+let lap = 0;
+const twist = (id) => lapTwists(lap).includes(id);
+const gust = () => (twist('wind') && flapT % GUST_EVERY < GUST_LEN ? Math.sin(flapT % GUST_EVERY / GUST_LEN * Math.PI) ** 0.5 : 0);   // 0..1, eases in and out
 // Modes: normal; hard (faster, more birds, marked in the ranking); zen (you can't lose, nothing is saved or ranked,
 // and it can start in any zone you have reached). runMode is fixed when a run starts.
 const MODES = ['normal', 'hard', 'zen'];
@@ -35,6 +45,9 @@ const TIPS = {
   combo: L('Combo: esquiva sin que te den. Con 10, todo puntúa x2', 'Combo: dodge without getting hit. At 10, everything scores x2'),
   close: L('Por los pelos! Pasar muy cerca de un obstáculo da puntos', 'Close call! Passing very near an obstacle gives points'),
   boss: L('Jefe de zona: aguanta hasta la zona siguiente para superarlo', 'Zone boss: hold on until the next zone to beat it'),
+  wind: L('Viento: con cada racha flotas más al saltar. Cae rápido si te pasas', 'Wind: every gust makes your jumps float. Drop fast if you overshoot'),
+  fog: L('Niebla: los obstáculos se ven más tarde. Estate atento', 'Fog: you see obstacles later. Stay sharp'),
+  storm: L('Tormenta: hay más obstáculos que se mueven', 'Storm: more moving obstacles'),
   missions: L('Cada partida trae 3 misiones con premio: míralas en la pausa', 'Every run brings 3 missions with a prize: see them in the pause menu'),
 };
 function tip(id) {
@@ -69,7 +82,7 @@ function reset() {
   P.ownShield = P.shield;   // the dog's own shield (used first); only it counts for the achievement
   banner = { text: '', t: 0 }; newlyUnlocked = [];
   newAch = []; achQ = []; achShow = { text: '', t: 0 }; runTime = 0;
-  biome = 0; biomePrev = 0; biomeT = 1;
+  biome = 0; biomePrev = 0; biomeT = 1; lap = 0;
   gear = gearOf(animal.id);
   hi = Number(store.get('dp-hi-' + animal.id, '0'));
 }
@@ -258,9 +271,12 @@ const tightGap = () => speed * 30 + 130;
 function spawn() {
   let lead = 0;
   if (boss) {                                           // zone boss: a wave of the zone's moving obstacle
-    const m = makeMover();
-    if (m) obstacles.push(m); else spawnCactus(1, false);
-    gap = speed * 30 + 170 + rnd(0, 80); distSince = 0;
+    if (lap && Math.random() < 0.25) lead = spawnBird([BIRD_HIGH, BIRD_MID, BIRD_LOW][(Math.random() * 3) | 0]);   // from the second lap, with birds
+    else {
+      const m = makeMover();
+      if (m) obstacles.push(m); else spawnCactus(1, false);
+    }
+    gap = speed * 30 + 170 + rnd(0, 80); distSince = -lead;
     return;
   }
   if (!patternQ.length && score > PATTERN_FROM && Math.random() < PATTERN_CHANCE) {
@@ -274,7 +290,7 @@ function spawn() {
     return;
   }
   const birdOK = runMode === 'hard' ? score > HARD.birdsFrom && Math.random() < HARD.birds : score > 300 && Math.random() < 0.3;
-  const mover = !birdOK && score > MOVER_FROM && Math.random() < 0.25 ? makeMover() : null;
+  const mover = !birdOK && score > MOVER_FROM && Math.random() < (twist('storm') ? 0.45 : 0.25) ? makeMover() : null;
   if (mover) { obstacles.push(mover); tip('mover'); }
   else if (birdOK) lead = spawnBird([BIRD_HIGH, BIRD_MID, BIRD_LOW][(Math.random() * 3) | 0]);
   else spawnCactus(1 + ((Math.random() * (score > 150 ? 3 : 2)) | 0));
@@ -283,7 +299,7 @@ function spawn() {
 }
 
 /* ---------- zone bosses and mini-missions ---------- */
-const BOSS_LEN = 250, BOSS_POINTS = 100;
+const bossLen = () => (lap ? 350 : 250), bossPoints = () => (lap ? 200 : 100);   // tougher from the second lap: longer, with birds, worth double
 const BOSS_NAME = {
   desert: L('Tormenta de arena', 'Sandstorm'), snow: L('Avalancha', 'Avalanche'), city: L('Hora punta', 'Rush hour'),
   jungle: L('Lluvia de cocos', 'Coconut rain'), volcano: L('Erupción', 'Eruption'), graveyard: L('Noche de fantasmas', 'Ghost night'),
@@ -358,7 +374,7 @@ function update(dt) {
     if (!jumpHeld && P.vy > CUT_V && P.h >= MIN_H) P.vy = CUT_V;   // released early: shorter jump
     const glide = animal.id === 'chick' && jumpHeld && P.vy < 0;   // chicken: hold while falling to glide
     if (glide) stats.glideSec += dt / 60;
-    P.vy -= GRAV * (glide ? 0.3 : 1) * dt;
+    P.vy -= GRAV * (glide ? 0.3 : 1) * (1 - GUST_LIFT * gust()) * dt;
     P.h += P.vy * dt;
     if (P.h <= 0) { P.h = 0; P.vy = 0; P.doubled = false; P.fast = false; puff(5); if (bufT > 0) { bufT = 0; jump(); } }
   } else if (Math.floor(animT) % 18 === 0 && Math.random() < 0.15) puff(1);
@@ -386,20 +402,30 @@ function update(dt) {
   }
 
   checkMissions();
-  // zone boss: the last BOSS_LEN points of every zone are a wave of its moving obstacle; reach the next zone to beat it
+  // zone boss: the last bossLen() points of every zone are a wave of its moving obstacle; reach the next zone to beat it
   const zn = Math.floor(score / BIOME_LEN);
-  if (!boss && bossZone < zn && score >= MOVER_FROM && score % BIOME_LEN >= BIOME_LEN - BOSS_LEN) {
+  if (!boss && bossZone < zn && score >= MOVER_FROM && score % BIOME_LEN >= BIOME_LEN - bossLen()) {
     bossZone = zn; boss = { zone: BIOMES[biome].id };
     patternQ = [];
     banner = { text: BOSS_NAME[boss.zone] + '!', t: 150 }; sfx.power(); shakeT = 8; tip('boss');
   }
-  if (boss && score % BIOME_LEN < BIOME_LEN - BOSS_LEN) {
-    boss = null; score += BOSS_POINTS; stats.bosses = (stats.bosses || 0) + 1;
-    popup(L('Superado! +', 'Beaten! +') + BOSS_POINTS, '#9be564'); sfx.ach(); checkAch();
+  if (boss && score % BIOME_LEN < BIOME_LEN - bossLen()) {
+    boss = null; score += bossPoints(); stats.bosses = (stats.bosses || 0) + 1;
+    popup(L('Superado! +', 'Beaten! +') + bossPoints(), '#9be564'); sfx.ach(); checkAch();
   }
   // zones
   const bi = Math.floor(score / BIOME_LEN) % BIOMES.length;
   if (bi !== biome) { biomePrev = biome; biome = bi; biomeT = 0; banner = { text: L('Zona: ', 'Zone: ') + BIOMES[bi].name, t: 150 }; }
+  // a whole lap done: prize, and the next one brings new weather (the notice replaces the zone's)
+  const lp = Math.floor(score / LAP_LEN);
+  if (lp > lap) {
+    lap = lp;
+    const names = lapTwists(lap).map((k) => TWIST_NAME[k]).join(' + ');
+    banner = { text: L('Vuelta ', 'Lap ') + (lap + 1) + ': ' + names + '!' + (runMode === 'zen' ? '' : ' +' + lapPrize(lap)), t: 220 };
+    lapTwists(lap).forEach(tip);
+    stats.bonus += lapPrize(lap); stats.laps = (stats.laps || 0) + 1; stats.bestLap = Math.max(stats.bestLap || 1, lap + 1);
+    sfx.unlock(); haptic([40, 60, 40]); saveStats(); checkAch();
+  }
   if (biomeT < 1) biomeT = Math.min(1, biomeT + dt / 120);
 
   // milestone

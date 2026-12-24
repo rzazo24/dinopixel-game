@@ -71,6 +71,7 @@ const ACH = [
   { id: 'halloween', name: L('Truco o trato', 'Trick or treat'), desc: L('Recoge 100 caramelos en Halloween', 'Collect 100 candies at Halloween'), goal: 100, val: () => stats.candy },
   { id: 'christmas', name: L('Feliz Navidad', 'Merry Christmas'), desc: L('Recoge 100 regalos en Navidad', 'Collect 100 presents at Christmas'), goal: 100, val: () => stats.gifts },
   { id: 'combo50', name: L('En racha', 'On a roll'), desc: L('Esquiva 50 obstáculos seguidos sin un golpe', 'Dodge 50 obstacles in a row without a hit'), goal: 50, val: () => stats.bestCombo || 0 },
+  { id: 'lap', name: L('Vuelta al mundo', 'Round the world'), desc: L('Pasa por todas las zonas y empieza la vuelta 2', 'Go through every zone and start lap 2'), goal: 1, val: () => stats.laps || 0 },
   { id: 'daily7', name: L('Constancia', 'Dedication'), desc: L('Completa 7 retos diarios', 'Complete 7 daily challenges'), goal: 7, val: () => stats.dailyDone },
 ];
 let achQ = [], achShow = { text: '', t: 0 }, newAch = [];
