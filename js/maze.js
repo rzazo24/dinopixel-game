@@ -5,8 +5,9 @@
 /* ---------- bonus stages ---------- */
 // Beating the second zone's boss (3000 points) opens one, and later any boss after MZ_EVERY seconds of running. The run waits meanwhile:
 // nothing there can end it. They take turns, starting with either; whichever is on lives in `maze`, and its kind says which one it is.
-const STAGES = { maze: () => startMaze(), cross: () => startCross() }, STAGE_IDS = Object.keys(STAGES);
-function stageKind(n) { return STAGE_IDS[(n + ((courseRand(runSeed, 7e6)() * STAGE_IDS.length) | 0)) % STAGE_IDS.length]; }
+const STAGES = { maze: () => startMaze(), cross: () => startCross(), chicks: () => startChicks() }, STAGE_IDS = Object.keys(STAGES);
+const STAGE_ONLY = (location.search.match(/[?&]stage=(\w+)/) || [])[1];   // ?stage=maze|cross|chicks: always that one, to try it out
+function stageKind(n) { return STAGE_IDS.includes(STAGE_ONLY) ? STAGE_ONLY : STAGE_IDS[(n + ((courseRand(runSeed, 7e6)() * STAGE_IDS.length) | 0)) % STAGE_IDS.length]; }
 function startStage() { STAGES[stageKind(stageN++)](); }
 function enterStage(o) {
   maze = { t: MZ_TIME, intro: MZ_INTRO, outro: 0, end: '', pts: 0, coins: 0, pops: [], want: null, ...o };
@@ -66,7 +67,7 @@ function startMaze() {
     birds: birds.map(([x, y], i) => ({ x, y, hx: x, hy: y, dx: 0, dy: 0, p: 0, i, wait: i * 90 })),
   });
 }
-function mazeDir(dx, dy) { if (maze && !maze.outro && !(maze.kind === 'cross' && (maze.intro > 0 || maze.slide > 0))) maze.want = [dx, dy]; }   // (in the crossing, a press too early would be a hop onto the road)
+function mazeDir(dx, dy) { if (maze && !maze.outro && maze.kind === 'chicks') return ckDir(dx, dy); if (maze && !maze.outro && !(maze.kind === 'cross' && (maze.intro > 0 || maze.slide > 0))) maze.want = [dx, dy]; }   // (in the crossing, a press too early would be a hop onto the road)
 const mzOpen = (x, y) => !!(maze.open[y] && maze.open[y][x]);
 const mzPos = (e) => [e.x + e.dx * e.p, e.y + e.dy * e.p];
 function mzPop(text, color) { const [x, y] = mzPos(maze.me); maze.pops.push({ text, color, x, y, t: 50 }); }
@@ -139,6 +140,7 @@ function updateMaze(dt) {
   if (maze.outro) { if ((maze.outro -= dt) <= 0) leaveMaze(); return; }
   maze.pops.forEach((p) => { p.t -= dt; }); maze.pops = maze.pops.filter((p) => p.t > 0);
   if (maze.kind === 'cross') return updateCross(dt);
+  if (maze.kind === 'chicks') return updateChicks(dt);
   if (maze.scare > 0) maze.scare -= dt;
   mzPlayer(dt);
   if (maze.outro) return;
@@ -158,6 +160,7 @@ function updateMaze(dt) {
 /* ---------- drawing ---------- */
 function drawMaze() {
   if (maze.kind === 'cross') return drawCross();
+  if (maze.kind === 'chicks') return drawChicks();
   const wall = mix(BIOMES[biome].day.hill2 || DAY.hill2, '#1b1b3a', 0.35), dark = mix(wall, '#000000', 0.35), lite = mix(wall, '#ffffff', 0.25), floor = '#12132b';
   ctx.fillStyle = mix(floor, '#000000', 0.35); ctx.fillRect(0, 0, W, H);
   const top = 50, c = Math.max(8, Math.floor(Math.min((H - top - 8) / MZ_ROWS, (W - insetL - insetR - 16) / MZ_COLS)));

@@ -38,7 +38,7 @@ const lapOf = (zn) => Math.floor(zn / BIOMES.length), zoneAt = (zn) => zoneOrder
 let perks = new Set(), perk = null, perkDue = false, perkAt = -Infinity, perkShown = 0, shieldAt = 0;   // perks (perks.js): owned in this run; the options on offer, or null; one is due; when the last one was offered
 let evt = null, evAt = -Infinity, evZone = -1, evLast = '';   // surprise event going on (events.js), when the last one ended, its zone and kind
 let mazeAt = -Infinity;                                  // running time when the last maze ended (they are spaced by time: with combos, points fly)
-let lap = 0, maze = null, stageN = 0;                    // maze: the bonus stage being played (maze.js, cross.js), or null; how many there have been in this run
+let lap = 0, maze = null, stageN = 0;                    // maze: the bonus stage being played (maze.js, cross.js, chicks.js), or null; how many there have been in this run
 const twist = (id) => lapTwists(lap).includes(id);
 const gust = () => (twist('wind') && flapT % GUST_EVERY < GUST_LEN ? Math.sin(flapT % GUST_EVERY / GUST_LEN * Math.PI) ** 0.5 : 0);   // 0..1, eases in and out
 // Modes: normal; hard (faster, more birds, marked in the ranking); zen (you can't lose, nothing is saved or ranked,

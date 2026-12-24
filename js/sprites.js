@@ -358,6 +358,7 @@ const PERK_IMGS = {                                        // perks without a pi
   second: sprite(['.rr...rr.', 'rwrr.rrrr', 'rwrrrrrrr', 'rrrrrrrrr', 'rrrrrrrrr', '.rrrrrrr.', '..rrrrr..', '...rrr...', '....r....'], { r: '#e53935', w: '#ffffff' }),
   near: sprite(['...bbb...', '.bb...bb.', '.b.....b.', 'b...r...b', 'b..rrr..b', 'b...r...b', '.b.....b.', '.bb...bb.', '...bbb...'], { b: '#7fd0ff', r: '#e53935' }),
 };
+const CHICK_IMGS = ['.o...o..', '..o.o...'].map((legs) => sprite(['..yyy...', '.yyyyy..', '.yykyyoo', 'yyyyyyo.', 'ydyyyyy.', 'yddyyyy.', '.yyyyy..', legs], { y: '#ffe04a', d: '#e0a92a', k: '#1b1b2b', o: '#ff8a1a' }));   // a chick (chicks.js), two steps
 const POWER_IMGS = { shield: SHIELD_IMG, magnet: MAGNET_IMG, star: STAR_IMG, clock: CLOCK_IMG, rocket: ROCKET_IMG };
 // moving obstacles (one per zone), two frames each to look like they roll
 function ballRows(n, marks) {                           // a filled circle with a shaded lower-right side and some marks

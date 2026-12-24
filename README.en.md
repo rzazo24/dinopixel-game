@@ -47,7 +47,7 @@ the last 250 points of every zone its **boss** arrives: a wave of its moving obs
 hour*, *Coconut rain*, *Eruption*, *Ghost night*). Reaching the next zone beats it and gives **+100 points**.
 
 **Bonus stages:** beating the second zone's boss (3000 points) stops the run and takes you into a minigame seen from above. Later another one comes after a
-boss, with at least 2 minutes of running between them. There are two and they **take turns** (the first one is random). They last 40 seconds, clearing one gives
+boss, with at least 2 minutes of running between them. There are three and they **take turns** (the first one is random). They last 40 seconds, clearing one gives
 **+250 points and 25 coins**, and if you get caught or time runs out, the run goes on and you keep what you got. In a duel they are the same for both.
 
 - **Maze**: swipe (or use the arrow keys / WASD) through the corridors eating crumbs (5 points) and coins while birds chase you; a star scares them for 7
@@ -55,6 +55,11 @@ boss, with at least 2 minutes of running between them. There are two and they **
 - **Crossing**: 3 stretches of lanes with the zone's moving obstacle on them (cars, snowballs, coconuts...). A tap goes one step forward and a swipe moves you
   that way (or arrow keys / WASD, and space to go forward). You have 3 lives: each hit sends you back to the last safe strip. Each new row gives 10 points and
   each stretch 50. Traffic gets faster every lap.
+- **Line of chicks**: swipe (or use the arrow keys / WASD) to gather 20 chicks (20 points each), which follow you in a line; the more you have, the faster you
+  go. Step on the line and the chicks from there on run away and must be gathered again. From the second lap a red bird crosses the yard (a **!** shows where)
+  and breaks the line too.
+
+To try a particular one: `?stage=maze`, `?stage=cross` or `?stage=chicks` in the address makes it always that one.
 
 **Coins and items:** coins give 10 points and appear in an arc over some cacti (you grab them by jumping) or in a
 row after an obstacle, at ground level or up high. From 400 points a **shield** (takes one hit, with any animal;
@@ -211,11 +216,11 @@ Records are saved per animal in the browser (`localStorage`).
 
 ## Achievements
 
-34 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
+35 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
 progress of each one. Among them: scores (500 to 7000), runs played, jumps, obstacles and birds dodged, coins (100
 and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide),
 1500 with every animal, unlocking all 9, reaching the top 3 of the ranking, being number 1 of the week, completing 7
-daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze and a crossing, getting through the 4 surprise events, choosing 5 different perks, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
+daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, a crossing and a line of chicks, getting through the 4 surprise events, choosing 5 different perks, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
 open the game are marked by themselves, without notices.
 
 ## Settings
@@ -343,7 +348,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v99';   // -> 'dinopixel-v100', ...
+const CACHE = 'dinopixel-v100';   // -> 'dinopixel-v101', ...
 ```
 
 Install notes:
@@ -371,6 +376,7 @@ js/             the game, split by topic and loaded in this order:
   render.js       game drawing and pixel font
   maze.js         bonus stages: the common part and the maze
   cross.js        bonus stage: the crossing
+  chicks.js       bonus stage: the line of chicks
   events.js       surprise events of the laps
   perks.js        perks chosen after each lap
   controls.js     icons, volume, speed, loop, pause and input

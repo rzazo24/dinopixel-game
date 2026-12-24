@@ -76,7 +76,7 @@ try {
   await esc(); await sleep(100);
   t.check('Esc closes help', await hidden('help'));
   await click('ach-btn'); await sleep(200);
-  t.check('achievements screen: 0/34 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/34' && (await ev(`document.querySelectorAll('.ach').length`)) === 34);
+  t.check('achievements screen: 0/35 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/35' && (await ev(`document.querySelectorAll('.ach').length`)) === 35);
   await esc(); await sleep(100);
   t.check('Esc closes achievements', await hidden('ach'));
 
@@ -936,7 +936,7 @@ try {
   const key = (code) => ev(`document.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}', bubbles: true, cancelable: true }))`);
   const mazeRun = async (from) => { await startRun('dino'); await noObstacles(); await grounded(); await ev(`__dp.setScore(${from})`); };
   await mazeRun(1495); await chrome.waitFor(`__dp.biome === 'snow'`, 5000, 30); await sleep(200);
-  await ev(`stageKind = () => 'maze'`);                  // (it takes turns with the crossing)
+  await ev(`stageKind = () => 'maze'`);                  // (it takes turns with the others)
   t.check('maze: the first boss does not open it', (await ev(`__dp.stats.bosses`)) === 1 && !(await ev(`!!__dp.maze`)));
   await ev(`__dp.setVars({ slowT: 200 }); __dp.setScore(2990)`);
   t.check('maze: the second one does', await chrome.waitFor(`!!__dp.maze`, 5000, 30));
@@ -1008,7 +1008,7 @@ try {
   {
   /* ---- bonus stage: the crossing ---- */
   await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off', 1400);
-  t.check('stages: they take turns, starting with either, the same for the same seed (duels)', await ev(`(() => { const s0 = runSeed, first = {}; let ok = true; for (let s = 0; s < 200; s++) { runSeed = s; const k = [0, 1, 2, 3].map(stageKind); first[k[0]] = (first[k[0]] || 0) + 1; ok = ok && k[0] !== k[1] && k[0] === k[2] && k[1] === k[3] && k.join() === [0, 1, 2, 3].map(stageKind).join(); } runSeed = s0; return ok && first.maze > 60 && first.cross > 60; })()`));
+  t.check('stages: they take turns, starting with any, the same for the same seed (duels)', await ev(`(() => { const s0 = runSeed, first = {}; let ok = true; for (let s = 0; s < 300; s++) { runSeed = s; const k = [0, 1, 2, 3, 4, 5].map(stageKind); first[k[0]] = (first[k[0]] || 0) + 1; ok = ok && new Set(k.slice(0, 3)).size === 3 && k.slice(0, 3).join() === k.slice(3).join() && k.join() === [0, 1, 2, 3, 4, 5].map(stageKind).join(); } runSeed = s0; return ok && ['maze', 'cross', 'chicks'].every((k) => first[k] > 60); })()`));
   await startRun('dino'); await noObstacles(); await grounded();
   await ev(`score = 2995; zoneNo = 1; bossZone = 1; boss = { zone: 'snow' }; stageKind = () => 'cross'`);
   t.check('crossing: a boss opens it', (await chrome.waitFor(`!!maze`, 4000, 10)) && (await ev(`maze.kind + maze.lives + ',' + stageN`)) === 'cross3,1');
@@ -1068,6 +1068,76 @@ try {
   for (let z = 0; z < 5; z++) { await ev(`biome = biomePrev = ${z}; startCross(); maze.intro = 0`); await sleep(60); }   // (a drawing error would show up at the end: no JavaScript errors)
   await click('pause-btn'); await click('home'); await sleep(200); await startRun('dino');
   t.check('crossing: leaving to the menu forgets it', (await ev(`maze === null && stageN === 0`)));
+  await ev(`clearInterval(window.__clr)`);
+  }
+
+  {
+  /* ---- bonus stage: the line of chicks ---- */
+  await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off&stage=chicks', 1400);
+  t.check('stages: ?stage= always gives that one', await ev(`[0, 1, 2, 3].every((n) => stageKind(n) === 'chicks')`));
+  await startRun('dino'); await noObstacles(); await grounded();
+  await ev(`score = 2995; zoneNo = 1; bossZone = 1; boss = { zone: 'snow' }`);
+  t.check('chicks: a boss opens it', (await chrome.waitFor(`!!maze`, 4000, 10)) && (await ev(`maze.kind`)) === 'chicks' && (await ev(`maze.out.length + ',' + maze.food.length + ',' + maze.bird`)) === '2,4,null');
+  await sleep(120);
+  t.check('chicks: it says how to play', (await ev(`__dp.textBoxes.some((b) => b.t === 'Fase especial!')`)) && (await ev(`__dp.textBoxes.some((b) => /20 pollitos/.test(b.t))`)) && (await ev(`maze.t`)) === 2400);
+  // the yard: from every cell there are at least two ways, so you never get stuck
+  const yards = await ev(`(() => { let bad = 0, few = 99, many = 0; const keep = maze.blocks, seen = new Set(); for (let s = 0; s < 1500; s++) for (const h of [0, 9]) { const b = maze.blocks = makeYard(courseRand(s, 3), h); seen.add(JSON.stringify(b)); if (h) many = Math.max(many, b.length); else few = Math.min(few, b.length); if (b.some(([x, y]) => x === 2 && y === 4)) bad++; for (let y = 0; y < CK_ROWS; y++) for (let x = 0; x < CK_COLS; x++) if (ckOpen(x, y) && MZ_DIRS.filter(([a, c]) => ckOpen(x + a, y + c)).length < 2) bad++; } maze.blocks = keep; return [bad, few, many, seen.size, JSON.stringify(makeYard(courseRand(5, 7), 1)) === JSON.stringify(makeYard(courseRand(5, 7), 1))]; })()`);
+  t.check('chicks: 3000 yards, never a dead end; varied, and the same for the same seed (duels)', yards[0] === 0 && yards[1] >= 4 && yards[2] === 9 && yards[3] > 2900 && yards[4], yards);
+  const key = (code) => ev(`document.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}', bubbles: true, cancelable: true }))`);
+  const at = () => ev(`maze.me.x + ',' + maze.me.y`);
+  // steps by hand from here on (the loop is stopped), so nothing depends on the timing
+  await ev(`window.__up = update; update = () => 0; window.__cell = (n = 1) => { for (let i = 0; i < n; i++) { const { x, y } = maze.me; let k = 0; do updateMaze(1); while (maze && !maze.outro && maze.me.x === x && maze.me.y === y && ++k < 40); } };
+    window.__line = (cells, dir) => { maze.n = cells.length - 1; maze.best = Math.max(maze.best, maze.n); Object.assign(maze.me, { x: cells[0][0], y: cells[0][1], dx: 0, dy: 0, p: 0 }); maze.body = cells.slice(1).map(([x, y]) => ({ x, y })); maze.dir = dir; maze.turns = []; };
+    maze.intro = 0; maze.blocks = []; maze.food = []; maze.out = [{ x: 4, y: 4, t: 0 }, { x: 16, y: 8, t: 0 }];`);
+  await ev(`updateMaze(5)`); t.check('chicks: it waits until you say where to go', (await at()) === '2,4');
+  await key('ArrowRight'); await ev(`__cell(2)`);
+  t.check('chicks: one you reach joins the line behind you (20 points), and another one comes', (await at()) === '4,4' && (await ev(`maze.n === 1 && maze.pts === 20 && maze.out.length === 2 && maze.body.length === 1 && maze.body[0].x === 3`)), await ev(`JSON.stringify([maze.n, maze.pts, maze.out, maze.body])`));
+  await key('ArrowLeft'); await ev(`__cell(2)`); t.check('chicks: with chicks behind you cannot turn straight back', (await at()) === '6,4', await at());
+  await key('ArrowUp'); await key('ArrowLeft'); await ev(`__cell(3)`);
+  t.check('chicks: two turns in a row are remembered (a quick U-turn)', (await at()) === '6,3', await at());
+  await ev(`__line([[14, 0], [13, 0]], [1, 0])`); await key('ArrowRight'); await ev(`__cell(4)`);
+  t.check('chicks: at the fence it stops, line and all', (await at()) === '16,0' && (await ev(`maze.n === 1 && maze.me.dx === 0 && maze.body[0].x === 15`)));
+  await key('ArrowDown'); await ev(`__cell()`); t.check('chicks: and goes on when you turn', (await at()) === '16,1');
+  // a straight line follows step by step
+  await ev(`maze.out = [{ x: 0, y: 8, t: 0 }, { x: 1, y: 8, t: 0 }]; __line([[5, 5], [4, 5], [3, 5], [2, 5]], [1, 0])`); await key('ArrowDown'); await ev(`__cell()`);
+  t.check('chicks: each one goes where the one in front was', (await ev(`maze.body.map((b) => b.x + '' + b.y).join()`)) === '55,45,35');
+  // stepping on it: the ones from there on run away, without points when gathered again
+  const p0 = await ev(`(() => { maze.best = 8; maze.out = []; __line([[5, 5], [5, 4], [6, 4], [7, 4], [7, 5], [7, 6], [6, 6], [5, 6], [4, 6]], [0, 1]); maze.turns = [[1, 0]]; maze.out = [{ x: 0, y: 8, t: 0 }, { x: 1, y: 8, t: 0 }]; return maze.pts; })()`);
+  await ev(`__cell(2)`);
+  const broken = await ev(`[maze.n, maze.body.length, maze.out.length, maze.out.filter((o) => o.t > 0).length, maze.end, maze.pts - ${p0}].join()`);
+  t.check('chicks: stepping on the line breaks it there: the rest run away', broken === '5,5,5,3,,0', broken);
+  t.check('chicks: ...each one to its own free cell', await ev(`(() => { const all = [...maze.body, ...maze.out, maze.me].map((o) => o.x + ',' + o.y); return new Set(all).size === all.length; })()`));
+  await ev(`maze.out.forEach((o) => { o.t = 0; }); maze.out[0].x = maze.me.x + 1; maze.out[0].y = maze.me.y; maze.turns = [[1, 0]]; __cell()`);
+  t.check('chicks: gathered again, they do not pay twice', (await ev(`maze.n`)) === 6 && (await ev(`maze.pts`)) === p0, [await ev(`maze.n`), await ev(`maze.pts`), p0]);
+  t.check('chicks: they never turn up on top of something, nor right in front of you', await ev(`(() => { for (let i = 0; i < 3000; i++) { const p = ckSpot(), e = maze.me; if ([...maze.body, ...maze.out, ...maze.food].some((o) => o.x === p.x && o.y === p.y) || Math.abs(p.x - e.x) + Math.abs(p.y - e.y) <= 3) return false; } return maze.body.length > 4; })()`));
+  // the bird of later laps
+  await ev(`maze.best = 9; __line([[8, 4], [7, 4], [6, 4], [5, 4], [4, 4]], [1, 0]); maze.bird = { dir: 1, y: 4, x: 1, warn: 30 }; for (let i = 0; i < 25; i++) updateMaze(1)`);
+  const warned = await ev(`maze.n === 4 && maze.bird.x === 1`); await ev(`for (let i = 0; i < 50; i++) updateMaze(1)`);
+  t.check('chicks: the bird warns first, then breaks the line where it touches it', warned && (await ev(`maze.n`)) < 4 && (await ev(`!maze.end`)), await ev(`maze.n`));
+  await ev(`maze.bird = null; lap = 1; startChicks()`); t.check('chicks: it comes from the second lap on', await ev(`!!maze.bird && maze.bird.warn > CK_WARN`)); await ev(`lap = 0`);
+  // the whole line
+  await ev(`startChicks(); maze.intro = 0; maze.blocks = []; maze.food = [{ x: 8, y: 0 }]; maze.out = [{ x: 9, y: 0, t: 0 }]; window.__b = stats.bonus; window.__c = coinsRun;
+    { const cells = []; for (let x = 7; x >= 0; x--) cells.push([x, 0]); for (let x = 0; x < 12; x++) cells.push([x, 1]); __line(cells, [1, 0]); } maze.turns = [[1, 0]]; __cell()`);
+  t.check('chicks: coins too, and no more chicks than needed', (await ev(`coinsRun - window.__c`)) === 1 && (await ev(`maze.n === 19 && maze.out.length === 1`)));
+  await ev(`__cell()`);
+  t.check('chicks: the last one clears it (+250, 25 coins, "Gallinero")', (await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.chicks, !!__dp.ach.chicks].join()`)) === 'clear,280,25,1,true', await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.chicks].join()`));
+  await ev(`startChicks(); maze.intro = 0; maze.t = 0.5; updateMaze(1)`); t.check('chicks: it also ends when the time is up', (await ev(`maze.end`)) === 'time');
+  await ev(`update = window.__up; maze.outro = 5`); await chrome.waitFor(`!maze`, 3000, 10);
+  t.check('chicks: and the run goes on, protected', await ev(`state === 'running' && P.inv > 0 && obstacles.length === 0`));
+  // swipes, without lifting the finger
+  await ev(`startChicks(); maze.intro = 1e6`);
+  const turns = await ev(`(() => { const c = document.getElementById('game'), go = (n, x, y) => c.dispatchEvent(new PointerEvent(n, { clientX: x, clientY: y, bubbles: true })); go('pointerdown', 300, 300); go('pointermove', 330, 302); go('pointermove', 360, 303); go('pointermove', 362, 335); go('pointerup', 362, 335); return maze.turns.join(' '); })()`);
+  t.check('chicks: swipes choose the way, one after another', turns === '1,0 0,1', turns);
+  for (const [w, h] of [[1000, 560], [640, 360], [568, 320]]) {
+    await chrome.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(150);
+    await ev(`startChicks(); maze.n = 0`); await sleep(120);
+    const clash = await ev(`(() => { const T = __dp.textBoxes, bad = []; T.forEach((p, i) => { if (p.x < 0 || p.x + p.w > __dp.W || p.y + p.h > __dp.H) bad.push(p.t); T.slice(i + 1).forEach((q) => { if (p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y) bad.push(p.t + ' / ' + q.t); }); }); return bad; })()`);
+    t.check(`chicks ${w}x${h}: the texts fit and do not overlap`, clash.length === 0, clash);
+  }
+  await chrome.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 560, deviceScaleFactor: 1, mobile: false });
+  for (let z = 0; z < 5; z++) { await ev(`lap = 1; biome = biomePrev = ${z}; startChicks(); maze.intro = 0; maze.bird.warn = ${z % 2 ? 40 : 1}`); await key('ArrowRight'); await sleep(80); }   // (a drawing error would show up at the end: no JavaScript errors)
+  await click('pause-btn'); await click('home'); await sleep(200); await startRun('dino');
+  t.check('chicks: leaving to the menu forgets it', (await ev(`maze`)) === null);
   await ev(`clearInterval(window.__clr)`);
   }
 
