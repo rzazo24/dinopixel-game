@@ -117,7 +117,17 @@ function drawShieldBubble() {
 function drawObstacles() {
   obstacles.forEach((o) => {
     if (o.type === 'bird') {
-      blit((HALLOWEEN ? (night > 0.5 ? batNightImgs : batImgs) : birdImgs)[o.f || 0], Math.round(o.x), GROUND + o.dy, o.w, o.h);
+      blit((o.swoop ? swoopImgs : HALLOWEEN ? (night > 0.5 ? batNightImgs : batImgs) : birdImgs)[o.f || 0], Math.round(o.x), GROUND + o.dy, o.w, o.h);
+    } else if (o.type === 'pit') {                          // a hole in the ground: dark inside (lava in the volcano), with bright edges
+      const x = Math.round(o.x), g = col('ground'), deep = H - GROUND;
+      ctx.fillStyle = mix(g, '#05050c', 0.85); ctx.fillRect(x, GROUND, o.w, deep);
+      ctx.fillStyle = mix(g, '#05050c', 0.6); ctx.fillRect(x, GROUND, 6, deep); ctx.fillRect(x + o.w - 6, GROUND, 6, deep);
+      if (o.zone === 'volcano') { ctx.fillStyle = '#ff6a2a'; ctx.fillRect(x + 6, H - 14, o.w - 12, 14); ctx.fillStyle = '#ffd23f'; for (let i = 0; i < o.w - 20; i += 14) ctx.fillRect(x + 8 + i, H - 14 + (Math.floor(flapT / 12) + i) % 3 * 3, 6, 2); }
+      ctx.fillStyle = mix(g, '#ffffff', 0.8); ctx.fillRect(x - 4, GROUND, 4, 12); ctx.fillRect(x + o.w, GROUND, 4, 12);
+    } else if (o.type === 'drop') {                         // a falling rock and its shadow, which grows as it comes down
+      const k = Math.max(0, Math.min(1, 1 + (o.dy - 2 + o.h) / GROUND)), w = Math.round(18 + 24 * k);
+      if (!o.landed) { ctx.fillStyle = '#000000'; ctx.globalAlpha = 0.3 + 0.35 * k; ctx.fillRect(Math.round(o.x + o.w / 2 - w / 2), GROUND + 1, w, 5); ctx.fillRect(Math.round(o.x + o.w / 2 - w / 2) + 4, GROUND - 1, w - 8, 9); ctx.globalAlpha = 1; ctx.fillStyle = Math.floor(flapT / 6) % 2 ? '#ff4d4d' : '#ffd23f'; ctx.fillRect(Math.round(o.x + o.w / 2 - w / 2) - 4, GROUND, 4, 6); ctx.fillRect(Math.round(o.x + o.w / 2 - w / 2) + w, GROUND, 4, 6); }   // (blinking marks: a shadow alone gets lost at night)
+      blit(OBST.rock, Math.round(o.x), Math.round(GROUND + o.dy), o.w, o.h);
     } else if (o.type === 'mover') {
       blit(MOVERS[o.kind].imgs[Math.floor(flapT / 6) % 2], Math.round(o.x), Math.round(GROUND + o.dy), o.w, o.h);
     } else {

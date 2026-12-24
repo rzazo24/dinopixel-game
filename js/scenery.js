@@ -3,10 +3,21 @@
 'use strict';
 
 /* ---------- colors and basic shapes ---------- */
-const bpal = (i, which, k) => BIOMES[i][which][k] || (which === 'day' ? DAY : NIGHT)[k];
+// Every lap from the second one has its own light over the same zones: sunset, sea green, violet, pink, and again
+const LOOKS = [
+  { top: '#8a5ac0', sky: '#ffa860', land: '#b8482e', night: '#5a1a3a' }, { top: '#3aa8b0', sky: '#8ae0b8', land: '#1f6a6a', night: '#063c44' },
+  { top: '#5a48c0', sky: '#c8a0f0', land: '#4a3a8a', night: '#2e0e5a' }, { top: '#e0589a', sky: '#ffc0b0', land: '#9a3068', night: '#54083a' },
+];
+function bpal(i, which, k, l = look) {
+  const c = BIOMES[i][which][k] || (which === 'day' ? DAY : NIGHT)[k];
+  if (!l || k === 'hud') return c;
+  const t = LOOKS[(l - 1) % LOOKS.length];
+  if (which === 'night') return mix(c, t.night, 0.4);
+  return k === 'skyT' ? mix(c, t.top, 0.65) : k === 'skyB' ? mix(c, t.sky, 0.7) : k === 'cloud' ? mix(c, t.sky, 0.35) : mix(c, t.land, 0.28);
+}
 const col = (k) => mix(
-  mix(bpal(biomePrev, 'day', k), bpal(biome, 'day', k), biomeT),
-  mix(bpal(biomePrev, 'night', k), bpal(biome, 'night', k), biomeT), night);
+  mix(bpal(biomePrev, 'day', k, lookPrev), bpal(biome, 'day', k), biomeT),
+  mix(bpal(biomePrev, 'night', k, lookPrev), bpal(biome, 'night', k), biomeT), night);
 
 // pixel disc; with `cut` ([dx, dy, r] in cells) the cut-out disc is skipped, giving a crescent
 function pixelDisc(cx, cy, r, c, cut) {
@@ -18,7 +29,7 @@ function pixelDisc(cx, cy, r, c, cut) {
   }
 }
 
-const col0 = (k, which) => mix(bpal(biomePrev, which, k), bpal(biome, which, k), biomeT);
+const col0 = (k, which) => mix(bpal(biomePrev, which, k, lookPrev), bpal(biome, which, k), biomeT);
 
 const dark = (c, t) => mix(c, '#000000', t), light = (c, t) => mix(c, '#ffffff', t);
 const SKY_BODY_Y = 66;                                  // vertical position of the sun / moon (it used to sit right under the score)
@@ -68,7 +79,7 @@ let stripPaints = 0;
 const blendStep = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : 'm' + Math.floor(v * 20));   // blends are repainted in 20 steps
 // up / down: how far the layer reaches above / below the ground line (the strip is only that tall)
 function strip(id, par, zone, up, down, paint) {
-  const off = worldX * par, key = [zone, biomePrev, biome, blendStep(biomeT), blendStep(night), W, H].join();
+  const off = worldX * par, key = [zone, biomePrev, biome, lookPrev, look, blendStep(biomeT), blendStep(night), W, H].join();
   const s = strips[id] || (strips[id] = { c: document.createElement('canvas'), key: '' });
   if (s.key !== key || off < s.off || off - s.off > STRIP_EXTRA) {
     s.key = key; s.off = Math.floor(off / 4) * 4; stripPaints++;

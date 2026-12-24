@@ -439,6 +439,7 @@ const OBST = {
     '.ssssSsss.', '.ssssSsss.', '.ssssssss.', '.ssssssss.', '.ssssssss.', 'gggggggggg',
   ], { s: '#9aa0a8', S: '#5c626a', g: '#3e5a2e' }),
 };
+const swoopImgs = BIRD.map((b) => sprite(b, { p: '#e0453a', c: '#ffd23f', k: '#ffffff' }));   // the red ones swoop (from the third lap)
 const birdImgs = BIRD.map((b) => sprite(b, BIRD_PAL));
 // Halloween: birds become bats (same size and flight); rows are left halves, mirrored
 const BAT = [

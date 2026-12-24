@@ -102,8 +102,8 @@ monedas recogidas y gastadas, y el récord de cada animal.
 
 **Zonas:** cada 1500 puntos cambias de escenario, con transición de colores y aviso: **Desierto** (cactus),
 **Nieve** (muñecos de nieve y pinos) y **Ciudad** (conos y bocas de incendio, con edificios al fondo), **Selva** (arbustos y tocones) y **Volcán**
-(rocas y rocas de lava). Después vuelve
-al desierto y empieza otra **vuelta**. Todos los obstáculos del suelo tienen el mismo tamaño, así que cambia el paisaje, no la dificultad.
+(rocas y rocas de lava). Después empieza otra **vuelta**.
+Los obstáculos fijos de cada zona tienen el mismo tamaño, así que cambia el paisaje, no la dificultad.
 Cada zona tiene su propio paisaje de fondo en varias capas que se mueven a distinta velocidad: mesetas y saguaros, montañas nevadas con
 cabañas, rascacielos que encienden las ventanas de noche, selva con luciérnagas, volcanes que humean, colinas con cruces y una
 capilla (Halloween) o auroras boreales (Navidad). Los fondos van en tonos suaves y sin borde negro, para que los obstáculos destaquen.
@@ -113,6 +113,13 @@ clima: la 2 trae **viento** (unas rachas con las que flotas más al saltar), la 
 **tormenta** (lluvia, relámpagos suaves y más obstáculos que se mueven), y la 5 y la 6 los combinan; después se repiten. Cada
 vuelta da de 50 a 150 monedas. Desde la segunda, los **jefes** duran más (350 puntos), traen pájaros y dan **+200 puntos**. Con
 la opción de reducir movimiento del dispositivo no hay relámpagos.
+
+Desde la segunda vuelta las zonas salen **en otro orden** (sorteado con la semilla de la partida, así que en un duelo es el mismo) y con
+**otra luz**: atardecer, verde mar, violeta y rosa. Y aparecen obstáculos nuevos, que ocupan el sitio de parte de los fijos:
+
+- **Agujeros** (vuelta 2): no hay suelo, hay que saltarlos. Los del volcán tienen lava.
+- **Pájaros rojos** (vuelta 3): vienen altos, pero bajan en picado antes de llegar: se saltan.
+- **Rocas que caen** (vuelta 4): su sombra, con dos marcas que parpadean, dice dónde caerán; después se saltan como las demás.
 
 ## Halloween (del 24 de octubre al 2 de noviembre)
 
@@ -157,7 +164,7 @@ Botón **Modo** del menú (se recuerda en cada dispositivo):
 - **Difícil**: empieza más rápido (7,5 en vez de 6), llega a una velocidad máxima mayor (15 en vez de 13) y salen muchos
   más pájaros, desde los 150 puntos. Cuenta para todo, y en el ranking la puntuación lleva la marca **DIF**.
 - **Zen**: no puedes perder (un golpe solo parpadea y corta el combo) y, con el botón **Empezar**, puedes salir en
-  cualquier zona que ya hayas alcanzado. No cuenta para nada: ni récords, ni ranking, ni monedas, ni logros, ni
+  cualquier zona o vuelta que ya hayas alcanzado. No cuenta para nada: ni récords, ni ranking, ni monedas, ni logros, ni
   misiones. Sirve para practicar.
 
 ## Animales y habilidades
@@ -307,7 +314,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v94';   // -> 'dinopixel-v95', ...
+const CACHE = 'dinopixel-v95';   // -> 'dinopixel-v96', ...
 ```
 
 Notas de instalación:

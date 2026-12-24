@@ -24,6 +24,17 @@ const lapTwists = (l) => (l < LAPS.length ? LAPS[l] : LAPS[1 + (l - 1) % (LAPS.l
 const TWIST_NAME = { wind: L('Viento', 'Wind'), fog: L('Niebla', 'Fog'), storm: L('Tormenta', 'Storm') };
 const lapPrize = (l) => Math.min(150, 25 + 25 * l);      // coins for completing a lap: 50, 75, 100... up to 150
 const GUST_EVERY = 420, GUST_LEN = 210, GUST_LIFT = 0.12;   // wind: ~3.5 s gusts every 7 s that make jumps float (12% less gravity)
+// Zones: the first lap goes in order; later ones are shuffled with the run's seed (never the same zone twice in a row) and lit differently (LOOKS in scenery.js)
+let zoneNo = 0, look = 0, lookPrev = 0;                  // zones passed in this run; the lap whose light is on, and the one it blends from
+function zoneOrder(l) {
+  const a = BIOMES.map((_, i) => i);
+  if (!l) return a;
+  const r = courseRand(runSeed, 2e6 + l), before = zoneOrder(l - 1)[a.length - 1];
+  for (let i = a.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+  if (a[0] === before) a.push(a.shift());
+  return a;
+}
+const lapOf = (zn) => Math.floor(zn / BIOMES.length), zoneAt = (zn) => zoneOrder(lapOf(zn))[zn % BIOMES.length];
 let lap = 0, maze = null;                                // maze: the bonus stage being played (maze.js), or null
 const twist = (id) => lapTwists(lap).includes(id);
 const gust = () => (twist('wind') && flapT % GUST_EVERY < GUST_LEN ? Math.sin(flapT % GUST_EVERY / GUST_LEN * Math.PI) ** 0.5 : 0);   // 0..1, eases in and out
@@ -48,6 +59,9 @@ const TIPS = {
   mover: L('Este obstáculo va más rápido que el suelo: salta un poco antes', 'This obstacle moves faster than the ground: jump a bit earlier'),
   combo: L('Combo: esquiva sin que te den. Con 10, todo puntúa x2', 'Combo: dodge without getting hit. At 10, everything scores x2'),
   close: L('Por los pelos! Pasar muy cerca de un obstáculo da puntos', 'Close call! Passing very near an obstacle gives points'),
+  pit: L('Agujero: sáltalo, no se puede pisar', 'Pit: jump over it, there is no ground there'),
+  swoop: L('Pájaro rojo: viene alto pero baja en picado. Sáltalo', 'Red bird: it comes in high but swoops down. Jump over it'),
+  drop: L('Cae una roca: la sombra dice dónde. Salta sobre ella', 'A rock is falling: the shadow shows where. Jump over it'),
   boss: L('Jefe de zona: aguanta hasta la zona siguiente para superarlo', 'Zone boss: hold on until the next zone to beat it'),
   wind: L('Viento: con cada racha flotas más al saltar. Cae rápido si te pasas', 'Wind: every gust makes your jumps float. Drop fast if you overshoot'),
   fog: L('Niebla: los obstáculos se ven más tarde. Estate atento', 'Fog: you see obstacles later. Stay sharp'),
@@ -86,7 +100,7 @@ function reset() {
   P.ownShield = P.shield;   // the dog's own shield (used first); only it counts for the achievement
   banner = { text: '', t: 0 }; newlyUnlocked = [];
   newAch = []; achQ = []; achShow = { text: '', t: 0 }; runTime = 0;
-  biome = 0; biomePrev = 0; biomeT = 1; lap = 0;
+  biome = 0; biomePrev = 0; biomeT = 1; lap = 0; zoneNo = 0; look = lookPrev = 0;
   gear = gearOf(animal.id);
   hi = Number(store.get('dp-hi-' + animal.id, '0'));
 }
@@ -106,7 +120,7 @@ function start() {
   runSeed = duel ? duel.seed : newSeed();
   if (runMode === 'zen') {
     zenStats = JSON.stringify(stats); persist.on = false;   // nothing written while it runs (see saveStats / cloudSave)
-    score = zenZone * BIOME_LEN; biome = biomePrev = zenZone % BIOMES.length; mile = Math.floor(score / 100); bossZone = zenZone;
+    score = zenZone * BIOME_LEN; zoneNo = zenZone; lap = look = lookPrev = lapOf(zenZone); biome = biomePrev = zoneAt(zenZone); mile = Math.floor(score / 100); bossZone = zenZone;
     missions = [];
     banner = { text: L('Modo zen', 'Zen mode'), t: 150 };
   } else startMissions();
@@ -297,6 +311,32 @@ const PATTERNS = {
   underpass: [() => spawnBird(BIRD_HIGH), () => spawnBird(BIRD_HIGH), () => spawnCactus(2)],
   triple: [() => spawnCactus(1, false), () => spawnCactus(1, false), () => spawnCactus(1, false)],
 };
+// New from the second lap on: they take the place of some cacti (NEW_FROM: the lap each one starts in; lap 1 is the second)
+const NEW_FROM = { pit: 1, swoop: 2, drop: 3 };
+const newChance = (k) => (lap < NEW_FROM[k] ? 0 : Math.min(0.25, 0.2 + 0.02 * (lap - NEW_FROM[k])));
+function spawnNew() {                                    // spawns one of them, or returns false: a plain cactus then
+  const r = courseRand(runSeed, 3e6 + spawnN);           // a stream of its own, so the rest of the course stays as it was
+  let x = r();
+  const kind = Object.keys(NEW_FROM).find((k) => (x -= newChance(k)) < 0);
+  if (!kind) return false;
+  if (kind === 'swoop') { spawnBird(BIRD_HIGH); obstacles[obstacles.length - 1].swoop = true; }
+  else {
+    obstacles.push(kind === 'pit' ? { type: 'pit', x: W + 20, dy: 0, w: 60 + Math.round(r() * 50), h: 0, zone: BIOMES[biome].id }
+      : { type: 'drop', x: W + 20, dy: -GROUND - 40, w: 30, h: 39, zone: BIOMES[biome].id });
+    addItems(obstacles[obstacles.length - 1]);
+  }
+  tip(kind);
+  return true;
+}
+// where a swooping bird or a falling rock is, from how many frames away it is (the player always gets ~1/3 s with it already in place)
+const approach = (o, from, to) => Math.max(0, Math.min(1, (PX + speed * from - o.x) / (speed * (from - to))));
+function moveNew(o) {
+  if (o.swoop) { const k = approach(o, 42, 22); o.dy = lerp(BIRD_HIGH, BIRD_LOW, k * k * (3 - 2 * k)); }
+  else if (o.type === 'drop' && !o.landed) {
+    const k = approach(o, 50, 26); o.dy = lerp(-GROUND - 40, 2 - o.h, k * k);
+    if (k === 1) { o.landed = true; beep(110, 55, 0.12, 'triangle', 0.12); for (let i = 0; i < 8; i++) dust.push({ x: o.x + rnd(-6, o.w + 6), y: GROUND - rnd(0, 6), vx: rnd(-2, 2), vy: rnd(-2, -0.4), life: rnd(12, 22) }); }
+  }
+}
 const tightGap = () => speed * 30 + 130;
 function spawn() {
   rand = courseRand(runSeed, spawnN++);
@@ -325,7 +365,7 @@ function spawn() {
   const mover = !birdOK && score > MOVER_FROM && rm < (twist('storm') ? 0.45 : 0.25) ? makeMover() : null;
   if (mover) { obstacles.push(mover); tip('mover'); }
   else if (birdOK) lead = spawnBird([BIRD_HIGH, BIRD_MID, BIRD_LOW][(rt * 3) | 0]);
-  else spawnCactus(1 + ((rt * (score > 150 ? 3 : 2)) | 0));
+  else if (!spawnNew()) spawnCactus(1 + ((rt * (score > 150 ? 3 : 2)) | 0));
   gap = speed * 30 + 120 + rg * 260;
   distSince = -lead;
 }
@@ -364,6 +404,7 @@ function checkMissions() {
 /* ---------- update ---------- */
 function hitbox(o) {
   const y = GROUND + o.dy;
+  if (o.type === 'pit') return { x: o.x + 14, y: GROUND - 6, w: o.w - 28, h: 10 };   // only touching the ground counts
   return o.type === 'bird'
     ? { x: o.x + 6, y: y + 6, w: o.w - 12, h: o.h - 12 }
     : { x: o.x + 4, y: y + 4, w: o.w - 8, h: o.h - 4 };
@@ -459,8 +500,11 @@ function update(dt) {
     toMaze = MAZE_ON && zn % 2 === 0;                     // every second boss opens the maze
   }
   // zones
-  const bi = Math.floor(score / BIOME_LEN) % BIOMES.length;
-  if (bi !== biome) { biomePrev = biome; biome = bi; biomeT = 0; banner = { text: L('Zona: ', 'Zone: ') + BIOMES[bi].name, t: 150 }; }
+  const zNow = Math.floor(score / BIOME_LEN);
+  if (zNow !== zoneNo) {
+    zoneNo = zNow; biomePrev = biome; biome = zoneAt(zNow); lookPrev = look; look = lapOf(zNow); biomeT = 0;
+    banner = { text: L('Zona: ', 'Zone: ') + BIOMES[biome].name, t: 150 };
+  }
   // a whole lap done: prize, and the next one brings new weather (the notice replaces the zone's)
   const lp = Math.floor(score / LAP_LEN);
   if (lp > lap) {
@@ -489,6 +533,7 @@ function update(dt) {
     o.x -= speed * dt * (1 + (o.extra || 0));                     // movers go faster than the ground
     if (o.type === 'mover' && MOVERS[o.kind].bounce) { o.phase += dt * 0.12; o.dy = o.base - Math.abs(Math.sin(o.phase)) * MOVERS[o.kind].bounce; }
     if (o.type === 'bird') o.f = ((animT / 14) | 0) % 2;
+    moveNew(o);
     if (P.fly > 0) { if (o.x < PX + 48) o.hit = true; }     // flown over: neither a hit nor a dodge
     else if (P.inv > 0 && overlap(pb, hitbox(o))) o.hit = true;   // walking through an obstacle while invulnerable is not a dodge
     else if (!o.close) { const hb = hitbox(o); if (overlap(pb, { x: hb.x - NEAR_PAD, y: hb.y - NEAR_PAD, w: hb.w + 2 * NEAR_PAD, h: hb.h + 2 * NEAR_PAD })) o.close = true; }
@@ -520,7 +565,7 @@ function update(dt) {
         haptic(60);
       } else if (runMode === 'zen') {                 // zen: a hit only blinks and breaks the combo
         P.inv = INVULN; o.hit = true; combo = 0; shakeT = 10; popup(L('Ay!', 'Ouch!'), '#ff6b6b'); haptic(40);
-      } else { die(); break; }
+      } else { if (o.type === 'pit') P.h = -34; die(); break; }   // it falls in
     }
   }
   obstacles = obstacles.filter((o) => o.x + o.w > -20);

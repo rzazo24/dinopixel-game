@@ -98,8 +98,8 @@ spent, and each animal's record.
 
 **Zones:** every 1500 points the scenery changes, with a color transition and a notice: **Desert** (cacti),
 **Snow** (snowmen and pine trees), **City** (cones and fire hydrants, with buildings in the background),
-**Jungle** (bushes and stumps) and **Volcano** (rocks and lava rocks). Then it goes back to the desert. All ground
-obstacles are the same size, so the landscape changes, not the difficulty.
+**Jungle** (bushes and stumps) and **Volcano** (rocks and lava rocks). Then another **lap** begins. The fixed
+obstacles of each zone are the same size, so the landscape changes, not the difficulty.
 Each zone has its own background landscape in several layers moving at different speeds: mesas and saguaros, snowy mountains with
 cabins, skyscrapers whose windows light up at night, a jungle with fireflies, smoking volcanoes, hills with crosses and a chapel
 (Halloween) or northern lights (Christmas). Backgrounds use soft tones and no black outline, so obstacles stand out.
@@ -109,6 +109,13 @@ weather: lap 2 brings **wind** (gusts that make your jumps float), lap 3 **fog**
 soft lightning and more moving obstacles), and laps 5 and 6 combine them; then they repeat. Each lap pays 50 to 150 coins. From
 the second one on, **bosses** last longer (350 points), bring birds and give **+200 points**. With the device's reduced motion
 setting there is no lightning.
+
+From the second lap on, zones come **in another order** (drawn with the run's seed, so it is the same in a duel) and under **another
+light**: sunset, sea green, violet and pink. And new obstacles show up, taking the place of some of the fixed ones:
+
+- **Pits** (lap 2): there is no ground, jump over them. The volcano's have lava.
+- **Red birds** (lap 3): they come in high but swoop down before they arrive: jump over them.
+- **Falling rocks** (lap 4): their shadow, with two blinking marks, shows where they will land; then you jump them like any other.
 
 ## Halloween (October 24 to November 2)
 
@@ -153,7 +160,7 @@ the next, it reloads by itself on returning to the menu when the season has chan
 - **Hard**: starts faster (7.5 instead of 6), reaches a higher top speed (15 instead of 13) and has many more birds,
   from 150 points. It counts for everything, and its scores carry a **HARD** mark in the ranking.
 - **Zen**: you cannot lose (a hit only blinks and breaks the combo) and, with the **Start** button, you can begin in
-  any zone you have already reached. Nothing counts: no records, ranking, coins, achievements or missions. It's for
+  any zone or lap you have already reached. Nothing counts: no records, ranking, coins, achievements or missions. It's for
   practice.
 
 ## Animals and abilities
@@ -308,7 +315,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v94';   // -> 'dinopixel-v95', ...
+const CACHE = 'dinopixel-v95';   // -> 'dinopixel-v96', ...
 ```
 
 Install notes:

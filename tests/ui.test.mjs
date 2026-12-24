@@ -543,7 +543,7 @@ try {
   t.check('zones: volcano from 6000', (await ev('__dp.biome')) === 'volcano' && (await ev('__dp.banner.text')) === 'Zona: Volcán');
   await sleep(9000);   // ~0.7 obstacles/s, some of them birds or movers
   await ev('__dp.setScore(7495)'); await sleep(500);
-  t.check('zones: back to the desert at 7500 (it loops)', (await ev('__dp.biome')) === 'desert', await ev(`[__dp.state, Math.round(__dp.score), __dp.biome, !!__dp.boss, document.hidden]`));
+  t.check('zones: another zone at 7500 (the next lap starts, shuffled)', (await ev('__dp.biome')) !== 'volcano' && (await ev('__dp.biome')) === (await ev('__dp.BIOMES[__dp.zoneAt(5)].id')), await ev(`[__dp.state, Math.round(__dp.score), __dp.biome, !!__dp.boss, document.hidden]`));
   const seen = Object.keys(await ev('window.__seen'));
   const allowed = { desert: ['cactus'], snow: ['snowman', 'pine'], city: ['cone', 'hydrant'], jungle: ['bush', 'stump'], volcano: ['rock', 'lava'] };
   t.check('zones: every zone spawned its own obstacles', ['snow', 'city', 'jungle', 'volcano'].every((z) => seen.some((k) => k.startsWith(z + ':'))), seen);
@@ -733,7 +733,7 @@ try {
   const jumpPeak = async (flap) => { await grounded(); await ev(`__dp.setFlap(${flap})`); return maxHeight(`__dp.setJump(true); __dp.press()`, 1100); };
   await ev(`__dp.setScore(100)`); const calm = await jumpPeak(20); await ev(`__dp.setJump(false)`);
   await ev(`__dp.setMissions([]); window.__b0 = __dp.stats.bonus; __dp.setScore(7499)`); await chrome.waitFor(`__dp.lap === 1`, 4000);
-  t.check('laps: lap 2 is announced with its weather and pays 50 coins', (await ev(`__dp.banner.text`)) === 'Vuelta 2: Viento! +50' && (await ev(`__dp.stats.bonus - window.__b0`)) === 50 && (await ev(`__dp.biome`)) === 'desert', await ev(`[__dp.banner.text, __dp.stats.bonus - window.__b0]`));
+  t.check('laps: lap 2 is announced with its weather and pays 50 coins', (await ev(`__dp.banner.text`)) === 'Vuelta 2: Viento! +50' && (await ev(`__dp.stats.bonus - window.__b0`)) === 50 && (await ev(`__dp.look`)) === 1, await ev(`[__dp.banner.text, __dp.stats.bonus - window.__b0]`));
   t.check('laps: counted, with its achievement', (await ev(`__dp.stats.laps`)) === 1 && (await ev(`__dp.stats.bestLap`)) === 2 && !!(await ev(`__dp.ach.lap`)));
   const windy = await jumpPeak(20); await ev(`__dp.setJump(false)`); const lull = await jumpPeak(230); await ev(`__dp.setJump(false)`);
   t.check('laps: jumps float in a gust (a bit higher), not between gusts', windy > calm * 1.06 && windy < calm * 1.2 && Math.abs(lull - calm) < calm * 0.05, [calm, windy, lull]);
@@ -759,6 +759,51 @@ try {
   t.check('laps: the statistics show the highest lap', /Vuelta más alta\s*2/.test(await ev(`document.getElementById('ach-body').textContent`)));
   await click('ach-close'); await startRun();
   t.check('laps: a new run starts calm again', (await ev(`__dp.lap`)) === 0);
+
+  /* ---- laps: shuffled zones, their light, and the new obstacles ---- */
+  {
+  await fresh(`localStorage.setItem('dp-best', '40000'); localStorage.setItem('dp-pace', '1'); localStorage.setItem('dp-mode', 'zen')`);
+  const starts = []; for (let i = 0; i < 11; i++) { starts.push((await ev(`document.querySelector('#zone span').textContent`)).replace('Empezar: ', '')); await click('zone'); }
+  t.check('zen: it can also start at any lap already reached', starts.join() === 'Desierto,Nieve,Ciudad,Selva,Volcán,Vuelta 2,Vuelta 3,Vuelta 4,Vuelta 5,Vuelta 6,Desierto', starts);
+  for (let i = 0; i < 5; i++) await click('zone');            // -> Vuelta 3
+  await startRun('dino'); await noObstacles(); await grounded();
+  t.check('zen: lap 3 starts with its fog, light and zone', (await ev(`__dp.lap`)) === 2 && (await ev(`__dp.look`)) === 2 && (await ev(`__dp.score`)) >= 15000 && (await ev(`__dp.biome`)) === (await ev(`__dp.BIOMES[__dp.zoneAt(10)].id`)), await ev(`[__dp.lap, __dp.look, __dp.score, __dp.biome]`));
+  await ev(`clearInterval(window.__clr)`); await click('pause-btn'); await click('home'); await click('mode'); await startRun('dino'); await noObstacles(); await grounded();
+  const orders = await ev(`(() => { let bad = 0; const seen = new Set(); for (let s = 0; s < 300; s++) { __dp.setSeed(s); if (__dp.zoneOrder(0).join() !== '0,1,2,3,4') bad++;
+    for (let l = 1; l < 6; l++) { const o = __dp.zoneOrder(l), p = __dp.zoneOrder(l - 1); if (o.slice().sort().join() !== '0,1,2,3,4' || o[0] === p[4]) bad++; seen.add(o.join()); }
+    if (__dp.zoneAt(7) !== __dp.zoneOrder(1)[2]) bad++; } return [bad, seen.size]; })()`);
+  t.check('laps: the first one goes in order; later ones have every zone, shuffled, never twice in a row', orders[0] === 0 && orders[1] > 60, orders);
+  t.check('laps: the same seed gives the same order (duels)', await ev(`(() => { __dp.setSeed(77); const a = __dp.zoneOrder(3).join(); __dp.setSeed(78); const b = [1, 2, 3].map((l) => __dp.zoneOrder(l)).join(); __dp.setSeed(77); return a === __dp.zoneOrder(3).join() && b !== [1, 2, 3].map((l) => __dp.zoneOrder(l)).join(); })()`));
+  t.check('laps: each one has its own light, the first keeps the original colors', await ev(`(() => { const c = [0, 1, 2, 3, 4].map((l) => bpal(1, 'day', 'skyB', l)); return new Set(c).size === 5 && c[0] === '#e8f6fc' && bpal(1, 'day', 'hud', 2) === bpal(1, 'day', 'hud', 0); })()`));
+  // which obstacles come up in each lap, and that they replace cacti only
+  const mix3 = (l) => ev(`(() => { __dp.setSeed(4242); __dp.setLap(${l}); __dp.setScore(${l} * 7500 + 300); const n = {}; for (let i = 0; i < 1500; i++) { __dp.o.length = 0; __dp.spawn(); const o = __dp.o[0], k = o.swoop ? 'swoop' : o.type; n[k] = (n[k] || 0) + 1; } __dp.o.length = 0; __dp.items.length = 0; return n; })()`);
+  await click('pause-btn'); const m0 = await mix3(0), m1 = await mix3(1), m2 = await mix3(2), m3 = await mix3(3);
+  t.check('new obstacles: none in the first lap; pits, then swooping birds, then falling rocks', !m0.pit && !m0.swoop && !m0.drop && m1.pit > 60 && !m1.swoop && !m1.drop && m2.pit > 60 && m2.swoop > 60 && !m2.drop && m3.pit > 40 && m3.swoop > 40 && m3.drop > 40, [m0, m1, m2, m3]);
+  t.check('new obstacles: cacti are still the most common on the ground', m3.cactus > m3.pit && m3.cactus > m3.drop, m3);
+  await ev(`__dp.setLap(0); __dp.setScore(100)`); await click('resume'); await ev(`clearInterval(window.__clr); __dp.o.length = 0`);
+  const only = (o) => ev(`(() => { __dp.o.length = 0; __dp.o.push(${o}); window.__only = __dp.o[0]; clearInterval(window.__keep); window.__keep = setInterval(() => { for (let i = __dp.o.length; i--;) if (__dp.o[i] !== window.__only) __dp.o.splice(i, 1); }, 3); })()`);
+  // pit: jumping over it is a dodge, running into it is not
+  await grounded(); const d0 = await ev(`__dp.stats.dodged`);
+  await only(`{ type: 'pit', x: 130, dy: 0, w: 100, h: 0, zone: 'desert' }`); await ev(`__dp.setJump(true); __dp.press()`);
+  t.check('pit: it can be jumped, and counts as a dodge', (await chrome.waitFor(`__dp.stats.dodged === ${d0 + 1}`, 4000, 20)) && (await ev(`__dp.state`)) === 'running'); await ev(`__dp.setJump(false)`);
+  // swooping bird: high from afar, low by the time it arrives; staying on the ground is a hit
+  await grounded(); await only(`{ type: 'bird', x: 700, dy: -100, w: 42, h: 27, f: 0, swoop: true }`); await sleep(60);
+  const high = await ev(`window.__only.dy`); await chrome.waitFor(`window.__only.x < 50 + __dp.speed * 21`, 6000, 5); const low = await ev(`[window.__only.dy, window.__only.x]`);
+  t.check('red bird: it comes in high and is down in time to be jumped', high === -100 && low[0] === -34 && low[1] > 110, [high, low]);
+  await ev(`__dp.press()`); await chrome.waitFor(`window.__only.counted`, 3000, 10);
+  t.check('red bird: it can be jumped', (await ev(`__dp.state`)) === 'running' && !(await ev(`!!window.__only.hit`)));
+  // falling rock
+  await grounded(); await only(`{ type: 'drop', x: 700, dy: -400, w: 30, h: 39, zone: 'desert' }`); await sleep(60);
+  const sky = await ev(`window.__only.dy`); await chrome.waitFor(`window.__only.landed`, 6000, 5); const land = await ev(`[window.__only.dy, window.__only.x]`);
+  t.check('falling rock: it starts in the sky and lands ahead of you, in time to be jumped', sky < -200 && land[0] === -37 && land[1] > 130, [sky, land]);
+  await chrome.waitFor(`window.__only.x < 50 + 38 + __dp.speed * 11`, 3000, 5); await ev(`__dp.press()`); await chrome.waitFor(`window.__only.counted`, 3000, 10);
+  t.check('falling rock: it can be jumped', (await ev(`__dp.state`)) === 'running' && !(await ev(`!!window.__only.hit`)));
+  await grounded(); await ev(`__dp.P.inv = 0`); await only(`{ type: 'pit', x: 130, dy: 0, w: 100, h: 0, zone: 'desert' }`);
+  t.check('pit: running into it ends the run, down the hole', (await chrome.waitFor(`__dp.state === 'over'`, 4000, 20)) && (await ev(`__dp.P.h`)) < 0);
+  await ev(`clearInterval(window.__keep)`);
+  await sleep(500); await tap(); await sleep(200);
+  t.check('pit: the next run starts on the ground again, in the first lap', (await ev(`__dp.state`)) === 'running' && (await ev(`__dp.P.h`)) >= 0 && (await ev(`__dp.look`)) === 0 && (await ev(`__dp.biome`)) === 'desert');
+  }
 
   /* ---- modes: normal, hard, zen (+ starting zone) ---- */
   await fresh(`localStorage.setItem('dp-best', '3200')`);

@@ -132,17 +132,18 @@ function closeSettings() { settingsEl.hidden = true; $('set-btn').focus(); }
 $('set-btn').addEventListener('click', openSettings);
 $('settings-close').addEventListener('click', closeSettings);
 const MODE_NAME = { normal: L('Normal', 'Normal'), hard: L('Difícil', 'Hard'), zen: L('Zen', 'Zen') };
-const reachedZones = () => BIOMES.filter((_, i) => best >= i * BIOME_LEN).length;   // zen can start in any zone already reached
+// zen can start in any zone already reached, and at the beginning of any lap already reached
+const zenStarts = () => [...BIOMES.keys(), ...[1, 2, 3, 4, 5].map((l) => l * BIOMES.length)].filter((z) => best >= z * BIOME_LEN);
 function showMode() {
   $('mode').querySelector('span').textContent = L('Modo: ', 'Mode: ') + MODE_NAME[mode];
   $('mode').classList.toggle('off', mode !== 'normal');
   $('mode').hidden = !!duel;                              // a duel fixes the mode
   $('zone').hidden = mode !== 'zen' || !!duel;
-  zenZone = Math.min(zenZone, reachedZones() - 1);
-  $('zone').querySelector('span').textContent = L('Empezar: ', 'Start: ') + BIOMES[zenZone].name;
+  if (!zenStarts().includes(zenZone)) zenZone = 0;
+  $('zone').querySelector('span').textContent = L('Empezar: ', 'Start: ') + (zenZone < BIOMES.length ? BIOMES[zenZone].name : L('Vuelta ', 'Lap ') + (lapOf(zenZone) + 1));
 }
 $('mode').addEventListener('click', (e) => { mode = MODES[(MODES.indexOf(mode) + 1) % MODES.length]; store.set('dp-mode', mode); showMode(); e.currentTarget.blur(); });
-$('zone').addEventListener('click', (e) => { zenZone = (zenZone + 1) % reachedZones(); showMode(); e.currentTarget.blur(); });
+$('zone').addEventListener('click', (e) => { const zs = zenStarts(); zenZone = zs[(zs.indexOf(zenZone) + 1) % zs.length]; showMode(); e.currentTarget.blur(); });
 showMode();
 $('lang').querySelector('span').textContent = L('English', 'Español');   // shows the language you switch to
 $('lang').addEventListener('click', () => { store.set('dp-lang', L('en', 'es')); location.reload(); });
@@ -206,7 +207,7 @@ if ('serviceWorker' in navigator) {
 /* ---------- test hook: only when the URL has ?test=1 (used by tests/, harmless otherwise) ---------- */
 if (/[?&]test=1/.test(location.search)) {
   window.__dp = {
-    get duel() { return duel; }, get duelBeat() { return duelBeat; }, get maze() { return maze; }, makeMaze, startMaze, mazeDir, courseRand, get starT() { return starT; }, get slowT() { return slowT; }, simPace, pickPower, POWERS, flyH, parseDuel, duelLink, get runSeed() { return runSeed; }, setSeed: (v) => { runSeed = v; spawnN = 0; },
+    get duel() { return duel; }, get duelBeat() { return duelBeat; }, get maze() { return maze; }, zoneOrder, zoneAt, get look() { return look; }, newChance, spawnNew, makeMaze, startMaze, mazeDir, courseRand, get starT() { return starT; }, get slowT() { return slowT; }, simPace, pickPower, POWERS, flyH, parseDuel, duelLink, get runSeed() { return runSeed; }, setSeed: (v) => { runSeed = v; spawnN = 0; },
     ANIMALS, ACH, stats, ach, snow, seasonOf, partyOf, newYear, PARTY, seasonStale, get sparks() { return sparks; }, upg, MAGNET_TIME, get coinsMissed() { return coinsMissed; }, get weekly() { return weekly; }, makeWeekly, weekStr, loadWeekly: () => { weekly = loadWeekly(); return weekly; }, ghostX, get recordBeat() { return recordBeat; }, music, sfx, get master() { return master; }, press, setScore: (v) => { score = v; },
      setJump: (v) => { jumpHeld = v; },
     get P() { return P; }, get o() { return obstacles; }, get state() { return state; }, get score() { return score; },
