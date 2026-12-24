@@ -50,7 +50,7 @@ function drawGhost() {
 function drawPlayer() {
   if (P.inv > 0 && Math.floor(P.inv / 5) % 2 === 0) return;     // blink while invulnerable
   const run = Math.floor(animT / 40) % 2;   // one step every 40 px of travel: ~6 frames at start, ~3 at top speed
-  const f = P.h > 0 || state !== 'running' ? 0 : run;
+  const f = P.h > 0 || P.fly > 0 || state !== 'running' ? 0 : run;
   const lk = lookOf(animal);                                  // colour skin + hat from the shop
   let frames = lk.frames;
   if (lk.framesUp && state === 'running') {
@@ -63,6 +63,16 @@ function drawPlayer() {
   const frogReady = animal.id === 'frog' && state === 'running' && P.h === 0 && P.charge >= FROG_READY;
   const jx = 0;
   if (P.dodge > 0) ctx.globalAlpha = 0.55;                      // fox dodging: ghostly
+  if (P.fly > 0) {                                              // riding the rocket, with its flame
+    const y = GROUND - P.h - 6, n = 10 + Math.floor(flapT / 3) % 3 * 5;
+    ctx.fillStyle = '#ff8a1a'; ctx.fillRect(PX - n, y + 6, n, 9);
+    ctx.fillStyle = '#ffd23f'; ctx.fillRect(PX - Math.round(n * 0.6), y + 9, Math.round(n * 0.6), 3);
+    blit(RIDE_IMG, PX, y, 48, 21);
+  }
+  if (starT > 0 && state === 'running' && (starT > 90 || Math.floor(starT / 8) % 2)) {   // star: sparkles circle around you (they blink when it runs out)
+    ctx.fillStyle = '#ffd23f';
+    for (let i = 0; i < 6; i++) { const a = flapT / 14 + i * Math.PI / 3; ctx.fillRect(Math.round(PX + 23 + Math.cos(a) * 36), Math.round(GROUND - P.h - 26 + Math.sin(a) * 30), 4, 4); }
+  }
   blit(frames[f], PX + jx, GROUND - P.h - (SP + lk.pad) * S, SP * S, (SP + lk.pad) * S);
   ctx.globalAlpha = 1;
   if (animal.id === 'fox' && state === 'running') {          // fox: orange bar = dodge ready, white bar = recharging
@@ -89,7 +99,7 @@ function drawItems() {
     if (it.kind === 'coin') blit(COINS[Math.floor(flapT / 10) % 2], Math.round(it.x), Math.round(y), it.w, it.h);
     else {
       const bob = Math.round(Math.sin(flapT / 10) * 3);            // power-ups float up and down
-      blit(it.kind === 'shield' ? SHIELD_IMG : MAGNET_IMG, Math.round(it.x), Math.round(y) + bob, it.w, it.h);
+      blit(POWER_IMGS[it.kind], Math.round(it.x), Math.round(y) + bob, it.w, it.h);
     }
   });
 }
@@ -229,17 +239,19 @@ function drawHUD() {
   const items = [];
   if (P.shield > 0) items.push([L('Escudo', 'Shield') + (P.shield > 1 ? ' x' + P.shield : ''), '#4fc3f7']);
   if (magnetT > 0 && state === 'running') items.push([L('Imán ', 'Magnet ') + Math.ceil(magnetT / 60), '#e53935']);
+  if (state === 'running') [[P.fly, ROCKET_IMG, '#ff8a1a'], [starT, STAR_IMG, '#ffd23f'], [slowT, CLOCK_IMG, '#b39ddb']].forEach(([v, img, cl]) => { if (v > 0) items.push([String(Math.ceil(v / 60)), cl, img]); });   // icon + seconds left
   if (combo >= 3 && state === 'running') items.push(['Combo ' + combo + (comboMult() > 1 ? ' x' + comboMult() : ''), comboMult() > 2 ? '#ff8a1a' : comboMult() > 1 ? '#ffd23f' : c]);
   const hiLeft = W - 86 - insetR - 94, rows = [[12, hiLeft - 12], [32, coinsLeft - 12], [52, W - insetR - 12]];
   const tw = (t) => [...t.normalize('NFC')].length * 12 - 2, GAP = 18;
+  const iw = (it) => tw(it[0]) + (it[2] ? 20 : 0);
   let bottom = 26;
   for (const [y, right] of rows) {
     if (!items.length) break;
     const row = [];
     let w = 0;
-    while (items.length && w + (row.length ? GAP : 0) + tw(items[0][0]) <= right - hudLeft) { w += (row.length ? GAP : 0) + tw(items[0][0]); row.push(items.shift()); }
+    while (items.length && w + (row.length ? GAP : 0) + iw(items[0]) <= right - hudLeft) { w += (row.length ? GAP : 0) + iw(items[0]); row.push(items.shift()); }
     let x = (hudLeft + right) / 2 - w / 2;
-    row.forEach(([t, col]) => { pixText(t, x, y, 2, 'left', col); x += tw(t) + GAP; });
+    row.forEach(([t, col, img]) => { if (img) { blit(img, x, y - 1, 16, 16); x += 20; } pixText(t, x, y, 2, 'left', col); x += tw(t) + GAP; });
     if (row.length) bottom = y + 14;
   }
   return Math.max(52, hudBottom + 6, bottom);                     // where in-run messages may start: below the pause button and the coins
@@ -328,6 +340,7 @@ function draw() {
   if (CHRISTMAS) drawSnow();
   if (twist('storm')) drawStorm();
   drawWind();
+  if (slowT > 0 && state === 'running') { ctx.fillStyle = '#7e57c2'; ctx.globalAlpha = 0.14 * Math.min(1, slowT / 30); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }   // slow motion: a violet veil
   ctx.restore();
   if (!hudBottom || flapT % 30 < 1) measureHud();                // (also right after the stage shows up)
   let my = drawHUD();

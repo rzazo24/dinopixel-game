@@ -50,7 +50,10 @@ siguiente lo supera y da **+100 puntos**.
 
 **Monedas y objetos:** las monedas dan 10 puntos y salen en arco sobre algunos cactus (se cogen al saltarlos) o en
 fila tras un obstáculo, a ras de suelo o en alto. Desde 400 puntos aparecen, de vez en cuando, un **escudo** (aguanta
-un golpe, con cualquier animal; se acumulan) y un **imán** (atrae las monedas cercanas durante 6 s; si coges otro, el tiempo se suma). Un contador bajo la
+un golpe, con cualquier animal; se acumulan) y un **imán** (atrae las monedas cercanas durante 6 s; si coges otro, el tiempo se suma), una **estrella** (+1 al
+multiplicador de puntos durante 8 s: x1 pasa a x2, y un combo x3 a x4), un **reloj** (cámara lenta unos segundos: todo va un
+35 % más despacio, también tus saltos) y un **cohete** (4 s volando por encima de todo, sobre una fila de monedas, con el
+aterrizaje protegido; lo que sobrevuelas no suma ni rompe el combo). Un contador bajo la
 puntuación muestra las monedas de la partida frente a las que han pasado (por ejemplo **12/15**: se te han escapado 3; al acabar se ve también cuántas perdiste), y el **monedero** de la esquina del menú, las monedas que puedes gastar.
 
 **Tienda:** las monedas se gastan en la **Tienda** (botón del menú, o tocando el monedero): desbloquear un animal antes
@@ -62,8 +65,8 @@ tras muchos más obstáculos) y **Gafas de aviador** (700, los pájaros salen m�
 de que vienen). En el ranking (global y por animal), las puntuaciones hechas con un accesorio llevan su icono junto al animal, un
 **\*** y van en naranja, con una leyenda debajo.
 **Mejoras** (pestaña *Mejoras*, valen para todas las partidas y todos los animales, 5 niveles cada una a 100, 250, 500,
-1000 y 2000 monedas): **Imán duradero** (+1 s de imán por nivel), **Más potenciadores** (escudos e imanes más a
-menudo: del 7 % al 13 % de los obstáculos) y **Fiebre del oro** (monedas doradas más a menudo: del 30 % al 60 %).
+1000 y 2000 monedas): **Imán duradero** (+1 s de imán por nivel), **Más potenciadores** (potenciadores más a
+menudo: del 10 % al 16 % de los obstáculos) y **Fiebre del oro** (monedas doradas más a menudo: del 30 % al 60 %).
 Colores, sombreros y accesorios se compran una vez, sirven para todos los animales y se elige cuál lleva cada uno; se ven en la
 partida y en el menú. El monedero
 muestra el saldo; lo gastado no resta progreso a los logros de monedas.
@@ -171,16 +174,16 @@ Los récords se guardan por animal en el navegador (`localStorage`).
 
 ## Logros
 
-29 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
+30 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
 uno. Entre ellos: puntuaciones (500 a 7000), partidas jugadas, saltos, obstáculos y pájaros esquivados, monedas (100 y 1000), aguantar 2 minutos, uno por habilidad (doble salto del gato, escudo del perro, planeo de la gallina, deslizar del
-pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
+pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
 navegador (`localStorage`); los que ya cumplas al abrir el juego se marcan solos, sin avisos.
 
 ## Ajustes
 
 Velocidad, efectos, música, volumen, vibración, idioma y **Consejos** están juntos en el botón **Ajustes** del menú.
 **Consejos** (tutorial): la primera vez que aparece cada cosa (saltar, caer rápido, pájaros, monedas, monedas doradas,
-escudo, imán, obstáculos que se mueven, combo, esquivas por los pelos, jefes, misiones) sale un consejo corto en la
+escudo, imán, estrella, reloj, cohete, obstáculos que se mueven, combo, esquivas por los pelos, jefes, misiones) sale un consejo corto en la
 partida, una sola vez. Se pueden quitar; al volver a activarlos, el tutorial empieza de nuevo.
 
 - **Pausa**: Seguir, velocidad, volumen, pantalla completa, ranking, logros, ayuda y volver al menú.
@@ -297,7 +300,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v92';   // -> 'dinopixel-v93', ...
+const CACHE = 'dinopixel-v93';   // -> 'dinopixel-v94', ...
 ```
 
 Notas de instalación:

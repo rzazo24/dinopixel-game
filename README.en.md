@@ -48,7 +48,10 @@ hour*, *Coconut rain*, *Eruption*, *Ghost night*). Reaching the next zone beats 
 
 **Coins and items:** coins give 10 points and appear in an arc over some cacti (you grab them by jumping) or in a
 row after an obstacle, at ground level or up high. From 400 points a **shield** (takes one hit, with any animal;
-they stack) and a **magnet** (pulls in nearby coins for 6 s; another one adds 6 more seconds) show up now and then. A counter under the score shows
+they stack), a **magnet** (pulls in nearby coins for 6 s; another one adds 6 more seconds), a **star** (+1 to the score
+multiplier for 8 s: x1 becomes x2, and a x3 combo x4), a **clock** (slow motion for a few seconds: everything runs 35 %
+slower, your jumps included) and a **rocket** (4 s flying over everything, along a row of coins, with a protected landing;
+what you fly over neither adds to the combo nor breaks it) show up now and then. A counter under the score shows
 the coins of the run against the ones that came by (e.g. **12/15**: 3 got away; the game over screen also says how many you missed), and the **wallet** in the corner of the menu shows the coins you can spend.
 
 **Shop:** coins are spent in the **Shop** (menu button, or tap the wallet): unlock an animal before reaching its
@@ -61,7 +64,7 @@ Colors, hats and gear are bought once,
 work on every animal and you choose which one each animal wears; they show in the game and in the menu. Spending
 coins does not take away progress from the coin achievements.
 **Upgrades** (*Upgrades* tab, for every run and every animal, 5 levels each at 100, 250, 500, 1000 and 2000 coins):
-**Lasting magnet** (+1 s of magnet per level), **More power-ups** (shields and magnets more often: from 7 % to 13 % of
+**Lasting magnet** (+1 s of magnet per level), **More power-ups** (they show up more often: from 10 % to 16 % of
 obstacles) and **Gold rush** (gold coins more often: from 30 % to 60 %).
 
 **Daily challenge:** there is a different challenge each day (the same all day, renewed at midnight): reach X
@@ -167,18 +170,18 @@ Records are saved per animal in the browser (`localStorage`).
 
 ## Achievements
 
-29 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
+30 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
 progress of each one. Among them: scores (500 to 7000), runs played, jumps, obstacles and birds dodged, coins (100
 and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide),
 1500 with every animal, unlocking all 9, reaching the top 3 of the ranking, being number 1 of the week, completing 7
-daily challenges, a 50 combo, completing a lap of every zone, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
+daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
 open the game are marked by themselves, without notices.
 
 ## Settings
 
 Speed, sound effects, music, volume, vibration, language and **Tips** sit together behind the **Settings** button in
 the menu. **Tips** (tutorial): the first time each thing shows up (jumping, fast fall, birds, coins, gold coins, shield,
-magnet, moving obstacles, combo, near misses, bosses, missions) a short tip appears in the run, only once. They can be
+magnet, star, clock, rocket, moving obstacles, combo, near misses, bosses, missions) a short tip appears in the run, only once. They can be
 turned off; turning them back on replays the tutorial.
 
 - **Pause**: Resume, speed, volume, fullscreen, ranking, achievements, help and back to the menu.
@@ -298,7 +301,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v92';   // -> 'dinopixel-v93', ...
+const CACHE = 'dinopixel-v93';   // -> 'dinopixel-v94', ...
 ```
 
 Install notes:

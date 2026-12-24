@@ -339,6 +339,19 @@ const SHIELD_IMG = sprite([
 const MAGNET_IMG = sprite([
   'ss.....ss', 'ss.....ss', 'rr.....rr', 'rr.....rr', 'rr.....rr', 'rrr...rrr', '.rrrrrrr.', '..rrrrr..',
 ], { r: '#e53935', s: '#cfd8dc' });
+const STAR_IMG = sprite([
+  '....y....', '...ywy...', '...ywy...', 'yyywyyyyy', '.yyyyyyy.', '..yyyyy..', '..yyyyy..', '.ooo.ooo.', '.o.....o.',
+], { y: '#ffd23f', w: '#ffffff', o: '#f39a1f' });
+const CLOCK_IMG = sprite([
+  '..ggggg..', '.gwwkwwg.', 'gwwwkwwwg', 'gwwwkwwwg', 'gwwwkkkwg', 'gwwwwwwwg', 'gwwwwwwwg', '.gwwwwwg.', '..ggggg..',
+], { g: '#7e57c2', w: '#ffffff', k: '#2a2a3a' });
+const ROCKET_IMG = sprite([
+  '....r....', '...rrr...', '...www...', '...wbw...', '...www...', '..rwwwr..', '.rrwwwrr.', '.r.fff.r.', '....f....',
+], { r: '#e53935', w: '#f4f4ff', b: '#4fc3f7', f: '#ff8a1a' });
+const RIDE_IMG = sprite([                                // the rocket in flight, under the animal
+  'rr..............', 'rrr.............', '.rwwwwwwwwwwrr..', 'wwwwwbwwbwwwrrrr', '.rwwwwwwwwwwrr..', 'rrr.............', 'rr..............',
+], { r: '#e53935', w: '#f4f4ff', b: '#4fc3f7' });
+const POWER_IMGS = { shield: SHIELD_IMG, magnet: MAGNET_IMG, star: STAR_IMG, clock: CLOCK_IMG, rocket: ROCKET_IMG };
 // moving obstacles (one per zone), two frames each to look like they roll
 function ballRows(n, marks) {                           // a filled circle with a shaded lower-right side and some marks
   const r = n / 2 - 0.5, rows = [];

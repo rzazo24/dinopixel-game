@@ -27,7 +27,7 @@ const gearOf = (id) => (GEAR.some((g) => g.id === gearSel[id]) ? gearSel[id] : '
 const UPG_PRICE = [100, 250, 500, 1000, 2000], UPG_MAX = UPG_PRICE.length;
 const UPGRADES = [
   { id: 'magnet', name: L('Imán duradero', 'Lasting magnet'), desc: L('+1 s de imán por nivel', '+1 s of magnet per level') },
-  { id: 'power', name: L('Más potenciadores', 'More power-ups'), desc: L('Más escudos e imanes por nivel', 'More shields and magnets per level') },
+  { id: 'power', name: L('Más potenciadores', 'More power-ups'), desc: L('Salen más potenciadores por nivel', 'More power-ups show up per level') },
   { id: 'gold', name: L('Fiebre del oro', 'Gold rush'), desc: L('Más monedas doradas por nivel', 'More gold coins per level') },
 ];
 const lookOf = (a) => dressedLooks(a, skinOf(a.id), hatOf(a.id), gearOf(a.id));   // skin + hat + gear, for the game and the menus
@@ -73,6 +73,7 @@ const ACH = [
   { id: 'christmas', name: L('Feliz Navidad', 'Merry Christmas'), desc: L('Recoge 100 regalos en Navidad', 'Collect 100 presents at Christmas'), goal: 100, val: () => stats.gifts },
   { id: 'combo50', name: L('En racha', 'On a roll'), desc: L('Esquiva 50 obstáculos seguidos sin un golpe', 'Dodge 50 obstacles in a row without a hit'), goal: 50, val: () => stats.bestCombo || 0 },
   { id: 'lap', name: L('Vuelta al mundo', 'Round the world'), desc: L('Pasa por todas las zonas y empieza la vuelta 2', 'Go through every zone and start lap 2'), goal: 1, val: () => stats.laps || 0 },
+  { id: 'powers', name: L('Arsenal', 'Arsenal'), desc: L('Usa los 5 potenciadores', 'Use all 5 power-ups'), goal: 5, val: () => (stats.powers || 0).toString(2).replace(/0/g, '').length },
   { id: 'daily7', name: L('Constancia', 'Dedication'), desc: L('Completa 7 retos diarios', 'Complete 7 daily challenges'), goal: 7, val: () => stats.dailyDone },
 ];
 let achQ = [], achShow = { text: '', t: 0 }, newAch = [];

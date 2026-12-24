@@ -76,7 +76,7 @@ try {
   await esc(); await sleep(100);
   t.check('Esc closes help', await hidden('help'));
   await click('ach-btn'); await sleep(200);
-  t.check('achievements screen: 0/29 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/29' && (await ev(`document.querySelectorAll('.ach').length`)) === 29);
+  t.check('achievements screen: 0/30 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/30' && (await ev(`document.querySelectorAll('.ach').length`)) === 30);
   await esc(); await sleep(100);
   t.check('Esc closes achievements', await hidden('ach'));
 
@@ -800,13 +800,14 @@ try {
   for (const [w, h] of [[1000, 560], [640, 360], [568, 320]]) {
     await chrome.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
     await fresh(); await startRun('dino'); await noObstacles(); await grounded();
-    await ev(`window.__crowd = setInterval(() => { __dp.P.shield = 3; __dp.setVars({ combo: 30, magnetT: 600, coinsRun: 123,
+    await ev(`window.__crowd = setInterval(() => { __dp.P.shield = 3; __dp.setVars({ combo: 30, magnetT: 600, starT: 480, slowT: 240, coinsRun: 123,
       banner: { text: 'Tormenta de arena! Llega a la zona siguiente', t: 99 }, achShow: { text: 'Escudo de hierro', t: 99 },
       popups: [{ text: 'Superado! +100', color: '#fff', t: 40 }, { text: 'Combo x3!', color: '#fff', t: 40 }] }); }, 5)`);
     await ev(`__dp.setJump(true); __dp.press()`); await sleep(300);              // mid-jump: popups near the top
     const clashRun = await ev(textClash);
     t.check(`layout ${w}x${h}: a busy HUD has no overlapping or off-screen text`, clashRun.length === 0, clashRun);
-    await ev(`clearInterval(window.__crowd); __dp.setJump(false); __dp.P.shield = 0; __dp.setVars({ combo: 0, magnetT: 0, popups: [], newlyUnlocked: ['Gato', 'Perro'],
+    t.check(`layout ${w}x${h}: every status fits (shield, magnet, star, clock, combo)`, await ev(`(() => { const b = __dp.textBoxes.map((x) => x.t); return b.includes('Escudo x3') && b.includes('Imán 10') && b.includes('8') && b.includes('4') && b.includes('Combo 30 x4'); })()`), await ev(`__dp.textBoxes.map((x) => x.t)`));
+    await ev(`clearInterval(window.__crowd); __dp.setJump(false); __dp.P.shield = 0; __dp.setVars({ combo: 0, magnetT: 0, starT: 0, slowT: 0, popups: [], newlyUnlocked: ['Gato', 'Perro'],
       lastRank: { all: { rank: 12 }, animal: { rank: 3 }, week: { all: { rank: 5 } } } }); __dp.newAch.push('Primeros pasos', 'Calentando');
       __dp.o.length = 0; __dp.o.push({ type: 'cactus', x: 70, dy: -37, w: 30, h: 39, parts: [{ k: 3, dx: 0, kind: 'cactus' }] })`);
     await chrome.waitFor(`__dp.state === 'over'`, 4000); await sleep(200);
@@ -876,6 +877,38 @@ try {
   await fresh(); await startRun('dino'); await noObstacles(); await ev(`__dp.setScore(100)`); await sleep(100);
   t.check('ghost: no ghost and no "new record" on your first run', !(await ev(`__dp.recordBeat`)) && !(await ev(`__dp.textBoxes.some(b => b.t === 'RÉCORD')`)));
   await ev(`clearInterval(window.__clr)`);
+
+  /* ---- power-ups: star, clock, rocket ---- */
+  await fresh(`localStorage.setItem('dp-best', '1000')`); await startRun('cat'); await noObstacles(); await grounded();   // the cat: pressing in flight must not waste its double jump
+  const share = await ev(`(() => { const n = {}; for (let i = 0; i < 10000; i++) { const k = __dp.pickPower((i + 0.5) / 10000); n[k] = (n[k] || 0) + 1; } return n; })()`);
+  t.check('power-ups: the five kinds come up with their share', Math.abs(await ev(`Object.values(__dp.POWERS).reduce((a, b) => a + b)`) - 1) < 1e-9 && [['shield', 2800], ['magnet', 2400], ['star', 1800], ['clock', 1800], ['rocket', 1200]].every(([k, v]) => Math.abs(share[k] - v) <= 2), share);
+  await ev(`window.__one = setInterval(() => { for (let i = __dp.items.length; i--;) if (!__dp.items[i].tag && __dp.P.fly <= 0) __dp.items.splice(i, 1); }, 3)`);
+  const give = (kind) => ev(`__dp.items.push({ kind: '${kind}', x: 56, dy: -30, w: 18, h: 18, tag: 1 })`);
+  await give('star'); await chrome.waitFor(`__dp.starT > 0`, 3000, 30);
+  t.check('star: 8 s of one more in the multiplier (x1 -> x2, x3 -> x4)', (await ev(`__dp.starT`)) > 420 && (await ev(`__dp.comboMult()`)) === 2 && (await ev(`(() => { __dp.setVars({ combo: 30 }); const m = __dp.comboMult(); __dp.setVars({ combo: 0 }); return m; })()`)) === 4);
+  t.check('star: the notice says what you score now', (await ev(`__dp.banner.text`)) === 'Estrella! Puntos x2 8 s', await ev(`__dp.banner.text`));
+  await ev(`__dp.setVars({ starT: 5 })`); await sleep(400);
+  t.check('star: back to normal when it runs out', (await ev(`__dp.comboMult()`)) === 1);
+  const pace0 = await ev(`__dp.simPace()`);
+  await give('clock'); await chrome.waitFor(`__dp.slowT > 0`, 3000, 30);
+  t.check('clock: the whole game runs 35% slower', Math.abs((await ev(`__dp.simPace()`)) / pace0 - 0.65) < 0.001 && (await ev(`__dp.banner.text`)) === 'Cámara lenta!');
+  await ev(`__dp.setVars({ slowT: 15 })`); const mid = (await ev(`__dp.simPace()`)) / pace0; await sleep(900);
+  t.check('clock: it eases back to full speed', mid > 0.65 && mid <= 1 && (await ev(`__dp.simPace()`)) === pace0, mid);
+  await ev(`clearInterval(window.__clr); __dp.o.length = 0; __dp.setVars({ combo: 7 })`);
+  const c0 = await ev(`__dp.coinsRun`), dodged0 = await ev(`__dp.stats.dodged`);
+  await give('rocket'); await chrome.waitFor(`__dp.P.fly > 0`, 3000, 30);
+  await ev(`window.__wall = setInterval(() => { if (__dp.P.fly > 0 && !__dp.o.some((o) => o.x < 400)) __dp.o.push({ type: 'bird', x: 300, dy: -160, w: 42, h: 160, f: 0 }); if (__dp.P.fly <= 0) { __dp.o.length = 0; clearInterval(window.__wall); window.__clr = setInterval(() => { __dp.o.length = 0; }, 3); } }, 3)`);   // walls as tall as the flight
+  await sleep(900); const h1 = await ev(`__dp.P.h`); await ev(`__dp.press()`); await ev(`__dp.fastFall()`); await sleep(150); const h2 = await ev(`__dp.P.h`);
+  t.check('rocket: it flies high and steady, whatever you press', h1 > 100 && Math.abs(h2 - h1) < 8 && (await ev(`__dp.P.fly`)) > 0 && !(await ev(`__dp.P.doubled`)), [h1, h2]);
+  t.check('rocket: nothing hits it, and what it flies over is not a dodge', (await chrome.waitFor(`__dp.P.fly <= 0`, 12000, 20)) && (await ev(`__dp.state`)) === 'running' && (await ev(`__dp.combo`)) === 7 && (await ev(`__dp.stats.dodged`)) === dodged0, [await ev(`__dp.combo`), await ev(`__dp.state`)]);
+  t.check('rocket: it collects its whole row of coins', (await ev(`__dp.coinsRun`)) === c0 + 10, (await ev(`__dp.coinsRun`)) - c0);
+  t.check('rocket: the landing is protected', (await ev(`__dp.P.inv`)) > 0 && (await chrome.waitFor(`__dp.P.h === 0`, 4000, 10)) && (await ev(`__dp.P.inv`)) > 0, await ev(`__dp.P.inv`));
+  await grounded(); await ev(`__dp.press()`); await sleep(100);
+  t.check('rocket: you can jump again afterwards', (await ev(`__dp.P.h`)) > 0);
+  await grounded(); t.check('"Arsenal" needs all five', !(await ev(`!!__dp.ach.powers`)));
+  await give('shield'); await sleep(300); await give('magnet');
+  t.check('"Arsenal" is earned with the fifth', await chrome.waitFor(`!!__dp.ach.powers`, 3000, 30));
+  await ev(`clearInterval(window.__clr); clearInterval(window.__one)`);
 
   {
   /* ---- link duels ---- */
@@ -967,7 +1000,7 @@ try {
   t.check('upgrades: "Fiebre del oro" doubles the gold coins', g0 < 0.4 && g5 > 0.5, [g0, g5]);
   const powRate = (lv) => ev(`(() => { __dp.upg.power = ${lv}; let p = 0; for (let i = 0; i < 4000; i++) { __dp.items.length = 0; __dp.addItems({ type: 'cactus', x: 600, w: 30, h: 39, dy: -37 }); if (__dp.items.some(it => it.kind !== 'coin')) p++; } __dp.items.length = 0; __dp.upg.power = 0; __dp.upg.gold = 0; return p / 4000; })()`);
   const pw0 = await powRate(0), pw5 = await powRate(5);
-  t.check('upgrades: "Más potenciadores" brings more shields and magnets', pw0 < 0.095 && pw5 > 0.105, [pw0, pw5]);
+  t.check('upgrades: "Más potenciadores" brings more of them (10% -> 16%)', pw0 > 0.08 && pw0 < 0.125 && pw5 > 0.135, [pw0, pw5]);
   await ev(`clearInterval(window.__clr)`);
 
   /* ---- gear: shop accessories with small powers ---- */

@@ -11,7 +11,7 @@ let score, speed, hi, night = 0, nightTarget = 0, worldX, distSince, gap, mile, 
 let obstacles, dust, animT, flapT = 0, jumpHeld = false, runTime = 0;
 let recordBeat = false, duelBeat = false;                // "Nuevo récord!" / "Has superado a..." already shown this run
 let runSeed = 0, spawnN = 0, rand = Math.random;         // this run's course (see duel.js): every spawn draws from its own stream
-let items = [], coinsRun = 0, coinsMissed = 0, magnetT = 0;   // pickups (see addItems); coins that went by uncollected
+let items = [], coinsRun = 0, coinsMissed = 0, magnetT = 0, starT = 0, slowT = 0;   // pickups (see addItems); coins that went by uncollected
 let banner = { text: '', t: 0 }, newlyUnlocked = [];
 let runToken = null, lastRank = null, pendingRun = null;
 let biome = 0, biomePrev = 0, biomeT = 1, gear = 'none';   // gear: the accessory worn this run (fixed at the start)   // online ranking (see the ranking section below)
@@ -42,6 +42,9 @@ const TIPS = {
   gold: L('Monedas doradas: valen 2, pero están en sitios con riesgo', 'Gold coins: worth 2, but they sit in risky spots'),
   shield: L('Escudo: aguanta un golpe. Se acumulan', 'Shield: takes one hit. They stack'),
   magnet: L('Imán: atrae las monedas cercanas unos segundos', 'Magnet: pulls in nearby coins for a few seconds'),
+  star: L('Estrella: suma 1 al multiplicador de puntos durante 8 segundos', 'Star: adds 1 to your score multiplier for 8 seconds'),
+  clock: L('Reloj: todo va a cámara lenta unos segundos', 'Clock: everything goes in slow motion for a few seconds'),
+  rocket: L('Cohete: vuelas por encima de todo durante 4 segundos', 'Rocket: you fly over everything for 4 seconds'),
   mover: L('Este obstáculo va más rápido que el suelo: salta un poco antes', 'This obstacle moves faster than the ground: jump a bit earlier'),
   combo: L('Combo: esquiva sin que te den. Con 10, todo puntúa x2', 'Combo: dodge without getting hit. At 10, everything scores x2'),
   close: L('Por los pelos! Pasar muy cerca de un obstáculo da puntos', 'Close call! Passing very near an obstacle gives points'),
@@ -65,7 +68,7 @@ function updateTips(dt) {
 }
 const HARD = { start: 7.5, max: 15, birds: 0.45, birdsFrom: 150 };   // this run's mini-missions; the zone boss (end-of-zone wave)   // combo: obstacles dodged in a row without a hit                // jump buffer, screen shake, floating texts ("Cerca! +20")
 const MIN_H = 75, CUT_V = 4;                           // variable jump: released early => cut once above MIN_H
-const P = { h: 0, vy: 0, doubled: false, shield: 0, ownShield: 0, inv: 0, charge: 0, dodge: 0 };
+const P = { h: 0, vy: 0, doubled: false, shield: 0, ownShield: 0, inv: 0, charge: 0, dodge: 0, fly: 0 };
 
 const specks = Array.from({ length: 110 }, () => ({ x: rnd(0, 1400), y: rnd(GROUND + 10, H - 4), w: Math.floor(rnd(1, 4)) * 2 }));
 const clouds = Array.from({ length: 7 }, (_, i) => ({ x: i * 170 + rnd(0, 60), y: rnd(20, Math.max(40, GROUND - 110)), s: rnd(3, 5) | 0 }));
@@ -76,9 +79,9 @@ function reset() {
   score = 0; speed = START_SPEED; worldX = 0; distSince = 0; gap = 320; mile = 0; flash = 0;
   night = 0; nightTarget = 0; animT = 0; flapT = 0;
   obstacles = []; dust = [];
-  items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; recordBeat = false; duelBeat = false; spawnN = 0;
+  items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; starT = 0; slowT = 0; recordBeat = false; duelBeat = false; spawnN = 0;
   bufT = 0; shakeT = 0; popups = []; patternQ = []; combo = 0; boss = null; bossZone = -1;
-  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0;
+  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0;
   P.shield = animal.id === 'dog' ? 1 : 0;
   P.ownShield = P.shield;   // the dog's own shield (used first); only it counts for the achievement
   banner = { text: '', t: 0 }; newlyUnlocked = [];
@@ -144,15 +147,16 @@ function die() {
 const JUMP_BUFFER = 9;                                   // frames (~150 ms) a press in the air is remembered
 const FAST_FALL = 10;                                   // down / swipe down in the air: drop at least this fast
 function fastFall() {
-  if (state !== 'running' || P.h <= 0) return;
+  if (state !== 'running' || P.h <= 0 || P.fly > 0) return;
   P.vy = Math.min(P.vy, -FAST_FALL); bufT = 0; P.fast = true;
 }
 const COMBO_X2 = 10, COMBO_X3 = 25;                     // combo needed for double / triple points
-const comboMult = () => (combo >= COMBO_X3 ? 3 : combo >= COMBO_X2 ? 2 : 1);
+const comboMult = () => (combo >= COMBO_X3 ? 3 : combo >= COMBO_X2 ? 2 : 1) + (starT > 0 ? 1 : 0);   // the star adds one more
 const NEAR_PAD = 14, NEAR_POINTS = 20;                  // passing this close to an obstacle without touching it: bonus
 function popup(text, color) { popups.push({ text, color, t: 50 }); }
 const BOOTS = () => (gear === 'boots' ? 1.07 : 1);       // spring boots: +7% take-off speed = ~15% higher
 function jump() {
+  if (P.fly > 0) return;                               // on the rocket there is nothing to jump
   if (P.h > 0) {
     // cat: one extra jump in mid-air
     if (animal.id === 'cat' && !P.doubled) { P.doubled = true; P.vy = JUMP_V * 0.8 * BOOTS(); sfx.jump(); puff(4); stats.jumps++; stats.doubles++; checkAch(); }
@@ -176,14 +180,24 @@ function puff(n) {
 
 /* ---------- obstacles ---------- */
 // Pickups. Coins (+10 points) come in an arc over a cactus (collected by jumping it) or in a row after an obstacle
-// (low: just run through; high: jump). Rarely, a shield or a magnet floats at jump height.
+// (low: just run through; high: jump). Rarely, a power-up (POWERS) floats at jump height.
 const COIN_POINTS = 10, RISKY_FROM = 500;
 const MAGNET_TIME = () => (gear === 'scarf' ? 600 : 360) + upg.magnet * 60, MAGNET_REACH = () => (gear === 'scarf' ? 260 : 170);   // magnet scarf: 10 s and a longer reach
 const BIRD_LEAD = () => (gear === 'goggles' ? speed * 50 : 0);   // aviator goggles: birds start further out, announced at the edge
+// Power-ups and how often each one comes up. Star: +1 multiplier. Clock: slow motion (the whole simulation, jumps included, so
+// nothing becomes impossible to clear). Rocket: flies over everything along a row of coins and lands with a moment of protection.
+const POWERS = { shield: 0.28, magnet: 0.24, star: 0.18, clock: 0.18, rocket: 0.12 }, POWER_IDS = Object.keys(POWERS);
+const STAR_TIME = 480, SLOW_TIME = 240, SLOW = 0.35, FLY_TIME = 240, FLY_COINS = 10;
+const flyH = () => Math.min(150, GROUND - 100);          // high enough to clear it all, still on screen on small phones
+const slowPace = () => 1 - SLOW * Math.max(0, Math.min(1, slowT / 30));   // 0.65 while it lasts, back to normal over the last half second
+function pickPower(r) {
+  for (const k of POWER_IDS) if ((r -= POWERS[k]) < 0) return k;
+  return 'shield';
+}
 function addItems(o) {
   const r = rand();
-  if (score > 400 && r < 0.07 + upg.power * 0.012) {   // "Más potenciadores": up to 13%
-    items.push({ kind: rand() < 0.5 ? 'shield' : 'magnet', x: o.x + o.w + 120, dy: -80, w: 18, h: 18 });
+  if (score > 400 && r < 0.1 + upg.power * 0.012) {   // "Más potenciadores": up to 16%
+    items.push({ kind: pickPower(rand()), x: o.x + o.w + 120, dy: -80, w: 18, h: 18 });
     tip(items[items.length - 1].kind);
     return;
   }
@@ -218,9 +232,18 @@ function collect(it) {
     sfx.coin(); checkAch();
   } else if (it.kind === 'shield') {
     P.shield++; sfx.power(); banner = { text: (P.shield > 1 ? L('Escudo x', 'Shield x') + P.shield : L('Escudo', 'Shield')) + '!', t: 90 };   // shields stack
+  } else if (it.kind === 'star') {
+    starT += STAR_TIME; sfx.power(); banner = { text: L('Estrella! Puntos x', 'Star! Points x') + comboMult() + ' ' + Math.ceil(starT / 60) + ' s', t: 90 };
+  } else if (it.kind === 'clock') {
+    slowT += SLOW_TIME; sfx.power(); banner = { text: L('Cámara lenta!', 'Slow motion!'), t: 90 };
+  } else if (it.kind === 'rocket') {
+    P.fly = FLY_TIME; P.vy = 0; P.doubled = false; P.fast = false; bufT = 0; sfx.power(); haptic([30, 30, 30]);
+    banner = { text: L('Cohete!', 'Rocket!'), t: 90 };
+    for (let i = 0; i < FLY_COINS; i++) items.push({ kind: 'coin', x: PX + speed * (45 + i * 18), dy: -(flyH() + 31), w: 14, h: 14 });
   } else {
     magnetT += MAGNET_TIME(); sfx.power(); banner = { text: L('Imán!', 'Magnet!') + ' ' + Math.ceil(magnetT / 60) + ' s', t: 90 };   // magnet time stacks
   }
+  if (it.kind !== 'coin') { stats.powers = (stats.powers || 0) | 1 << POWER_IDS.indexOf(it.kind); checkAch(); }   // which ones have been used ("Arsenal")
   for (let i = 0; i < 6; i++) dust.push({ x: it.x + it.w / 2, y: GROUND + it.dy + it.h / 2, vx: rnd(-1.5, 1.5), vy: rnd(-1.5, 1), life: rnd(10, 18) });
 }
 // A moving obstacle for the current zone, or null when it would catch up with the previous obstacle too much
@@ -376,7 +399,12 @@ function update(dt) {
   if (animal.id === 'frog' && P.h === 0) P.charge = Math.min(60, P.charge + dt);   // frog: charges by itself while running on the ground
   if (P.dodge > 0) P.dodge -= dt;
   if (P.foxCd > 0) P.foxCd -= dt;
-  if (P.h > 0 || P.vy > 0) {
+  if (starT > 0) starT -= dt;
+  if (slowT > 0) slowT -= dt;
+  if (P.fly > 0) {                                        // rocket: up to its height and along it; then a protected fall
+    P.fly -= dt; P.vy = 0; P.h += (flyH() - P.h) * Math.min(1, 0.12 * dt);
+    if (P.fly <= 0) { P.fly = 0; P.inv = Math.max(P.inv, 70); }
+  } else if (P.h > 0 || P.vy > 0) {
     if (!jumpHeld && P.vy > CUT_V && P.h >= MIN_H) P.vy = CUT_V;   // released early: shorter jump
     const glide = animal.id === 'chick' && jumpHeld && P.vy < 0;   // chicken: hold while falling to glide
     if (glide) stats.glideSec += dt / 60;
@@ -454,7 +482,8 @@ function update(dt) {
     o.x -= speed * dt * (1 + (o.extra || 0));                     // movers go faster than the ground
     if (o.type === 'mover' && MOVERS[o.kind].bounce) { o.phase += dt * 0.12; o.dy = o.base - Math.abs(Math.sin(o.phase)) * MOVERS[o.kind].bounce; }
     if (o.type === 'bird') o.f = ((animT / 14) | 0) % 2;
-    if (P.inv > 0 && overlap(pb, hitbox(o))) o.hit = true;   // walking through an obstacle while invulnerable is not a dodge
+    if (P.fly > 0) { if (o.x < PX + 48) o.hit = true; }     // flown over: neither a hit nor a dodge
+    else if (P.inv > 0 && overlap(pb, hitbox(o))) o.hit = true;   // walking through an obstacle while invulnerable is not a dodge
     else if (!o.close) { const hb = hitbox(o); if (overlap(pb, { x: hb.x - NEAR_PAD, y: hb.y - NEAR_PAD, w: hb.w + 2 * NEAR_PAD, h: hb.h + 2 * NEAR_PAD })) o.close = true; }
     if (!o.counted && o.x + o.w < PX) {               // passed the player without touching: dodged
       o.counted = true;
@@ -467,6 +496,7 @@ function update(dt) {
         checkAch();
       }
     }
+    if (P.fly > 0) continue;
     if (o.type === 'bird' && overlap(pb, hitbox(o))) {
       // turtle: birds never hurt it. fox: the first bird passes through, then the dodge recharges (FOX_CD)
       if (animal.id === 'fox' && P.dodge <= 0 && P.foxCd <= 0) { P.foxCd = FOX_CD; P.dodge = 20; }
