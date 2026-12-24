@@ -65,8 +65,8 @@ To try a particular one: `?stage=maze`, `?stage=cross` or `?stage=chicks` in the
 row after an obstacle, at ground level or up high. From 400 points a **shield** (takes one hit, with any animal;
 they stack), a **magnet** (pulls in nearby coins for 6 s; another one adds 6 more seconds), a **star** (+1 to the score
 multiplier for 8 s: x1 becomes x2, and a x3 combo x4), a **clock** (slow motion for a few seconds: everything runs 35 %
-slower, your jumps included) and a **rocket** (4 s flying over everything, along a row of coins, with a protected landing;
-what you fly over neither adds to the combo nor breaks it) show up now and then. A counter under the score shows
+slower, your jumps included) and a **rocket** (4 s flying after a row of coins that goes up and down: steer it by moving your finger up and down
+or with the arrow keys; nothing hurts you, down low you knock the obstacles away, and the landing is protected; what you pass while flying neither adds to the combo nor breaks it) show up now and then. A counter under the score shows
 the coins of the run against the ones that came by (e.g. **12/15**: 3 got away; the game over screen also says how many you missed), and the **wallet** in the corner of the menu shows the coins you can spend.
 
 **Shop:** coins are spent in the **Shop** (menu button, or tap the wallet): unlock an animal before reaching its
@@ -348,7 +348,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v100';   // -> 'dinopixel-v101', ...
+const CACHE = 'dinopixel-v101';   // -> 'dinopixel-v102', ...
 ```
 
 Install notes:

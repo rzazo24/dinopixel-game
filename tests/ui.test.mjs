@@ -1254,7 +1254,7 @@ try {
   t.check('perk: and a real magnet still reaches further', await ev(`(() => { __only('magnet'); magnetT = 100; const r = MAGNET_REACH(); magnetT = 0; __only(); return r === 170; })()`));
   const freq = await pair('powers', `(() => { const s0 = score; score = 450; let n = 0; for (let i = 0; i < 4000; i++) { rand = courseRand(9, i); items = []; addItems({ type: 'cactus', x: 900, w: 20, h: 40 }); if (items.some((x) => x.kind !== 'coin')) n++; } items = []; score = s0; tipQ = []; return n; })()`);
   t.check('perk: twice as many power-ups', Math.abs(freq[1] / freq[0] - 2) < 0.2, freq);
-  t.check('perk: power-ups last 50% longer', same(await pair('long', `['star', 'clock', 'magnet', 'rocket'].map((kind) => { starT = slowT = magnetT = 0; items = []; collect({ kind, x: 0, dy: 0, w: 1, h: 1 }); const r = { star: starT, clock: slowT, magnet: magnetT, rocket: P.fly }[kind] + (kind === 'rocket' ? ':' + items.length : ''); starT = slowT = magnetT = P.fly = 0; items = []; return r; }).join()`), '480,240,360,240:10', '720,360,540,360:16'));
+  t.check('perk: power-ups last 50% longer', same(await pair('long', `['star', 'clock', 'magnet', 'rocket'].map((kind) => { starT = slowT = magnetT = 0; items = []; collect({ kind, x: 0, dy: 0, w: 1, h: 1 }); const r = { star: starT, clock: slowT, magnet: magnetT, rocket: P.fly }[kind] + (kind === 'rocket' ? ':' + items.length : ''); starT = slowT = magnetT = P.fly = 0; items = []; return r; }).join()`), '480,240,360,240:12', '720,360,540,360:20'));
   t.check('perk: a second jump in mid-air, only one, that does not count for the cat', same(await pair('jump', `(() => { const d = stats.doubles; P.h = 60; P.vy = -2; P.doubled = false; bufT = 0; jump(); const up = P.vy > 0; P.vy = -2; jump(); const again = P.vy > 0; P.h = 0; P.vy = 0; P.doubled = false; bufT = 0; return [up, again, stats.doubles - d].join(); })()`), 'false,false,0', 'true,false,0'));
   t.check('perk: close calls give 40', same(await pair('near', `nearPoints()`), 20, 40));
   await ev(`clearInterval(window.__clr)`);
@@ -1290,6 +1290,44 @@ try {
   t.check('perks: none with extras=off', !(await ev(`perk || perkDue`)));
   }
 
+  /* ---- the rocket is steered ---- */
+  {
+  await fresh(`localStorage.setItem('dp-pace', '1')`); await startRun('dino'); await noObstacles(); await grounded();
+  const key = (type, code) => ev(`document.dispatchEvent(new KeyboardEvent('${type}', { code: '${code}', bubbles: true, cancelable: true }))`);
+  const fly = () => ev(`items = []; P.fly = 0; collect({ kind: 'rocket', x: 0, dy: 0, w: 1, h: 1 }); P.fly = 1e5; P.h = P.flyTo`), h = () => ev(`P.h`);
+  await fly(); const h0 = await h();
+  t.check('rocket: it says how to steer it', /flechas|dedo/.test(await ev(`__dp.banner.text`)), await ev(`__dp.banner.text`));
+  const row = await ev(`items.filter((i) => i.kind === 'coin').map((i) => -i.dy - 31)`);
+  t.check('rocket: the row of coins starts at its height, waves, and is always within reach', row.length === 12 && Math.abs(row[0] - h0) < 12 && Math.max(...row) - Math.min(...row) > 90 && row.every((v) => v >= 16 && v <= h0 + 15), row);
+  t.check('rocket: the same row for the same seed (duels), another one for another', await ev(`(() => { const s0 = runSeed, get = (s) => { runSeed = s; items = []; collect({ kind: 'rocket', x: 0, dy: 0, w: 1, h: 1 }); return items.map((i) => i.dy).join(); }, r = get(5) === get(5) && get(5) !== get(6); runSeed = s0; items = []; P.fly = 1e5; return r; })()`));
+  await key('keydown', 'ArrowDown'); await sleep(250); const h1 = await h(); await sleep(1200); const low = await h(); await key('keyup', 'ArrowDown');
+  t.check('rocket: the down key takes it down, never to the ground', h1 < h0 - 15 && low >= 15 && low < 25, [h0, h1, low]);
+  await key('keydown', 'ArrowUp'); await sleep(300); await key('keyup', 'ArrowUp'); await sleep(300); const h2 = await h(); await sleep(250);
+  t.check('rocket: the up key takes it up, and it stays where you leave it', h2 > low + 30 && Math.abs((await h()) - h2) < 3, [low, h2, await h()]);
+  await key('keydown', 'KeyW'); await sleep(1500); await key('keyup', 'KeyW');
+  t.check('rocket: it stays on screen', (await h()) <= h0 + 16 && (await h()) > h0 + 10, [h0, await h()]);
+  // the finger: relative, also when it was already down, and it turns round at once at the limits
+  const move = (type, y, buttons = 1) => ev(`document.getElementById('game').dispatchEvent(new PointerEvent('${type}', { clientX: 300, clientY: ${y}, buttons: ${buttons}, bubbles: true }))`);
+  await move('pointerdown', 200); await move('pointermove', 200); const f0 = await ev(`P.flyTo`); await move('pointermove', 230); const f1 = await ev(`P.flyTo`);
+  t.check('rocket: it follows the finger down', Math.abs(f0 - f1 - 48) < 1, [f0, f1]);
+  await move('pointermove', 900); const f2 = await ev(`P.flyTo`); await move('pointermove', 880); const f3 = await ev(`P.flyTo`);
+  t.check('rocket: and up again at once, however far it went', f2 === 16 && Math.abs(f3 - f2 - 32) < 1, [f2, f3]);
+  await move('pointerup', 880, 0); await move('pointermove', 500, 0); await move('pointerdown', 300); await move('pointermove', 300);
+  t.check('rocket: lifting the finger, or a mouse without a button, does not move it', (await ev(`P.flyTo`)) === f3, await ev(`P.flyTo`)); await move('pointerup', 300, 0);
+  // a pause does not leave a key stuck
+  await key('keydown', 'ArrowUp'); await key('keydown', 'KeyP'); await key('keydown', 'KeyP');
+  t.check('rocket: a pause lets go of the keys', (await ev(`flyDir`)) === 0); await key('keyup', 'ArrowUp');
+  // low flight: coins on the ground, and what it touches is knocked away
+  await ev(`clearInterval(window.__clr); obstacles = []; items = []; P.flyTo = 16; combo = 4`); await sleep(500);
+  const smash = await ev(`(() => { const c = coinsRun, d = stats.dodged; obstacles = [{ type: 'bird', x: PX, dy: -34, w: 42, h: 30, f: 0 }, { type: 'pit', x: PX - 20, dy: 0, w: 80, h: 10 }]; items = [{ kind: 'coin', x: PX + 10, dy: -36, w: 14, h: 14 }]; dust = []; update(0.01); return [state, obstacles.length, obstacles[0] && obstacles[0].type, dust.length > 5, coinsRun - c, combo, stats.dodged - d].join(); })()`);
+  t.check('rocket: low, it takes the coins on the ground and knocks obstacles away unharmed', smash === 'running,1,pit,true,1,4,0', smash);
+  await ev(`obstacles = []; P.fly = 0.5`); await sleep(60);
+  t.check('rocket: landing from low down is protected too', (await ev(`P.fly`)) === 0 && (await ev(`P.inv`)) > 30);
+  await ev(`P.h = 0; P.vy = 0; flyMove(50)`); await key('keydown', 'ArrowDown'); await sleep(60); await key('keyup', 'ArrowDown');
+  t.check('rocket: on foot, none of this lifts you', (await h()) === 0);
+  await click('pause-btn'); await click('home'); await sleep(150);
+  }
+
   /* ---- power-ups: star, clock, rocket ---- */
   await fresh(`localStorage.setItem('dp-best', '1000')`); await startRun('cat'); await noObstacles(); await grounded();   // the cat: pressing in flight must not waste its double jump
   const share = await ev(`(() => { const n = {}; for (let i = 0; i < 10000; i++) { const k = __dp.pickPower((i + 0.5) / 10000); n[k] = (n[k] || 0) + 1; } return n; })()`);
@@ -1313,7 +1351,7 @@ try {
   await sleep(900); const h1 = await ev(`__dp.P.h`); await ev(`__dp.press()`); await ev(`__dp.fastFall()`); await sleep(150); const h2 = await ev(`__dp.P.h`);
   t.check('rocket: it flies high and steady, whatever you press', h1 > 100 && Math.abs(h2 - h1) < 8 && (await ev(`__dp.P.fly`)) > 0 && !(await ev(`__dp.P.doubled`)), [h1, h2]);
   t.check('rocket: nothing hits it, and what it flies over is not a dodge', (await chrome.waitFor(`__dp.P.fly <= 0`, 12000, 20)) && (await ev(`__dp.state`)) === 'running' && (await ev(`__dp.combo`)) === 7 && (await ev(`__dp.stats.dodged`)) === dodged0, [await ev(`__dp.combo`), await ev(`__dp.state`)]);
-  t.check('rocket: it collects its whole row of coins', (await ev(`__dp.coinsRun`)) === c0 + 10, (await ev(`__dp.coinsRun`)) - c0);
+  t.check('rocket: hands off, part of its wavy row of coins goes by', (await ev(`__dp.coinsRun`)) - c0 < 10, (await ev(`__dp.coinsRun`)) - c0);
   t.check('rocket: the landing is protected', (await ev(`__dp.P.inv`)) > 0 && (await chrome.waitFor(`__dp.P.h === 0`, 4000, 10)) && (await ev(`__dp.P.inv`)) > 0, await ev(`__dp.P.inv`));
   await grounded(); await ev(`__dp.press()`); await sleep(100);
   t.check('rocket: you can jump again afterwards', (await ev(`__dp.P.h`)) > 0);

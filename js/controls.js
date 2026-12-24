@@ -128,7 +128,7 @@ function renderMissions() {                                  // the pause menu l
 }
 function setPaused(v) {
   paused = v && inGame;
-  jumpHeld = false;
+  jumpHeld = false; flyDir = 0;
   pauseEl.hidden = !paused;
   showPerk();
   if (paused) renderMissions();
@@ -201,6 +201,7 @@ document.addEventListener('keydown', (e) => {
   if (e.repeat) { if (e.code === 'Space' || e.code === 'ArrowUp') e.preventDefault(); return; }
   const to = MAZE_KEYS[e.code] || (e.code === 'Space' && maze && maze.kind === 'cross' ? [0, -1] : null);
   if (maze && !paused && to) { e.preventDefault(); mazeDir(...to); return; }
+  if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) flyDir = 1; else if (e.code === 'ArrowDown' || e.code === 'KeyS') flyDir = -1;   // steering the rocket
   switch (e.code) {
     case 'Space': case 'ArrowUp': case 'KeyW':
       e.preventDefault();
@@ -214,7 +215,8 @@ document.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('keyup', (e) => {
-  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') jumpHeld = false;
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { jumpHeld = false; if (flyDir > 0) flyDir = 0; }
+  if ((e.code === 'ArrowDown' || e.code === 'KeyS') && flyDir < 0) flyDir = 0;
   if (inGame && e.code === 'Space') e.preventDefault();
 });
 
@@ -233,9 +235,15 @@ canvas.addEventListener('pointermove', (e) => {
   if (Math.abs(dx) > Math.abs(dy)) mazeDir(Math.sign(dx), 0); else mazeDir(0, Math.sign(dy));
   mazeFrom = maze.kind === 'cross' ? null : [e.clientX, e.clientY];   // (the crossing: one hop per swipe)
 });
+let flyY = null;                                             // on the rocket: it follows the finger up and down (wherever it is, even if it was already down)
+canvas.addEventListener('pointermove', (e) => {
+  if (P.fly <= 0 || !e.buttons || paused || maze || perk) { flyY = null; return; }
+  if (flyY !== null) flyMove((flyY - e.clientY) * H / innerHeight * 1.6);   // a short thumb movement covers it all
+  flyY = e.clientY; swipeY = null;
+});
 let swipeY = null;                                           // swipe down in the air: fast fall
 canvas.addEventListener('pointermove', (e) => { if (swipeY !== null && e.clientY - swipeY > 40) { swipeY = null; jumpHeld = false; fastFall(); } });
-canvas.addEventListener('pointerup', () => { if (maze && maze.kind === 'cross' && mazeFrom && !paused) mazeDir(0, -1); swipeY = null; mazeFrom = null; });   // the crossing: a tap goes forward
+canvas.addEventListener('pointerup', () => { if (maze && maze.kind === 'cross' && mazeFrom && !paused) mazeDir(0, -1); swipeY = null; mazeFrom = null; flyY = null; });   // the crossing: a tap goes forward
 ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => canvas.addEventListener(n, () => { jumpHeld = false; }));
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'running') setPaused(true); });
-window.addEventListener('blur', () => { jumpHeld = false; if (state === 'running') setPaused(true); });
+window.addEventListener('blur', () => { jumpHeld = false; flyDir = 0; if (state === 'running') setPaused(true); });

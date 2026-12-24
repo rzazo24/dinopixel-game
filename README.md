@@ -67,8 +67,8 @@ Para probar uno en concreto: `?stage=maze`, `?stage=cross` o `?stage=chicks` en 
 fila tras un obstáculo, a ras de suelo o en alto. Desde 400 puntos aparecen, de vez en cuando, un **escudo** (aguanta
 un golpe, con cualquier animal; se acumulan) y un **imán** (atrae las monedas cercanas durante 6 s; si coges otro, el tiempo se suma), una **estrella** (+1 al
 multiplicador de puntos durante 8 s: x1 pasa a x2, y un combo x3 a x4), un **reloj** (cámara lenta unos segundos: todo va un
-35 % más despacio, también tus saltos) y un **cohete** (4 s volando por encima de todo, sobre una fila de monedas, con el
-aterrizaje protegido; lo que sobrevuelas no suma ni rompe el combo). Un contador bajo la
+35 % más despacio, también tus saltos) y un **cohete** (4 s volando tras una fila de monedas que sube y baja: lo llevas moviendo el dedo
+arriba y abajo o con las flechas; nada te hace daño, si bajas te llevas los obstáculos por delante y el aterrizaje está protegido; lo que pasas volando no suma ni rompe el combo). Un contador bajo la
 puntuación muestra las monedas de la partida frente a las que han pasado (por ejemplo **12/15**: se te han escapado 3; al acabar se ve también cuántas perdiste), y el **monedero** de la esquina del menú, las monedas que puedes gastar.
 
 **Tienda:** las monedas se gastan en la **Tienda** (botón del menú, o tocando el monedero): desbloquear un animal antes
@@ -347,7 +347,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v100';   // -> 'dinopixel-v101', ...
+const CACHE = 'dinopixel-v101';   // -> 'dinopixel-v102', ...
 ```
 
 Notas de instalación:
