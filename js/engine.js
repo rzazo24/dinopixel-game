@@ -35,6 +35,7 @@ function zoneOrder(l) {
   return a;
 }
 const lapOf = (zn) => Math.floor(zn / BIOMES.length), zoneAt = (zn) => zoneOrder(lapOf(zn))[zn % BIOMES.length];
+let perks = new Set(), perk = null, perkDue = false, perkAt = -Infinity, perkShown = 0, shieldAt = 0;   // perks (perks.js): owned in this run; the options on offer, or null; one is due; when the last one was offered
 let evt = null, evAt = -Infinity, evZone = -1, evLast = '';   // surprise event going on (events.js), when the last one ended, its zone and kind
 let mazeAt = -Infinity;                                  // running time when the last maze ended (they are spaced by time: with combos, points fly)
 let lap = 0, maze = null;                                // maze: the bonus stage being played (maze.js), or null
@@ -102,6 +103,7 @@ function reset() {
   items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; starT = 0; slowT = 0; recordBeat = false; duelBeat = false; spawnN = 0;
   bufT = 0; shakeT = 0; popups = []; patternQ = []; combo = 0; boss = null; bossZone = -1;
   P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null; mazeAt = -Infinity; evt = null; evAt = -Infinity; evZone = -1; evLast = '';
+  perks = new Set(); perk = null; perkDue = false; perkAt = -Infinity; shieldAt = 0;
   P.shield = animal.id === 'dog' ? 1 : 0;
   P.ownShield = P.shield;   // the dog's own shield (used first); only it counts for the achievement
   banner = { text: '', t: 0 }; newlyUnlocked = [];
@@ -127,7 +129,7 @@ function start() {
   if (runMode === 'zen') {
     zenStats = JSON.stringify(stats); persist.on = false;   // nothing written while it runs (see saveStats / cloudSave)
     score = zenZone * BIOME_LEN; zoneNo = zenZone; lap = look = lookPrev = lapOf(zenZone); biome = biomePrev = zoneAt(zenZone); mile = Math.floor(score / 100); bossZone = zenZone;
-    missions = [];
+    missions = []; perkDue = EXTRAS_ON && lap > 0;         // starting in a later lap: with a perk, as if you had run there
     banner = { text: L('Modo zen', 'Zen mode'), t: 150 };
   } else startMissions();
   tipQ = []; tipShow = null;
@@ -171,15 +173,16 @@ function fastFall() {
   P.vy = Math.min(P.vy, -FAST_FALL); bufT = 0; P.fast = true;
 }
 const COMBO_X2 = 10, COMBO_X3 = 25;                     // combo needed for double / triple points
-const comboMult = () => (combo >= COMBO_X3 ? 3 : combo >= COMBO_X2 ? 2 : 1) + (starT > 0 ? 1 : 0);   // the star adds one more
+const comboMult = () => (combo >= (perks.has('combo') ? PERK_X3 : COMBO_X3) ? 3 : combo >= (perks.has('combo') ? PERK_X2 : COMBO_X2) ? 2 : 1) + (starT > 0 ? 1 : 0);   // the star adds one more
 const NEAR_PAD = 14, NEAR_POINTS = 20;                  // passing this close to an obstacle without touching it: bonus
+const nearPoints = () => NEAR_POINTS * (perks.has('near') ? 2 : 1);
 function popup(text, color) { popups.push({ text, color, t: 50 }); }
 const BOOTS = () => (gear === 'boots' ? 1.07 : 1);       // spring boots: +7% take-off speed = ~15% higher
 function jump() {
   if (P.fly > 0) return;                               // on the rocket there is nothing to jump
   if (P.h > 0) {
-    // cat: one extra jump in mid-air
-    if (animal.id === 'cat' && !P.doubled) { P.doubled = true; P.vy = JUMP_V * 0.8 * BOOTS(); sfx.jump(); puff(4); stats.jumps++; stats.doubles++; checkAch(); }
+    // cat (or the double jump perk): one extra jump in mid-air
+    if ((animal.id === 'cat' || perks.has('jump')) && !P.doubled) { P.doubled = true; P.vy = JUMP_V * 0.8 * BOOTS(); sfx.jump(); puff(4); stats.jumps++; if (animal.id === 'cat') stats.doubles++; checkAch(); }
     else bufT = JUMP_BUFFER;                            // pressed a moment too early: jump as soon as it lands
     return;
   }
@@ -202,7 +205,8 @@ function puff(n) {
 // Pickups. Coins (+10 points) come in an arc over a cactus (collected by jumping it) or in a row after an obstacle
 // (low: just run through; high: jump). Rarely, a power-up (POWERS) floats at jump height.
 const COIN_POINTS = 10, RISKY_FROM = 500;
-const MAGNET_TIME = () => (gear === 'scarf' ? 600 : 360) + upg.magnet * 60, MAGNET_REACH = () => (gear === 'scarf' ? 260 : 170);   // magnet scarf: 10 s and a longer reach
+const LONGER = () => (perks.has('long') ? 1.5 : 1);      // perk: power-ups last longer
+const MAGNET_TIME = () => ((gear === 'scarf' ? 600 : 360) + upg.magnet * 60) * LONGER(), MAGNET_REACH = () => (magnetT <= 0 ? (perks.has('magnet') ? PERK_REACH : 0) : gear === 'scarf' ? 260 : 170);   // magnet scarf: 10 s and a longer reach
 const BIRD_LEAD = () => (gear === 'goggles' ? speed * 50 : 0);   // aviator goggles: birds start further out, announced at the edge
 // Power-ups and how often each one comes up. Star: +1 multiplier. Clock: slow motion (the whole simulation, jumps included, so
 // nothing becomes impossible to clear). Rocket: flies over everything along a row of coins and lands with a moment of protection.
@@ -216,7 +220,7 @@ function pickPower(r) {
 }
 function addItems(o) {
   const r = rand();
-  if (score > 400 && r < 0.1 + upg.power * 0.012) {   // "Más potenciadores": up to 16%
+  if (score > 400 && r < (0.1 + upg.power * 0.012) * (perks.has('powers') ? 2 : 1)) {   // "Más potenciadores": up to 16%
     items.push({ kind: pickPower(rand()), x: o.x + o.w + 120, dy: -80, w: 18, h: 18 });
     tip(items[items.length - 1].kind);
     return;
@@ -247,22 +251,23 @@ function earnCoins(v) {
   if (HALLOWEEN) stats.candy += v;                       // coins are candies at Halloween ("Truco o trato")
   if (CHRISTMAS) stats.gifts += v;                       // and presents at Christmas ("Feliz Navidad")
 }
+const coinValue = (it) => (it.v || 1) * (perks.has('coins') ? 2 : 1);   // gold coins in risky spots are worth 2; the perk doubles them all
 function collect(it) {
   if (it.kind === 'coin') {
-    const v = it.v || 1;                                // gold coins in risky spots are worth 2
-    if (v > 1) runBest.gold = (runBest.gold || 0) + 1;
+    const v = coinValue(it);
+    if (it.v > 1) runBest.gold = (runBest.gold || 0) + 1;
     score += COIN_POINTS * v * comboMult(); earnCoins(v);
     sfx.coin(); checkAch();
   } else if (it.kind === 'shield') {
     P.shield++; sfx.power(); banner = { text: (P.shield > 1 ? L('Escudo x', 'Shield x') + P.shield : L('Escudo', 'Shield')) + '!', t: 90 };   // shields stack
   } else if (it.kind === 'star') {
-    starT += STAR_TIME; sfx.power(); banner = { text: L('Estrella! Puntos x', 'Star! Points x') + comboMult() + ' ' + Math.ceil(starT / 60) + ' s', t: 90 };
+    starT += STAR_TIME * LONGER(); sfx.power(); banner = { text: L('Estrella! Puntos x', 'Star! Points x') + comboMult() + ' ' + Math.ceil(starT / 60) + ' s', t: 90 };
   } else if (it.kind === 'clock') {
-    slowT += SLOW_TIME; sfx.power(); banner = { text: L('Cámara lenta!', 'Slow motion!'), t: 90 };
+    slowT += SLOW_TIME * LONGER(); sfx.power(); banner = { text: L('Cámara lenta!', 'Slow motion!'), t: 90 };
   } else if (it.kind === 'rocket') {
-    P.fly = FLY_TIME; P.vy = 0; P.doubled = false; P.fast = false; bufT = 0; sfx.power(); haptic([30, 30, 30]);
+    P.fly = FLY_TIME * LONGER(); P.vy = 0; P.doubled = false; P.fast = false; bufT = 0; sfx.power(); haptic([30, 30, 30]);
     banner = { text: L('Cohete!', 'Rocket!'), t: 90 };
-    for (let i = 0; i < FLY_COINS; i++) items.push({ kind: 'coin', x: PX + speed * (45 + i * 18), dy: -(flyH() + 31), w: 14, h: 14 });
+    for (let i = 0; i < (LONGER() > 1 ? 16 : FLY_COINS); i++) items.push({ kind: 'coin', x: PX + speed * (45 + i * 18), dy: -(flyH() + 31), w: 14, h: 14 });
   } else {
     magnetT += MAGNET_TIME(); sfx.power(); banner = { text: L('Imán!', 'Magnet!') + ' ' + Math.ceil(magnetT / 60) + ' s', t: 90 };   // magnet time stacks
   }
@@ -423,6 +428,8 @@ const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h 
 
 function update(dt) {
   if (maze && state === 'running') return updateMaze(dt);   // the run waits while the bonus stage is on
+  if (state === 'running' && perkDue) offerPerk();
+  if (state === 'running' && perk) return;                  // and while you choose a perk
   nightTarget = NEWYEAR ? 1 : Math.floor((score + (HALLOWEEN ? 350 : 0)) / 700) % 2;   // Halloween: night comes sooner; New Year: always night (fireworks)
   night += Math.sign(nightTarget - night) * Math.min(Math.abs(nightTarget - night), 0.006 * dt);
   dust.forEach((d) => { d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt; });
@@ -522,12 +529,14 @@ function update(dt) {
     lapTwists(lap).forEach(tip);
     stats.bonus += lapPrize(lap); stats.laps = (stats.laps || 0) + 1; stats.bestLap = Math.max(stats.bestLap || 1, lap + 1);
     sfx.unlock(); haptic([40, 60, 40]); saveStats(); checkAch();
+    perkDue = EXTRAS_ON && runTime - perkAt >= PERK_EVERY;   // offered in the next step (after the maze, if there is one)
   }
   if (biomeT < 1) biomeT = Math.min(1, biomeT + dt / 120);
   if (toMaze) return startMaze();                        // (once the zone and lap have changed, so their notices wait for the way back)
 
   if (EXTRAS_ON) maybeEvent();
   if (evt) updateEvent(dt);
+  updatePerks();
 
   // milestone
   const m = Math.floor(score / 100);
@@ -555,7 +564,7 @@ function update(dt) {
         const m0 = comboMult(); combo++; stats.bestCombo = Math.max(stats.bestCombo || 0, combo); runBest.combo = Math.max(runBest.combo || 0, combo);
         if (combo >= 3) tip('combo');
         if (comboMult() > m0) { popup('Combo x' + comboMult() + '!', '#ffd23f'); sfx.mile(); }
-        if (o.close) { score += NEAR_POINTS * comboMult(); stats.close = (stats.close || 0) + 1; popup(L('Cerca! +', 'Close! +') + NEAR_POINTS, '#7fd0ff'); haptic(12); tip('close'); }   // near miss
+        if (o.close) { score += nearPoints() * comboMult(); stats.close = (stats.close || 0) + 1; popup(L('Cerca! +', 'Close! +') + nearPoints(), '#7fd0ff'); haptic(12); tip('close'); }   // near miss
         checkAch();
       }
     }
@@ -576,7 +585,8 @@ function update(dt) {
         haptic(60);
       } else if (runMode === 'zen') {                 // zen: a hit only blinks and breaks the combo
         P.inv = INVULN; o.hit = true; combo = 0; shakeT = 10; popup(L('Ay!', 'Ouch!'), '#ff6b6b'); haptic(40);
-      } else { if (o.type === 'pit') P.h = -34; die(); break; }   // it falls in
+      } else if (secondLife()) break;
+      else { if (o.type === 'pit') P.h = -34; die(); break; }   // it falls in
     }
   }
   obstacles = obstacles.filter((o) => o.x + o.w > -20);
@@ -587,12 +597,12 @@ function update(dt) {
   for (const it of items) {
     it.x -= speed * dt;
     if (it.rest && it.dy < it.rest) it.dy = Math.min(it.rest, it.dy + it.fall * dt);   // coin rain: down in 38 frames on any screen, before you get there
-    if (magnetT > 0 && it.kind === 'coin' && Math.abs(it.x + 7 - pcx) < MAGNET_REACH()) {
+    if (it.kind === 'coin' && Math.abs(it.x + 7 - pcx) < MAGNET_REACH()) {
       const k = Math.min(1, 0.15 * dt);
       it.x += (pcx - 7 - it.x) * k; it.dy += (pcy - 7 - it.dy) * k;
     }
     if (!it.got && state === 'running' && overlap(pb, { x: it.x, y: GROUND + it.dy, w: it.w, h: it.h })) { it.got = true; collect(it); }
   }
-  items.forEach((it) => { if (!it.got && it.x + it.w <= -20 && it.kind === 'coin' && state === 'running') coinsMissed += it.v || 1; });
+  items.forEach((it) => { if (!it.got && it.x + it.w <= -20 && it.kind === 'coin' && state === 'running') coinsMissed += coinValue(it); });
   items = items.filter((it) => !it.got && it.x + it.w > -20);
 }

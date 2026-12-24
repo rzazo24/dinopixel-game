@@ -125,6 +125,22 @@ light**: sunset, sea green, violet and pink. And new obstacles show up, taking t
 - **Flock**: only birds, high, middle and low.
 - **Blackout**: you only see what is near you.
 
+**Perks**: completing each lap stops the run and you choose **1 of 3 perks**, which last the whole run (at most one choice per minute of running).
+Tap one, press 1, 2 or 3, or use the arrow keys and Enter; the first 0.7 s do not count, so a tap meant for a jump does not choose for you.
+The ones you have are shown at the bottom right and in the pause menu. In a duel both sides get the same offer. In zen, starting in a later lap lets you choose one at the start.
+
+| Perk | What it does |
+|---|---|
+| Shields | One when you pick it and another every 40 s, up to 3 (not in zen) |
+| Double coins | Every coin counts twice |
+| Built-in magnet | Always pulls in nearby coins |
+| Fast combo | x2 after 6 dodges and x3 after 15 |
+| More power | Twice as many power-ups |
+| Double jump | Another jump in mid-air (not offered to the cat, which already has it) |
+| More time | Power-ups last 50% longer |
+| Second life | Saves you once from losing; it may come up again later (not in zen) |
+| Daredevil | Close calls give 40 points instead of 20 |
+
 ## Halloween (October 24 to November 2)
 
 During those days the game dresses up by itself:
@@ -191,11 +207,11 @@ Records are saved per animal in the browser (`localStorage`).
 
 ## Achievements
 
-32 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
+33 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
 progress of each one. Among them: scores (500 to 7000), runs played, jumps, obstacles and birds dodged, coins (100
 and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide),
 1500 with every animal, unlocking all 9, reaching the top 3 of the ranking, being number 1 of the week, completing 7
-daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, getting through the 4 surprise events, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
+daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, getting through the 4 surprise events, choosing 5 different perks, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
 open the game are marked by themselves, without notices.
 
 ## Settings
@@ -323,7 +339,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v97';   // -> 'dinopixel-v98', ...
+const CACHE = 'dinopixel-v98';   // -> 'dinopixel-v99', ...
 ```
 
 Install notes:
@@ -351,6 +367,7 @@ js/             the game, split by topic and loaded in this order:
   render.js       game drawing and pixel font
   maze.js         bonus stage: the maze
   events.js       surprise events of the laps
+  perks.js        perks chosen after each lap
   controls.js     icons, volume, speed, loop, pause and input
   screens.js      help, sharing and achievements
   ranking.js      online ranking

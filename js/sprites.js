@@ -351,6 +351,13 @@ const ROCKET_IMG = sprite([
 const RIDE_IMG = sprite([                                // the rocket in flight, under the animal
   'rr..............', 'rrr.............', '.rwwwwwwwwwwrr..', 'wwwwwbwwbwwwrrrr', '.rwwwwwwwwwwrr..', 'rrr.............', 'rr..............',
 ], { r: '#e53935', w: '#f4f4ff', b: '#4fc3f7' });
+const PERK_IMGS = {                                        // perks without a pickup of their own (perks.js)
+  combo: sprite(['....o....', '...oo....', '..ooo..o.', '.oooooooo', '.ooyyooo.', 'ooyyyyoo.', 'ooywwyoo.', '.oywwyo..', '..oooo...'], { o: '#ff8a1a', y: '#ffd23f', w: '#ffffff' }),
+  powers: sprite(['ppppppppp', 'pppwwwppp', 'ppwpppwpp', 'ppppppwpp', 'ppppwwppp', 'ppppwpppp', 'ppppppppp', 'ppppwpppp', 'PPPPPPPPP'], { p: '#7e57c2', P: '#4d3382', w: '#ffffff' }),
+  jump: sprite(['....g....', '...ggg...', '..ggggg..', '.ggg.ggg.', '....g....', '...ggg...', '..ggggg..', '.ggg.ggg.', '.g.....g.'], { g: '#9be564' }),
+  second: sprite(['.rr...rr.', 'rwrr.rrrr', 'rwrrrrrrr', 'rrrrrrrrr', 'rrrrrrrrr', '.rrrrrrr.', '..rrrrr..', '...rrr...', '....r....'], { r: '#e53935', w: '#ffffff' }),
+  near: sprite(['...bbb...', '.bb...bb.', '.b.....b.', 'b...r...b', 'b..rrr..b', 'b...r...b', '.b.....b.', '.bb...bb.', '...bbb...'], { b: '#7fd0ff', r: '#e53935' }),
+};
 const POWER_IMGS = { shield: SHIELD_IMG, magnet: MAGNET_IMG, star: STAR_IMG, clock: CLOCK_IMG, rocket: ROCKET_IMG };
 // moving obstacles (one per zone), two frames each to look like they roll
 function ballRows(n, marks) {                           // a filled circle with a shaded lower-right side and some marks

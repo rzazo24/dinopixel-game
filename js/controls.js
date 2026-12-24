@@ -123,12 +123,14 @@ function renderMissions() {                                  // the pause menu l
     li.textContent = missionText(x) + ' - ' + (x.done ? L('hecho', 'done') : missionProgress(x) + ' / ' + x.m.n) + ' (+' + x.m.reward + ')';
     return li;
   }));
-  ul.hidden = !missions.length || state !== 'running';
+  if (perks.size) { const li = document.createElement('li'); li.className = 'perks'; li.textContent = L('Ventajas: ', 'Perks: ') + [...perks].map((k) => PERKS[k].name).join(', '); ul.append(li); }
+  ul.hidden = !ul.children.length || state !== 'running';
 }
 function setPaused(v) {
   paused = v && inGame;
   jumpHeld = false;
   pauseEl.hidden = !paused;
+  showPerk();
   if (paused) renderMissions();
   refreshShare();
   if (paused) stopMusic(0.12); else if (inGame && state === 'running') startMusic(false);
@@ -173,7 +175,7 @@ $('home').addEventListener('click', exitGame);
 
 /* ---------- input ---------- */
 function press() {
-  if (maze) return;                                            // no jumping in the maze
+  if (maze || perk) return;                                    // no jumping in the maze, nor while choosing a perk
   if (state === 'ready') { start(); jump(); }
   else if (state === 'over') { if (performance.now() - diedAt > 350) start(); }
   else jump();
@@ -195,6 +197,7 @@ document.addEventListener('keydown', (e) => {
     if (e.code === 'KeyF') { if (inFs()) leaveFs(); else goFs(); }
     return;
   }
+  if (perk && !paused && perkKey(e)) return;
   if (e.repeat) { if (e.code === 'Space' || e.code === 'ArrowUp') e.preventDefault(); return; }
   const to = MAZE_KEYS[e.code];
   if (maze && !paused && to) { e.preventDefault(); mazeDir(...to); return; }
@@ -217,7 +220,7 @@ document.addEventListener('keyup', (e) => {
 
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  if (paused) return;
+  if (paused || perk) return;
   if (maze) { mazeFrom = [e.clientX, e.clientY]; return; }
   jumpHeld = true; press();                                  // tap anywhere: jump (hold for a higher jump)
   swipeY = e.clientY;

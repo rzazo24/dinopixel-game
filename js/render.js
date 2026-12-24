@@ -356,6 +356,7 @@ function draw() {
   drawDark();
   if (slowT > 0 && state === 'running') { ctx.fillStyle = '#7e57c2'; ctx.globalAlpha = 0.14 * Math.min(1, slowT / 30); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }   // slow motion: a violet veil
   ctx.restore();
+  if (perks.size && state !== 'ready') drawPerks();
   if (!hudBottom || flapT % 30 < 1) measureHud();                // (also right after the stage shows up)
   let my = drawHUD();
   // in-run messages stack under the HUD (the game over screen lists unlocks and achievements itself)

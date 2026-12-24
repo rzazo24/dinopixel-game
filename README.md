@@ -129,6 +129,22 @@ de 8 a 10 s, nunca coinciden con un jefe y superarlos da **+100 puntos**.
 - **Bandada**: solo pájaros, altos, medios y bajos.
 - **Apagón**: solo ves lo que tienes cerca.
 
+**Ventajas**: al completar cada vuelta la carrera se detiene y eliges **1 de 3 ventajas**, que duran toda la partida (como mucho una elección por minuto de
+carrera). Se elige tocando, con las teclas 1, 2 y 3 o con las flechas e Intro; el primer medio segundo largo no cuenta, para que un toque de salto no elija por ti.
+Las que tienes se ven abajo a la derecha y en la pausa. En un duelo, los dos reciben la misma oferta. En zen, si empiezas en una vuelta avanzada eliges una al salir.
+
+| Ventaja | Qué hace |
+|---|---|
+| Escudos | Uno al elegirla y otro cada 40 s, hasta 3 (no sale en zen) |
+| Monedas dobles | Cada moneda vale por dos |
+| Imán fijo | Atrae siempre las monedas cercanas |
+| Combo rápido | x2 con 6 esquivados y x3 con 15 |
+| Más poder | Salen el doble de potenciadores |
+| Doble salto | Otro salto en el aire (al gato no le sale: ya lo tiene) |
+| Más tiempo | Los potenciadores duran un 50% más |
+| Segunda vida | Te salva una vez de perder; luego puede volver a salir (no sale en zen) |
+| Temerario | Pasar muy cerca da 40 puntos en vez de 20 |
+
 ## Halloween (del 24 de octubre al 2 de noviembre)
 
 Durante esos días el juego se disfraza solo, sin tocar nada:
@@ -195,9 +211,9 @@ Los récords se guardan por animal en el navegador (`localStorage`).
 
 ## Logros
 
-32 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
+33 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
 uno. Entre ellos: puntuaciones (500 a 7000), partidas jugadas, saltos, obstáculos y pájaros esquivados, monedas (100 y 1000), aguantar 2 minutos, uno por habilidad (doble salto del gato, escudo del perro, planeo de la gallina, deslizar del
-pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, superar los 4 eventos sorpresa, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
+pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
 navegador (`localStorage`); los que ya cumplas al abrir el juego se marcan solos, sin avisos.
 
 ## Ajustes
@@ -322,7 +338,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v97';   // -> 'dinopixel-v98', ...
+const CACHE = 'dinopixel-v98';   // -> 'dinopixel-v99', ...
 ```
 
 Notas de instalación:
@@ -350,6 +366,7 @@ js/             el juego, dividido por temas y cargado en este orden:
   render.js       dibujo del juego y fuente pixel
   maze.js         fase especial: el laberinto
   events.js       eventos sorpresa de las vueltas
+  perks.js        ventajas que se eligen al completar una vuelta
   controls.js     iconos, volumen, velocidad, bucle, pausa y entrada
   screens.js      ayuda, compartir y logros
   ranking.js      ranking online

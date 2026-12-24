@@ -76,7 +76,7 @@ try {
   await esc(); await sleep(100);
   t.check('Esc closes help', await hidden('help'));
   await click('ach-btn'); await sleep(200);
-  t.check('achievements screen: 0/32 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/32' && (await ev(`document.querySelectorAll('.ach').length`)) === 32);
+  t.check('achievements screen: 0/33 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/33' && (await ev(`document.querySelectorAll('.ach').length`)) === 33);
   await esc(); await sleep(100);
   t.check('Esc closes achievements', await hidden('ach'));
 
@@ -978,6 +978,7 @@ try {
   t.check('maze: its time does not count as running time', (await ev(`__dp.stats.longestRun`)) - run0 < 1.5, [run0, await ev(`__dp.stats.longestRun`)]);
   // spaced by running time, not by points
   const nextBoss = async (from) => { const n = await ev(`__dp.stats.bosses`); await ev(`__dp.setScore(${from})`); await chrome.waitFor(`__dp.stats.bosses > ${n}`, 5000, 20); await sleep(100); return ev(`!!__dp.maze`); };
+  await ev(`perkAt = Infinity`);                         // (completing a lap must not stop the run to choose a perk)
   t.check('maze: the next bosses do not open another one right away', !(await nextBoss(4490)) && !(await nextBoss(5990)));
   await ev(`mazeAt = runTime - 118`);
   t.check('maze: nor just before 2 minutes of running', !(await nextBoss(7490)));
@@ -1063,6 +1064,93 @@ try {
   await ev(`startEvent('dark')`); await click('pause-btn'); await click('home'); await sleep(150); await startRun('dino');
   t.check('events: a new run starts without one', (await ev(`__dp.evt`)) === null && (await ev(`__dp.darkness()`)) === 0);
   await ev(`clearInterval(window.__clr)`);
+  }
+
+  /* ---- perks: one of three after each lap ---- */
+  {
+  const withExtras = base + '/index.html?test=1&season=off';
+  await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(withExtras, 1400);
+  await startRun('dino'); await noObstacles(); await grounded();
+  const key = (code) => ev(`document.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}', bubbles: true, cancelable: true }))`);
+  const pick = (i) => ev(`perkList.children[${i}].click()`), guard = () => sleep(800);
+  // the offer: seeded, three different ones, without what you own or what would do nothing
+  const offers = await ev(`(() => { const s0 = runSeed, seen = new Set(), by = {}; let bad = 0; for (let s = 0; s < 400; s++) { runSeed = s; lap = 1 + s % 5; const a = perkOptions(), b = perkOptions(); if (a.length !== 3 || new Set(a).size !== 3 || a.join() !== b.join()) bad++; seen.add(a.join()); a.forEach((k) => { by[k] = (by[k] || 0) + 1; }); } runSeed = s0; lap = 0; return [bad, seen.size, Object.keys(by).length, Math.min(...Object.values(by))]; })()`);
+  t.check('perks: three different ones, the same for the same seed (duels), and all of them come up', offers[0] === 0 && offers[1] > 100 && offers[2] === 9 && offers[3] > 60, offers);
+  const never = (setup, k) => ev(`(() => { const s0 = runSeed, a0 = animal, m0 = runMode; ${setup}; let n = 0; for (let s = 0; s < 300; s++) { runSeed = s; if (${JSON.stringify(k)}.some((x) => perkOptions().includes(x))) n++; } runSeed = s0; animal = a0; runMode = m0; perks.clear(); return n; })()`);
+  t.check('perks: not the ones you have, nor a double jump for the cat, nor lives in zen', (await never(`perks.add('coins')`, ['coins'])) === 0 && (await never(`animal = ANIMALS.find((a) => a.id === 'cat')`, ['jump'])) === 0 && (await never(`runMode = 'zen'`, ['shield', 'second'])) === 0 && (await never(``, ['jump'])) > 50);
+  t.check('perks: two left are offered as two', (await ev(`(() => { PERK_IDS.slice(2).forEach((k) => perks.add(k)); const n = perkOptions().length; perks.clear(); return n; })()`)) === 2);
+  // a lap brings the choice, and everything waits
+  await ev(`bossZone = 4; score = 7495; zoneNo = 4; mazeAt = runTime`);
+  t.check('perks: completing a lap offers three', (await chrome.waitFor(`!!perk`, 4000, 10)) && !(await hidden('perk')) && (await ev(`perkList.children.length`)) === 3 && (await ev(`__dp.lap`)) === 1);
+  await pick(0); await key('Digit1');
+  t.check('perks: a tap meant for a jump chooses nothing', (await ev(`!!perk && perks.size === 0`)));
+  const still = await ev(`[score, runTime, worldX].join()`); await tap(); await key('Space'); await guard();
+  t.check('perks: the run stands still meanwhile, and there is no jumping', (await ev(`[score, runTime, worldX].join()`)) === still && (await ev(`!!perk && !jumpHeld`)));
+  await key('KeyP'); t.check('perks: the pause menu covers it', (await hidden('perk')) && !(await hidden('pause')));
+  await key('Digit1'); await click('resume'); await pick(0);
+  t.check('perks: coming back shows it again, guarded again', !(await hidden('perk')) && (await ev(`perks.size`)) === 0); await guard();
+  const want = await ev(`perk[1]`); await key('ArrowRight'); await key('ArrowRight');
+  t.check('perks: the arrow keys move along the cards', (await ev(`document.activeElement.dataset.perk`)) === want);
+  await ev(`clearInterval(window.__clr); obstacles.push({ type: 'bird', x: 200, dy: -34, w: 42, h: 30, f: 0 })`); await key('Enter');
+  t.check('perks: Enter chooses it: the road is clear and you are protected', (await ev(`[...perks].join()`)) === want && (await hidden('perk')) && (await ev(`obstacles.length === 0 && P.inv > 30 && perk === null`)), want);
+  const go = await ev(`score`); await sleep(200); t.check('perks: and the run goes on', (await ev(`score`)) > go); await noObstacles();
+  t.check('perks: counted for the achievement', (await ev(`stats.perks === 1 << PERK_IDS.indexOf('${want}')`)));
+  await key('KeyP'); t.check('perks: the pause menu lists them', (await ev(`document.getElementById('missions').textContent.includes('Ventajas: ' + PERKS['${want}'].name)`))); await key('KeyP');
+  const lapNow = async (since) => { await ev(`perk = null; perkDue = false; perkAt = runTime - ${since}; mazeAt = runTime; evt = null; boss = null; bossZone = 9; lap = 1; zoneNo = 9; score = 14995`); await chrome.waitFor(`lap === 2`, 4000, 10); await sleep(80); const r = await ev(`!!perk`); await ev(`perk = null; showPerk()`); return r; };
+  t.check('perks: at most one choice per minute of running', !(await lapNow(57)) && (await lapNow(61)));
+  // the maze goes first
+  await ev(`perk = null; perkAt = -Infinity; evt = null; boss = { zone: 'desert' }; mazeAt = -Infinity; bossZone = 14; lap = 2; zoneNo = 14; score = 22499`);
+  t.check('perks: if the lap ends in a maze, the maze goes first', (await chrome.waitFor(`!!maze`, 4000, 10)) && (await ev(`!perk && perkDue`)));
+  await ev(`leaveMaze()`); t.check('perks: ...and the choice comes after it', await chrome.waitFor(`!!perk`, 3000, 10));
+  await click('pause-btn'); await click('home'); await sleep(150);
+  t.check('perks: leaving to the menu forgets them', await hidden('perk'));
+  // what each one does (score low: no events, laps or bosses)
+  await startRun('dino'); await grounded();
+  t.check('perks: a new run starts without any', (await ev(`perks.size`)) === 0 && (await ev(`!perk && !perkDue`)));
+  await ev(`window.__only = (...k) => { perks.clear(); k.forEach((x) => perks.add(x)); }`);
+  const pair = (k, expr) => ev(`(() => { const f = () => (${expr}); __only(); const a = f(); __only('${k}'); const b = f(); __only(); return [a, b]; })()`);
+  const same = (got, a, b) => JSON.stringify(got) === JSON.stringify([a, b]);
+  t.check('perk: fast combo, x2 at 6 and x3 at 15', same(await pair('combo', `[5, 6, 14, 15].map((c) => { const c0 = combo; combo = c; const m = comboMult(); combo = c0; return m; }).join()`), '1,1,2,2', '1,2,2,3'));
+  t.check('perk: coins count twice, gold ones too', same(await pair('coins', `[{}, { v: 2 }].map((o) => { const a = coinsRun, b = stats.coins, s = score; combo = 0; starT = 0; collect({ kind: 'coin', x: 0, dy: 0, w: 1, h: 1, ...o }); return [coinsRun - a, stats.coins - b, Math.round(score - s)].join('/'); }).join()`), '1/1/10,2/2/20', '2/2/20,4/4/40'));
+  t.check('perk: missed coins count twice too', same(await pair('coins', `(() => { const m = coinsMissed; items = [{ kind: 'coin', x: -40, dy: -400, w: 14, h: 14 }]; update(0.01); return coinsMissed - m; })()`), 1, 2));
+  t.check('perk: the built-in magnet pulls in nearby coins only', same(await pair('magnet', `[80, 160].map((d) => { items = [{ kind: 'coin', x: PX + 24 + d, dy: -150, w: 14, h: 14 }]; update(0.01); update(0.01); const y = items[0].dy; items = []; return y > -150; }).join()`), 'false,false', 'true,false'));
+  t.check('perk: and a real magnet still reaches further', await ev(`(() => { __only('magnet'); magnetT = 100; const r = MAGNET_REACH(); magnetT = 0; __only(); return r === 170; })()`));
+  const freq = await pair('powers', `(() => { const s0 = score; score = 450; let n = 0; for (let i = 0; i < 4000; i++) { rand = courseRand(9, i); items = []; addItems({ type: 'cactus', x: 900, w: 20, h: 40 }); if (items.some((x) => x.kind !== 'coin')) n++; } items = []; score = s0; tipQ = []; return n; })()`);
+  t.check('perk: twice as many power-ups', Math.abs(freq[1] / freq[0] - 2) < 0.2, freq);
+  t.check('perk: power-ups last 50% longer', same(await pair('long', `['star', 'clock', 'magnet', 'rocket'].map((kind) => { starT = slowT = magnetT = 0; items = []; collect({ kind, x: 0, dy: 0, w: 1, h: 1 }); const r = { star: starT, clock: slowT, magnet: magnetT, rocket: P.fly }[kind] + (kind === 'rocket' ? ':' + items.length : ''); starT = slowT = magnetT = P.fly = 0; items = []; return r; }).join()`), '480,240,360,240:10', '720,360,540,360:16'));
+  t.check('perk: a second jump in mid-air, only one, that does not count for the cat', same(await pair('jump', `(() => { const d = stats.doubles; P.h = 60; P.vy = -2; P.doubled = false; bufT = 0; jump(); const up = P.vy > 0; P.vy = -2; jump(); const again = P.vy > 0; P.h = 0; P.vy = 0; P.doubled = false; bufT = 0; return [up, again, stats.doubles - d].join(); })()`), 'false,false,0', 'true,false,0'));
+  t.check('perk: close calls give 40', same(await pair('near', `nearPoints()`), 20, 40));
+  await ev(`clearInterval(window.__clr)`);
+  const near40 = await ev(`(() => { __only('near'); popups = []; combo = 0; obstacles = [{ type: 'cactus', x: PX - 30, dy: -40, w: 20, h: 40, close: true }]; update(1); obstacles = []; __only(); return popups.map((p) => p.text).join(); })()`);
+  t.check('perk: and say so', near40.includes('Cerca! +40'), near40);
+  // shields: one now, one every 40 s, up to three
+  const sh = await ev(`(() => { P.shield = 0; perk = ['shield']; perkShown = -1e9; choosePerk(0); const a = [P.shield]; for (const s of [39, 41, 82, 123, 164]) { const t0 = runTime; runTime = shieldAt + (s % 41 ? 39 : 41); updatePerks(); a.push(P.shield); } __only(); P.shield = 0; return a.join(); })()`);
+  t.check('perk: a shield now and another every 40 s, up to 3', sh === '1,1,2,3,3,3', sh);
+  // second life: only a hit that would end the run uses it up
+  const hit = `obstacles = [{ type: 'cactus', x: PX, dy: -40, w: 40, h: 40, parts: [] }]; P.inv = 0; P.h = 0; P.vy = 0; update(0.01)`;
+  t.check('perk: a shield goes before the second life', await ev(`(() => { __only('second'); P.shield = 1; ${hit}; return state === 'running' && perks.has('second') && P.shield === 0; })()`));
+  const life = await ev(`(() => { combo = 8; ${hit}; return [state, perks.has('second'), obstacles.length, P.inv > 100, combo, banner.text].join(); })()`);
+  t.check('perk: the second life saves you once, with the road clear', life === 'running,false,0,true,0,Segunda vida!', life);
+  await ev(`(() => { ${hit}; })()`); t.check('perk: the next hit ends the run', (await ev(`state`)) === 'over');
+  t.check('perks: five different ones earn "Estratega"', await ev(`(() => { stats.perks = 0b1111; checkAch(); const a = !!ach.perks; stats.perks = 0b11111; checkAch(); return !a && !!ach.perks; })()`));
+  await click('pause-btn'); await click('home'); await sleep(150);
+  // zen from a later lap: one at the start; it counts for nothing
+  await fresh(`localStorage.setItem('dp-best', '9000'); localStorage.setItem('dp-mode', 'zen'); localStorage.setItem('dp-pace', '1')`); await chrome.goto(withExtras, 1400);
+  await ev(`zenZone = 5; showMode()`); await startRun('dino');
+  t.check('perks: zen from lap 2 starts with a choice', (await chrome.waitFor(`!!perk`, 3000, 20)) && !(await hidden('perk')));
+  // it fits on a small phone in landscape
+  for (const [w, h] of [[568, 320], [844, 340]]) {
+    await chrome.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true }); await sleep(300);
+    const fit = await ev(`(() => { perk = null; perkOptions = () => ['shield', 'long', 'near']; offerPerk(); const bs = [...perkList.children], r = [document.querySelector('#perk h2'), ...bs].map((e) => e.getBoundingClientRect()); return r.every((b) => b.top >= 0 && b.left >= 4 && b.right <= innerWidth - 4 && b.bottom <= innerHeight - 8) && r[0].bottom < r[1].top && bs.every((b) => b.scrollWidth <= b.clientWidth); })()`);
+    t.check('perks: the three cards fit on a ' + w + 'x' + h + ' phone', fit);
+  }
+  await chrome.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 560, deviceScaleFactor: 1, mobile: false }); await guard();
+  await pick(1); await sleep(100); t.check('perks: a tap on a card chooses it', (await ev(`[...perks].join()`)) === 'long');
+  await click('pause-btn'); await click('home'); await sleep(150);
+  t.check('perks: zen counts nothing', !(await ev(`stats.perks`)));
+  // with the extras off (and in the first lap) there is none
+  await chrome.goto(url, 1400); await ev(`zenZone = 5; showMode()`); await startRun('dino'); await sleep(200);
+  t.check('perks: none with extras=off', !(await ev(`perk || perkDue`)));
   }
 
   /* ---- power-ups: star, clock, rocket ---- */

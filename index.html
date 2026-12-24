@@ -66,6 +66,11 @@
   <canvas id="game" width="600" height="200" aria-label="Juego" data-en-label="Game"></canvas>
   <button id="pause-btn" class="round" type="button" aria-label="Pausa" data-en-label="Pause"><i data-icon="pause"></i></button>
   <button id="share-btn" class="small" type="button" hidden data-en="Challenge a friend"><i data-icon="share"></i><span>Retar a un amigo</span></button>
+  <div id="perk" class="overlay" hidden>
+    <h2 data-en="CHOOSE A PERK">ELIGE UNA VENTAJA</h2>
+    <p data-en="It lasts the whole run">Dura toda la partida</p>
+    <div id="perk-list"></div>
+  </div>
   <div id="pause" class="overlay" hidden>
     <h2 data-en="PAUSED">PAUSA</h2>
     <button id="resume" class="big" type="button" data-en="RESUME"><i data-icon="play"></i><span>SEGUIR</span></button>
@@ -209,6 +214,7 @@
 <script src="js/render.js"></script>
 <script src="js/maze.js"></script>
 <script src="js/events.js"></script>
+<script src="js/perks.js"></script>
 <script src="js/controls.js"></script>
 <script src="js/screens.js"></script>
 <script src="js/ranking.js"></script>

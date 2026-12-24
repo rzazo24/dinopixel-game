@@ -67,7 +67,7 @@ function mazeEat(x, y) {
   const f = maze.food[y][x];
   if (!f) return;
   maze.food[y][x] = null; maze.left--;
-  if (f === 'coin') { mzScore(COIN_POINTS); earnCoins(1); maze.coins++; sfx.coin(); }
+  if (f === 'coin') { mzScore(COIN_POINTS); earnCoins(coinValue({})); maze.coins++; sfx.coin(); }
   else if (f === 'star') { maze.scare = MZ_SCARE; sfx.power(); haptic(30); maze.birds.forEach((b) => { if (b.dx || b.dy) mzTurn(b); }); }
   else { mzScore(MZ_CRUMB); beep(maze.left % 2 ? 520 : 620, 560, 0.03, 'square', 0.02); }
   if (!maze.left) {
