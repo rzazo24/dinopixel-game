@@ -705,6 +705,26 @@ try {
   await ev(`__dp.setScore(1600)`); await sleep(300);
   t.check('boss: only one per zone', !(await ev(`__dp.boss`)));
 
+  /* ---- landscapes: painted on strips that slide ---- */
+  await fresh(); await startRun('dino'); await noObstacles(); await grounded();
+  t.check('landscape: every zone has its own', (await ev(`BIOMES.every((b) => SCENES[b.id] && SCENES[b.id].back && SCENES[b.id].soil)`)) && (await ev(`!!SCENES.graveyard && !!SCENES.northpole`)));
+  await ev(`__dp.setScore(100)`); await sleep(1500);
+  const paints = await ev(`(async () => { __dp.setScore(120); const p = stripPaints, x = worldX; await new Promise((r) => setTimeout(r, 1500)); return [stripPaints - p, worldX - x]; })()`);
+  t.check('landscape: layers slide instead of being painted again every frame', paints[1] > 200 && paints[0] <= 12, paints);
+  await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyP'}))`); await sleep(150);
+  // for each zone: slide the strips, then force a repaint at the same spot: not one pixel may change (no jumps while running)
+  const seams = await ev(`(() => { clouds.forEach((c) => { c.y = -200; }); night = 0; biomeT = 1; shakeT = 0; const out = [];
+    const shot = () => { drawBackground(); return ctx.getImageData(0, 0, canvas.width, canvas.height).data; };
+    BIOMES.forEach((b, i) => { biome = biomePrev = i; worldX = 5000; drawBackground(); worldX = 5230; const a = shot(); Object.values(strips).forEach((s) => { s.key = ''; }); const c = shot();
+      let n = 0; for (let k = 0; k < a.length; k += 4) if (a[k] !== c[k] || a[k + 1] !== c[k + 1] || a[k + 2] !== c[k + 2]) n++; out.push(b.id + ':' + n); }); return out; })()`);
+  t.check('landscape: repainting a strip changes nothing on screen (no jumps)', seams.length === 5 && seams.every((s) => s.endsWith(':0')), seams);
+  const extra = await ev(`BIOMES.map((b, i) => { biome = biomePrev = i; const full = SCENES[b.id];
+    const count = (scene) => { SCENES[b.id] = scene; Object.values(strips).forEach((s) => { s.key = ''; }); drawBackground();
+      const d = ctx.getImageData(0, (GROUND - 130) * K, canvas.width, 130 * K).data, s = new Set(); for (let k = 0; k < d.length; k += 4) s.add(d[k] << 16 | d[k + 1] << 8 | d[k + 2]); return s.size; };
+    const bare = count({ back: [0.06, () => {}], soil() {} }), rich = count(full); return rich - bare; })`);   // tones added by the landscape over plain hills
+  t.check('landscape: adds detail behind the action in every zone', extra.length === 5 && extra.every((n) => n >= 4), extra);
+  t.check('landscape: city windows light up at night (street lamps aside)', await ev(`(() => { biome = biomePrev = 2; SCENES.city.posts = null; const lit = () => { drawBackground(); const d = ctx.getImageData(0, (GROUND - 90) * K, canvas.width, 80 * K).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] === 255 && d[k + 1] === 216 && d[k + 2] === 106) n++; return n; }; night = 0; const day = lit(); night = 1; return day === 0 && lit() > 200; })()`));
+
   /* ---- laps: past the last zone everything starts again with weather ---- */
   await fresh(); await startRun('dino'); await noObstacles(); await grounded();
   t.check('laps: the first one is calm', (await ev(`__dp.lap`)) === 0 && (await ev(`__dp.gust()`)) === 0 && (await ev(`__dp.LAP_LEN`)) === 7500);

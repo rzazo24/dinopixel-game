@@ -89,6 +89,9 @@ monedas recogidas y gastadas, y el récord de cada animal.
 **Nieve** (muñecos de nieve y pinos) y **Ciudad** (conos y bocas de incendio, con edificios al fondo), **Selva** (arbustos y tocones) y **Volcán**
 (rocas y rocas de lava). Después vuelve
 al desierto y empieza otra **vuelta**. Todos los obstáculos del suelo tienen el mismo tamaño, así que cambia el paisaje, no la dificultad.
+Cada zona tiene su propio paisaje de fondo en varias capas que se mueven a distinta velocidad: mesetas y saguaros, montañas nevadas con
+cabañas, rascacielos que encienden las ventanas de noche, selva con luciérnagas, volcanes que humean, colinas con cruces y una
+capilla (Halloween) o auroras boreales (Navidad). Los fondos van en tonos suaves y sin borde negro, para que los obstáculos destaquen.
 
 **Vueltas:** al pasar la última zona (7500 puntos; 9000 en Halloween y Navidad, que tienen seis zonas) empieza otra vuelta, cada una con su
 clima: la 2 trae **viento** (unas rachas con las que flotas más al saltar), la 3 **niebla** (los obstáculos se ven más tarde), la 4
@@ -284,7 +287,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v90';   // -> 'dinopixel-v91', ...
+const CACHE = 'dinopixel-v91';   // -> 'dinopixel-v92', ...
 ```
 
 Notas de instalación:
@@ -307,6 +310,7 @@ js/             el juego, dividido por temas y cargado en este orden:
   audio.js        efectos, música chiptune y vibración
   progress.js     desbloqueos, logros y habilidades
   engine.js       estado, obstáculos, física y colisiones
+  scenery.js      cielo, paisaje de cada zona y suelo
   render.js       dibujo del juego y fuente pixel
   controls.js     iconos, volumen, velocidad, bucle, pausa y entrada
   screens.js      ayuda, compartir y logros

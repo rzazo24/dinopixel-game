@@ -4,7 +4,7 @@
 
 /* ---------- canvas ---------- */
 const canvas = $('game');
-const ctx = canvas.getContext('2d');
+let ctx = canvas.getContext('2d');                      // (swapped for a moment while scenery.js paints a strip)
 ctx.imageSmoothingEnabled = false;
 
 // Native-resolution canvas: every logical px is K whole device px, so pixel art stays razor sharp.

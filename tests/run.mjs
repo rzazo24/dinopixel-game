@@ -3,6 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { ROOT } from './lib.mjs';
 
 const files = ['sw.js', ...fs.readdirSync(path.join(ROOT, 'js')).map((f) => 'js/' + f), ...fs.readdirSync(path.join(ROOT, 'api')).map((f) => 'api/' + f), ...fs.readdirSync(path.join(ROOT, 'tests')).map((f) => 'tests/' + f)]
@@ -13,6 +14,9 @@ for (const f of files) {
   const r = spawnSync(process.execPath, ['--check', path.join(ROOT, f)], { encoding: 'utf8' });
   if (r.status !== 0) { failed++; console.log('  FAIL  ' + f + '\n' + r.stderr); }
 }
+// the scripts share one global scope: together they must not declare the same name twice (each file alone looks fine)
+const page = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<script src="(js\/[^"]+)"/g)].map((m) => fs.readFileSync(path.join(ROOT, m[1]), 'utf8')).join('\n');
+try { new vm.Script(page, { filename: 'all js/*.js together' }); } catch (e) { failed++; console.log('  FAIL  scripts together: ' + e.message); }
 console.log(failed ? `-- Syntax: ${failed} file(s) with errors` : `-- Syntax: ${files.length}/${files.length} files ok`);
 
 for (const s of ['api.test.mjs', 'ui.test.mjs']) {

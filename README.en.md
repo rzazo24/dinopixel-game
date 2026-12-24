@@ -85,6 +85,9 @@ spent, and each animal's record.
 **Snow** (snowmen and pine trees), **City** (cones and fire hydrants, with buildings in the background),
 **Jungle** (bushes and stumps) and **Volcano** (rocks and lava rocks). Then it goes back to the desert. All ground
 obstacles are the same size, so the landscape changes, not the difficulty.
+Each zone has its own background landscape in several layers moving at different speeds: mesas and saguaros, snowy mountains with
+cabins, skyscrapers whose windows light up at night, a jungle with fireflies, smoking volcanoes, hills with crosses and a chapel
+(Halloween) or northern lights (Christmas). Backgrounds use soft tones and no black outline, so obstacles stand out.
 
 **Laps:** after the last zone (7500 points; 9000 at Halloween and Christmas, which have six zones) another lap begins, each with its own
 weather: lap 2 brings **wind** (gusts that make your jumps float), lap 3 **fog** (you see obstacles later), lap 4 a **storm** (rain,
@@ -285,7 +288,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v90';   // -> 'dinopixel-v91', ...
+const CACHE = 'dinopixel-v91';   // -> 'dinopixel-v92', ...
 ```
 
 Install notes:
@@ -308,6 +311,7 @@ js/             the game, split by topic and loaded in this order:
   audio.js        effects, chiptune music and vibration
   progress.js     unlocks, achievements and abilities
   engine.js       state, obstacles, physics and collisions
+  scenery.js      sky, each zone's landscape and ground
   render.js       game drawing and pixel font
   controls.js     icons, volume, speed, loop, pause and input
   screens.js      help, sharing and achievements

@@ -3,126 +3,6 @@
 'use strict';
 
 /* ---------- draw ---------- */
-const bpal = (i, which, k) => BIOMES[i][which][k] || (which === 'day' ? DAY : NIGHT)[k];
-const col = (k) => mix(
-  mix(bpal(biomePrev, 'day', k), bpal(biome, 'day', k), biomeT),
-  mix(bpal(biomePrev, 'night', k), bpal(biome, 'night', k), biomeT), night);
-
-// pixel disc; with `cut` ([dx, dy, r] in cells) the cut-out disc is skipped, giving a crescent
-function pixelDisc(cx, cy, r, c, cut) {
-  ctx.fillStyle = c;
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-    if (dx * dx + dy * dy > r * r) continue;
-    if (cut && (dx - cut[0]) ** 2 + (dy - cut[1]) ** 2 <= cut[2] ** 2) continue;
-    ctx.fillRect(cx + dx * 4, cy + dy * 4, 4, 4);
-  }
-}
-
-const col0 = (k, which) => mix(bpal(biomePrev, which, k), bpal(biome, which, k), biomeT);
-// city skyline: blocky buildings instead of hills (heights are a fixed hash of the block index, so they scroll steadily)
-function drawSkyline(base, amp, par, color, bw) {
-  ctx.fillStyle = color;
-  const off = worldX * par;
-  for (let x = -((off % bw) + bw) % bw - bw; x < W + bw; x += bw) {
-    const i = Math.floor((x + off) / bw + 0.5);
-    const hsh = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
-    const top = Math.round((GROUND - base - hsh * amp) / 4) * 4;
-    ctx.fillRect(Math.round(x), top, bw - 4, GROUND - top);
-  }
-}
-function drawHills(base, amp, freq, par, color) {
-  ctx.fillStyle = color;
-  const off = worldX * par;
-  for (let x = 0; x < W; x += 4) {
-    const h = base + Math.sin((x + off) * freq) * amp + Math.sin((x + off) * freq * 2.3) * amp * 0.4;
-    const top = Math.round((GROUND - h) / 4) * 4;
-    ctx.fillRect(x, top, 4, GROUND - top);
-  }
-}
-
-const SKY_BODY_Y = 66;                                  // vertical position of the sun / moon (it used to sit right under the score)
-// New Year fireworks: a burst every ~0.7 s in the upper sky, behind everything else (none with reduced motion)
-let sparks = [], nextBurst = 0;
-const SPARK_COLORS = ['#ffd23f', '#ff6b6b', '#7fd0ff', '#9be564', '#ff9ae0'];
-function drawFireworks() {
-  if (reduceMotion.matches) return;
-  if (!paused && (nextBurst -= 1) <= 0) {
-    nextBurst = rnd(22, 60);
-    const x = rnd(40, W - 40), y = rnd(24, GROUND * 0.45), c = SPARK_COLORS[(Math.random() * SPARK_COLORS.length) | 0], n = 36, v = rnd(2, 3.4);
-    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, k = v * [1, 0.7, 0.4][i % 3]; sparks.push({ x, y, vx: Math.cos(a) * k, vy: Math.sin(a) * k, c, t: 55 }); }
-  }
-  sparks.forEach((s) => {
-    if (!paused) { s.x += s.vx; s.y += s.vy; s.vy += 0.018; s.vx *= 0.985; s.t--; }
-    ctx.globalAlpha = Math.max(0, Math.min(1, s.t / 30)) * (0.35 + 0.65 * night); ctx.fillStyle = s.c;
-    ctx.fillRect(Math.round(s.x), Math.round(s.y), 4, 4);
-    ctx.globalAlpha *= 0.4; ctx.fillRect(Math.round(s.x - s.vx * 4), Math.round(s.y - s.vy * 4), 3, 3);   // tail
-  });
-  sparks = sparks.filter((s) => s.t > 0);
-  ctx.globalAlpha = 1;
-}
-// Three Kings: the guiding star with its tail, and three camels walking over the far hills
-function drawStar() {
-  const x = W - SKY_BODY_DX - 120, y = 58;
-  ctx.fillStyle = '#ffe98a';
-  for (let i = 1; i < 14; i++) { ctx.globalAlpha = 0.6 * (1 - i / 14); ctx.fillRect(x - i * 5, y - i * 2, 5, i < 6 ? 6 : 3); }
-  ctx.globalAlpha = 1; ctx.fillStyle = '#fff6c0';
-  ctx.fillRect(x - 3, y - 12, 6, 24); ctx.fillRect(x - 12, y - 3, 24, 6); ctx.fillRect(x - 6, y - 6, 12, 12);
-}
-function drawKings() {
-  const img = tint(CAMEL_IMGS[Math.floor(animT / 60) % 2], mix(col('hill2'), '#000000', 0.35)), k = 2;
-  for (let i = 0; i < 3; i++) {
-    const x = Math.round(W * 0.42 + i * 58), at = x + 20 + worldX * 0.15;    // same curve as the far hills
-    const top = GROUND - (34 + Math.sin(at * 0.012) * 14 + Math.sin(at * 0.012 * 2.3) * 5.6);
-    blit(img, x, Math.round(top / 2) * 2 - 14 * k + 4, 20 * k, 14 * k);
-  }
-}
-const SKY_BODY_DX = 170;                                // sun / moon distance from the right edge: keeps the HUD column (score, coins, magnet) clear
-function drawBackground() {
-  // stepped sky bands
-  const bands = 10, bh = Math.ceil(GROUND / bands);
-  for (let i = 0; i < bands; i++) {
-    const f = i / (bands - 1);
-    ctx.fillStyle = mix(mix(col0('skyT', 'day'), col0('skyB', 'day'), f), mix(col0('skyT', 'night'), col0('skyB', 'night'), f), night);
-    ctx.fillRect(0, i * bh, W, bh + 1);
-  }
-  // stars
-  if (night > 0.05) {
-    const t = performance.now() / 400;
-    ctx.fillStyle = '#fff';
-    stars.forEach((s) => {
-      ctx.globalAlpha = night * (0.5 + 0.5 * Math.sin(t + s.p));
-      ctx.fillRect(Math.round(s.x), Math.round(s.y), 3, 3);
-    });
-    ctx.globalAlpha = 1;
-  }
-  // sun / moon
-  ctx.globalAlpha = 1 - night;
-  if (night < 1) pixelDisc(W - SKY_BODY_DX, SKY_BODY_Y, 5, '#ffd23f');
-  ctx.globalAlpha = night;
-  if (night > 0) {
-    HALLOWEEN ? pixelDisc(W - SKY_BODY_DX, SKY_BODY_Y, 5, '#ffb347') : pixelDisc(W - SKY_BODY_DX, SKY_BODY_Y, 5, '#f4f1c8', [3, -2, 4]);   // Halloween: full orange moon
-  }
-  ctx.globalAlpha = 1;
-  if (NEWYEAR) drawFireworks();
-  if (KINGS) drawStar();
-  // clouds
-  ctx.fillStyle = col('cloud');
-  const cc = col('cloud');
-  ctx.globalAlpha = 0.9;
-  clouds.forEach((c) => blit(tint(cloudImg, cc), Math.round(c.x), Math.round(c.y), 14 * c.s, 4 * c.s));
-  ctx.globalAlpha = 1;
-  const shapeB = BIOMES[biomeT < 0.5 ? biomePrev : biome];    // the silhouette swaps halfway through the color blend
-  if (shapeB.skyline) { drawSkyline(30, 40, 0.15, col('hill1'), 32); drawSkyline(14, 28, 0.4, col('hill2'), 44); }
-  else { drawHills(34, 14, 0.012, 0.15, col('hill1')); if (KINGS) drawKings(); drawHills(18, 10, 0.02, 0.4, col('hill2')); }
-  // ground
-  ctx.fillStyle = col('ground');
-  ctx.fillRect(0, GROUND, W, H - GROUND);
-  ctx.fillStyle = col('lip');
-  ctx.fillRect(0, GROUND, W, 4);
-  ctx.fillStyle = col('speck');
-  specks.forEach((s) => ctx.fillRect(Math.round(s.x), s.y, s.w, 2));
-}
-
 const tintCache = {};
 let tintIds = 0;
 function tint(img, color) {
@@ -130,7 +10,7 @@ function tint(img, color) {
   let c = tintCache[key];
   if (!c) {
     const keys = Object.keys(tintCache);
-    if (keys.length > 40) keys.forEach((k) => delete tintCache[k]);
+    if (keys.length > 160) keys.forEach((k) => delete tintCache[k]);
     c = document.createElement('canvas');
     c.width = img.width; c.height = img.height;
     const g = c.getContext('2d');
@@ -423,9 +303,8 @@ function drawStorm() {
 }
 function draw() {
   textBoxes.length = 0;
-  // scroll specks/clouds
+  // scroll clouds
   const v = state === 'running' ? speed : 0;
-  specks.forEach((s) => { s.x -= v; if (s.x < -8) { s.x = W + rnd(0, 40); s.y = rnd(GROUND + 10, H - 4); } });
   clouds.forEach((c) => { c.x -= v * 0.2 + (state === 'running' ? 0 : 0.1); if (c.x < -80) { c.x = W + rnd(0, 80); c.y = rnd(20, Math.max(40, GROUND - 110)); } });
 
   ctx.save();

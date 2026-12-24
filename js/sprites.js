@@ -160,10 +160,6 @@ const BIRD = [
   ],
 ];
 const BIRD_PAL = { p: '#7a4fb5', c: '#f5a623', k: '#ffffff' };
-const CLOUD = [
-  '.....www......', '..wwwwwwww....', 'wwwwwwwwwwww..', 'wwwwwwwwwwwwww',
-];
-
 // Sprites get a 1-cell transparent margin that holds an automatic dark outline.
 // Always draw them with blit(), which accounts for that margin.
 function sprite(rows, pal, outline = '#1b1b2b') {
@@ -440,4 +436,3 @@ const batImgs = BAT.map((b) => sprite(b, { b: '#3d2c5c', r: '#ff4d4d' }));
 // at night a dark bat vanishes against the purple sky: lighter body, pale outline, brighter eyes
 const BAT_NIGHT_LINE = '#f0e0ff';
 const batNightImgs = BAT.map((b) => sprite(b, { b: '#7a5aa8', r: '#ffe04d' }, BAT_NIGHT_LINE));
-const cloudImg = sprite(CLOUD, { w: '#ffffff' }, null);

@@ -7,9 +7,17 @@ const $ = (id) => document.getElementById(id);
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16));
+const mixCache = new Map();                             // the landscape asks for the same few blends hundreds of times per frame
 const mix = (a, b, t) => {
-  const A = hex(a), B = hex(b);
-  return '#' + A.map((v, i) => Math.round(lerp(v, B[i], t)).toString(16).padStart(2, '0')).join('');
+  const key = a + b + t;
+  let c = mixCache.get(key);
+  if (!c) {
+    const A = hex(a), B = hex(b);
+    c = '#' + A.map((v, i) => Math.round(lerp(v, B[i], t)).toString(16).padStart(2, '0')).join('');
+    if (mixCache.size > 3000) mixCache.clear();
+    mixCache.set(key, c);
+  }
+  return c;
 };
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
