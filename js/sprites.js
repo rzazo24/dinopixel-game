@@ -325,6 +325,13 @@ const CANDY_IMGS = [
   sprite(['...o...', '..ooo..', '..cwc..', '..ccc..', '..cbc..', '..ooo..', '...o...'], CANDY_PAL),
 ];
 // Christmas: coins become presents (same spin: face / edge)
+// New Year grapes (they replace the presents on Dec 31 and Jan 1): a bunch, with a glint on the second frame
+const GRAPE_PAL = { g: '#b6e36a', G: '#6aa82e', w: '#f6ffe0', b: '#7a4a24', l: '#2e8a3a' };
+const GRAPE_IMGS = ['w', 'g'].map((k) => sprite(['...bll.', '...b.l.', 'gGgGgG.', 'G' + k + 'GgGg.', '.GgGgG.', '..G' + (k === 'w' ? 'g' : 'w') + 'G..', '...G...'], GRAPE_PAL));
+// One of the Three Kings on a camel (only its silhouette is drawn, walking over the far hills)
+const CAMEL_LEGS = [['..ss..ss....ss..ss..', '..s....s....s....s..', '..s....s....s....s..'], ['..ss..ss....ss..ss..', '...s..s......s..s...', '...s..s......s..s...']];
+const CAMEL_IMGS = CAMEL_LEGS.map((legs) => sprite(['.......s.s.s........', '.......sssss........', '........sss.........', '........sss.....sss.', '.......sssss....ssss', '......sssssss...ss..', '.....sssssssss..ss..',
+  '..ssssssssssssssss..', '.sssssssssssssssss..', 's.ssssssssssssss....', 's.sssssssssssss.....', ...legs].map((r) => r.padEnd(20, '.')), { s: '#ffffff' }, null));
 const GIFT_PAL = { r: '#d32f2f', R: '#9a1f1f', y: '#ffd23f' };
 const GIFT_IMGS = [
   sprite(['.y...y.', '..y.y..', 'rrryrrr', 'yyyyyyy', 'rrryrrR', 'rrryrrR', 'RRRyRRR'], GIFT_PAL),

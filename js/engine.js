@@ -96,7 +96,7 @@ function start() {
   tip('jump'); if (stats.runs > 0 && missions.length) tip('missions');
   if (runMode === 'hard') banner = { text: L('Modo difícil', 'Hard mode'), t: 150 };
   else if (HALLOWEEN && runMode === 'normal') banner = { text: L('Feliz Halloween!', 'Happy Halloween!'), t: 150 };
-  else if (CHRISTMAS && runMode === 'normal') banner = { text: L('Feliz Navidad!', 'Merry Christmas!'), t: 150 };
+  else if (CHRISTMAS && runMode === 'normal') banner = { text: NEWYEAR ? L('Feliz ', 'Happy ') + newYear() + '!' : KINGS ? L('Felices Reyes!', 'Happy Three Kings!') : L('Feliz Navidad!', 'Merry Christmas!'), t: 150 };
   state = 'running';
   stopMusic(0.05); startMusic(true);
   lastRank = null;
@@ -326,7 +326,7 @@ function playerBox() {
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
 function update(dt) {
-  nightTarget = Math.floor((score + (HALLOWEEN ? 350 : 0)) / 700) % 2;   // Halloween: night comes sooner
+  nightTarget = NEWYEAR ? 1 : Math.floor((score + (HALLOWEEN ? 350 : 0)) / 700) % 2;   // Halloween: night comes sooner; New Year: always night (fireworks)
   night += Math.sign(nightTarget - night) * Math.min(Math.abs(nightTarget - night), 0.006 * dt);
   dust.forEach((d) => { d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt; });
   dust = dust.filter((d) => d.life > 0);

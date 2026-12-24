@@ -116,8 +116,14 @@ Para probarlo fuera de fecha: `?season=halloween` en la URL (y `?season=off` par
   Solo se venden esos días, pero lo que compres se queda para siempre.
 - **Reto especial el 25:** recoge 25 regalos en una partida (100 monedas).
 - **Logro *Feliz Navidad*:** recoge 100 regalos en Navidad.
+- **Nochevieja y Año Nuevo (31 de diciembre y 1 de enero):** es de noche toda la partida, con **fuegos artificiales**
+  en el cielo (no salen si el dispositivo pide menos movimiento), las monedas son **uvas** y el menú felicita el año.
+  Reto especial del 31: tomar las **12 uvas** en una partida (120 monedas).
+- **Reyes (5 y 6 de enero):** la **estrella** guía a los tres Reyes en camello por las colinas. Reto especial del 6: recoger
+  30 regalos en una partida (100 monedas).
 
-Para probarlo fuera de fecha: `?season=christmas`.
+Para probarlo fuera de fecha: `?season=christmas`, `?season=newyear` o `?season=kings`. Si la app se queda abierta de un
+día para otro, al volver al menú se recarga sola cuando cambia la temporada.
 
 ## Modos
 
@@ -272,7 +278,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v88';   // -> 'dinopixel-v89', ...
+const CACHE = 'dinopixel-v89';   // -> 'dinopixel-v90', ...
 ```
 
 Notas de instalación:

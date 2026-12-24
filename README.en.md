@@ -112,8 +112,14 @@ To try it out of season: `?season=halloween` in the URL (and `?season=off` to tu
   On sale only those days, but what you buy stays forever.
 - **Special challenge on the 25th:** collect 25 presents in one run (100 coins).
 - ***Merry Christmas* achievement:** collect 100 presents at Christmas.
+- **New Year (December 31 and January 1):** it is night for the whole run, with **fireworks** in the sky (not shown when
+  the device asks for reduced motion), coins are **grapes** (a Spanish tradition) and the menu welcomes the new year.
+  Special challenge on the 31st: eat the **12 grapes** in one run (120 coins).
+- **Three Kings (January 5 and 6):** the **star** guides the three kings on their camels over the hills. Special
+  challenge on the 6th: collect 30 presents in one run (100 coins).
 
-To try it out of season: `?season=christmas`.
+To try it out of season: `?season=christmas`, `?season=newyear` or `?season=kings`. If the app stays open from one day to
+the next, it reloads by itself on returning to the menu when the season has changed.
 
 ## Modes
 
@@ -273,7 +279,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v88';   // -> 'dinopixel-v89', ...
+const CACHE = 'dinopixel-v89';   // -> 'dinopixel-v90', ...
 ```
 
 Install notes:

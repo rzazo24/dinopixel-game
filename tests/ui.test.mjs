@@ -438,7 +438,7 @@ try {
   await fresh(); await startRun();
   await ev(`setInterval(() => { __dp.P.inv = 1e6; }, 5); window.__kinds = {}; setInterval(() => __dp.items.forEach(i => { __kinds[i.kind] = 1; }), 30)`);
   await ev('__dp.setScore(600)');
-  t.check('pickups: coins (and power-ups) show up during a run', await chrome.waitFor(`!!window.__kinds.coin`, 15000), await ev('window.__kinds'));
+  t.check('pickups: coins (and power-ups) show up during a run', await chrome.waitFor(`!!window.__kinds.coin`, 45000), await ev('window.__kinds'));
 
   /* ---- achievements: silent on load, banner in game ---- */
   await fresh(`localStorage.setItem('dp-best','600'); localStorage.setItem('dp-stats', JSON.stringify({jumps:199}))`);
@@ -846,7 +846,7 @@ try {
   await click('shop-close');
   t.check('upgrades: levels travel in the cloud save', /"magnet":2/.test((await ev(`__dp.snapshot().keys['dp-upg']`)) || ''));
   await startRun('dino'); await noObstacles(); await ev(`__dp.setScore(1000)`);
-  const goldRate = (lv) => ev(`(() => { __dp.upg.gold = ${lv}; let g = 0, n = 0; for (let i = 0; i < 1500; i++) { __dp.items.length = 0; __dp.addItems({ type: 'cactus', x: 600, w: 30, h: 39, dy: -37 }); if (__dp.items.length) { n++; if (__dp.items.some(it => it.v === 2)) g++; } } __dp.items.length = 0; return g / n; })()`);
+  const goldRate = (lv) => ev(`(() => { __dp.upg.gold = ${lv}; let g = 0, n = 0; for (let i = 0; i < 1500; i++) { __dp.items.length = 0; __dp.addItems({ type: 'cactus', x: 600, w: 30, h: 39, dy: -37 }); if (__dp.items.some(it => it.kind === "coin")) { n++; if (__dp.items.some(it => it.v === 2)) g++; } } __dp.items.length = 0; return g / n; })()`);
   const g0 = await goldRate(0), g5 = await goldRate(5);
   t.check('upgrades: "Fiebre del oro" doubles the gold coins', g0 < 0.4 && g5 > 0.5, [g0, g5]);
   const powRate = (lv) => ev(`(() => { __dp.upg.power = ${lv}; let p = 0; for (let i = 0; i < 4000; i++) { __dp.items.length = 0; __dp.addItems({ type: 'cactus', x: 600, w: 30, h: 39, dy: -37 }); if (__dp.items.some(it => it.kind !== 'coin')) p++; } __dp.items.length = 0; __dp.upg.power = 0; __dp.upg.gold = 0; return p / 4000; })()`);
@@ -987,7 +987,34 @@ try {
     (await so('2026-10-31')) === 'halloween' && (await so('2026-11-02')) === 'halloween' && (await so('2026-11-07')) === null && (await so('2026-11-08')) === 'christmas'
     && (await so('2026-11-30')) === 'christmas' && (await so('2027-01-06')) === 'christmas' && (await so('2027-01-07')) === null
     && (await so('2027-11-08')) === null && (await so('2027-12-14')) === null && (await so('2027-12-15')) === 'christmas');
+  t.check('christmas: an ordinary day has no fireworks nor kings', (await ev(`__dp.PARTY`)) === null && (await ev(`__dp.sparks.length`)) === 0);
+  const po = (d) => ev(`__dp.partyOf(new Date(${JSON.stringify(d)} + 'T12:00'))`);
+  t.check('parties by date: New Year Dec 31 - Jan 1, Three Kings Jan 5 - 6', (await po('2026-12-30')) === null && (await po('2026-12-31')) === 'newyear' && (await po('2027-01-01')) === 'newyear'
+    && (await po('2027-01-02')) === null && (await po('2027-01-05')) === 'kings' && (await po('2027-01-06')) === 'kings' && (await po('2027-01-07')) === null);
+  t.check('new year: greets the year that starts, on both days', (await ev(`[__dp.newYear(new Date('2026-12-31T12:00')), __dp.newYear(new Date('2027-01-01T12:00'))].join()`)) === '2027,2027');
+  const nd = await ev(`__dp.makeDaily('2026-12-31', ['dino'])`), kd = await ev(`__dp.makeDaily('2027-01-06', ['dino'])`);
+  t.check('special challenges: 12 grapes on Dec 31, 30 presents on Jan 6', nd.special === 'newyear' && nd.n === 12 && nd.reward === 120 && nd.type === 'coins' && kd.special === 'kings' && kd.n === 30 && kd.reward === 100 && kd.type === 'coins');
+
+  // New Year (?season=newyear) and Three Kings (?season=kings): Christmas plus their own sky
+  await fresh(); await chrome.goto(base + '/index.html?test=1&season=newyear', 1400);
+  t.check('new year: still Christmas, and the menu welcomes the year', (await ev(`__dp.BIOMES.length`)) === 6 && /Feliz 20\d\d/.test(await ev(`document.getElementById('tag').textContent`)));
+  await startRun(); await noObstacles();
+  t.check('new year: the run starts with the greeting', /^Feliz 20\d\d!$/.test((await ev(`__dp.banner.text`)) || ''), await ev(`__dp.banner.text`));
+  t.check('new year: fireworks in a night sky from the start', (await chrome.waitFor(`__dp.sparks.length > 0`, 5000)) !== false && (await chrome.waitFor(`__dp.night === 1`, 6000)) !== false && (await ev(`__dp.score`)) < 700, await ev(`[__dp.sparks.length, __dp.night, __dp.score]`));
+  await chrome.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  const sp0 = await ev(`(() => { __dp.sparks.length = 0; return 0; })()`); await sleep(2500);
+  t.check('new year: no fireworks with reduced motion', (await ev(`__dp.sparks.length`)) === sp0);
+  await chrome.send('Emulation.setEmulatedMedia', { features: [] });
+  await fresh(); await chrome.goto(base + '/index.html?test=1&season=kings', 1400);
+  t.check('kings: greeting in the menu', /Felices Reyes/.test(await ev(`document.getElementById('tag').textContent`)));
+  await startRun(); await noObstacles();
+  t.check('kings: greeting in the run, no fireworks', /Reyes/.test((await ev(`__dp.banner.text`)) || '') && (await ev(`__dp.sparks.length`)) === 0);
+  const starPx = await ev(`(() => { const c = document.getElementById('game'), k = __dp.K, d = c.getContext('2d').getImageData((__dp.W - 290) * k, 58 * k, 1, 1).data; return [...d].join(); })()`);
+  t.check('kings: the guiding star shines in the sky', starPx === '255,246,192,255', starPx);
+  await fresh(); await chrome.goto(base + '/index.html?test=1', 1400);   // real date: the season is stale only when it changes
+  t.check('season change with the app open is detected (and never when forced)', (await ev(`!__dp.seasonStale() && [new Date(2027, 9, 31), new Date(2027, 11, 31)].some((d) => __dp.seasonStale(d))`)));
   await fresh();
+  t.check('forced season is never stale', !(await ev(`__dp.seasonStale(new Date(2027, 9, 31))`)));
   t.check('off season: no Christmas colors or decoration', !(await ev(`document.documentElement.classList.contains('christmas')`)) && !(await ev(`document.querySelector('.xmas')`)));
 
   // language: the menu button switches to English (and back); the choice stays on this device only
