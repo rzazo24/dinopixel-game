@@ -117,6 +117,14 @@ light**: sunset, sea green, violet and pink. And new obstacles show up, taking t
 - **Red birds** (lap 3): they come in high but swoop down before they arrive: jump over them.
 - **Falling rocks** (lap 4): their shadow, with two blinking marks, shows where they will land; then you jump them like any other.
 
+**Surprise events** (from lap 2, one per zone at most and with at least 45 s of running between two): they are announced over a clear road, last
+8 to 10 s, never meet a boss, and getting through them gives **+100 points**.
+
+- **Coin rain**: no obstacles; the gold ones (worth 2) stay at jump height.
+- **Low gravity**: you jump much higher and fall slowly; obstacles come further apart.
+- **Flock**: only birds, high, middle and low.
+- **Blackout**: you only see what is near you.
+
 ## Halloween (October 24 to November 2)
 
 During those days the game dresses up by itself:
@@ -183,11 +191,11 @@ Records are saved per animal in the browser (`localStorage`).
 
 ## Achievements
 
-31 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
+32 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
 progress of each one. Among them: scores (500 to 7000), runs played, jumps, obstacles and birds dodged, coins (100
 and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide),
 1500 with every animal, unlocking all 9, reaching the top 3 of the ranking, being number 1 of the week, completing 7
-daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
+daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, getting through the 4 surprise events, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
 open the game are marked by themselves, without notices.
 
 ## Settings
@@ -315,7 +323,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v96';   // -> 'dinopixel-v97', ...
+const CACHE = 'dinopixel-v97';   // -> 'dinopixel-v98', ...
 ```
 
 Install notes:
@@ -342,6 +350,7 @@ js/             the game, split by topic and loaded in this order:
   scenery.js      sky, each zone's landscape and ground
   render.js       game drawing and pixel font
   maze.js         bonus stage: the maze
+  events.js       surprise events of the laps
   controls.js     icons, volume, speed, loop, pause and input
   screens.js      help, sharing and achievements
   ranking.js      online ranking

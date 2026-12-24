@@ -231,7 +231,7 @@ function pixText(str, x, y, s, align = 'left', color = '#fff', shadow = true) {
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 function drawHUD() {
-  const c = maze ? '#e8e8ff' : col('hud');
+  const c = maze || darkness() > 0.4 ? '#e8e8ff' : col('hud');
   const blink = flash > 0 && Math.floor(flash / 7) % 2 === 0;
   ctx.globalAlpha = 0.6;
   pixText('HI ' + pad(hi), W - 86 - insetR, 12, 2, 'right', c, false);
@@ -254,6 +254,7 @@ function drawHUD() {
   const hiLeft = W - 86 - insetR - 94, rows = [[12, hiLeft - 12], [32, coinsLeft - 12], [52, W - insetR - 12]];
   const tw = (t) => [...t.normalize('NFC')].length * 12 - 2, GAP = 18;
   const iw = (it) => tw(it[0]) + (it[2] ? 20 : 0);
+  if (evt && evt.warn <= 0 && state === 'running') items.push([EV_KINDS[evt.kind].name + ' ' + Math.ceil(evt.t / 60), '#ff9bd0']);
   if (maze) items.length = 0;                                      // the maze shows its clock there
   let bottom = 26;
   for (const [y, right] of rows) {
@@ -352,6 +353,7 @@ function draw() {
   if (CHRISTMAS) drawSnow();
   if (twist('storm')) drawStorm();
   drawWind();
+  drawDark();
   if (slowT > 0 && state === 'running') { ctx.fillStyle = '#7e57c2'; ctx.globalAlpha = 0.14 * Math.min(1, slowT / 30); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }   // slow motion: a violet veil
   ctx.restore();
   if (!hudBottom || flapT % 30 < 1) measureHud();                // (also right after the stage shows up)

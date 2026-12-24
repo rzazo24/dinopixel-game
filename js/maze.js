@@ -11,7 +11,7 @@ const MZ_TIME = 2400, MZ_INTRO = 150, MZ_OUTRO = 130, MZ_SCARE = 420;   // frame
 const MZ_EVERY = 120;                                    // seconds of running (the maze itself does not count) between two mazes
 const MZ_SPEED = 0.1, MZ_BIRD = 0.06, MZ_BIRD_MAX = 0.08;   // cells per frame; birds get a little faster every lap
 const MZ_CRUMB = 5, MZ_CATCH = 50, MZ_CLEAR = 250, MZ_PRIZE = 25;   // points per crumb / bird / whole maze (it stays under a zone), and coins for clearing it
-const MAZE_ON = !/[?&]maze=off/.test(location.search);   // (tests of other things jump over the scores where it opens)
+const EXTRAS_ON = !/[?&]extras=off/.test(location.search);   // (tests of other things jump over the scores where mazes and events come up)
 const MZ_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 // Left half: a random spanning tree without dead ends plus a few loops. Right half: its mirror, joined through three gaps.

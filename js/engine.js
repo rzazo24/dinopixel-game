@@ -35,6 +35,7 @@ function zoneOrder(l) {
   return a;
 }
 const lapOf = (zn) => Math.floor(zn / BIOMES.length), zoneAt = (zn) => zoneOrder(lapOf(zn))[zn % BIOMES.length];
+let evt = null, evAt = -Infinity, evZone = -1, evLast = '';   // surprise event going on (events.js), when the last one ended, its zone and kind
 let mazeAt = -Infinity;                                  // running time when the last maze ended (they are spaced by time: with combos, points fly)
 let lap = 0, maze = null;                                // maze: the bonus stage being played (maze.js), or null
 const twist = (id) => lapTwists(lap).includes(id);
@@ -63,6 +64,10 @@ const TIPS = {
   pit: L('Agujero: sáltalo, no se puede pisar', 'Pit: jump over it, there is no ground there'),
   swoop: L('Pájaro rojo: viene alto pero baja en picado. Sáltalo', 'Red bird: it comes in high but swoops down. Jump over it'),
   drop: L('Cae una roca: la sombra dice dónde. Salta sobre ella', 'A rock is falling: the shadow shows where. Jump over it'),
+  evcoins: L('Lluvia de monedas: no hay obstáculos. Salta a por las doradas', 'Coin rain: no obstacles. Jump for the gold ones'),
+  evmoon: L('Gravedad baja: saltas más y flotas. Cae rápido si te pasas', 'Low gravity: you jump higher and float. Drop fast if you overshoot'),
+  evflock: L('Bandada: solo pájaros. Salta los bajos y pasa bajo los altos', 'Flock: only birds. Jump the low ones and run under the high ones'),
+  evdark: L('Apagón: solo ves lo que tienes cerca. Reacciona rápido', 'Blackout: you only see what is near. React fast'),
   boss: L('Jefe de zona: aguanta hasta la zona siguiente para superarlo', 'Zone boss: hold on until the next zone to beat it'),
   wind: L('Viento: con cada racha flotas más al saltar. Cae rápido si te pasas', 'Wind: every gust makes your jumps float. Drop fast if you overshoot'),
   fog: L('Niebla: los obstáculos se ven más tarde. Estate atento', 'Fog: you see obstacles later. Stay sharp'),
@@ -96,7 +101,7 @@ function reset() {
   obstacles = []; dust = [];
   items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; starT = 0; slowT = 0; recordBeat = false; duelBeat = false; spawnN = 0;
   bufT = 0; shakeT = 0; popups = []; patternQ = []; combo = 0; boss = null; bossZone = -1;
-  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null; mazeAt = -Infinity;
+  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null; mazeAt = -Infinity; evt = null; evAt = -Infinity; evZone = -1; evLast = '';
   P.shield = animal.id === 'dog' ? 1 : 0;
   P.ownShield = P.shield;   // the dog's own shield (used first); only it counts for the achievement
   banner = { text: '', t: 0 }; newlyUnlocked = [];
@@ -343,6 +348,7 @@ function spawn() {
   rand = courseRand(runSeed, spawnN++);
   let lead = 0;
   const rg = rand(), rb = rand(), rm = rand(), rt = rand(), rp = rand();   // gap, bird?, mover?, type, pattern?: drawn first, whatever the score and gear turn them into
+  if (spawnEvent(rg)) return;
   if (boss) {                                           // zone boss: a wave of the zone's moving obstacle
     if (lap && rand() < 0.25) lead = spawnBird([BIRD_HIGH, BIRD_MID, BIRD_LOW][(rand() * 3) | 0]);   // from the second lap, with birds
     else {
@@ -454,8 +460,9 @@ function update(dt) {
     if (!jumpHeld && P.vy > CUT_V && P.h >= MIN_H) P.vy = CUT_V;   // released early: shorter jump
     const glide = animal.id === 'chick' && jumpHeld && P.vy < 0;   // chicken: hold while falling to glide
     if (glide) stats.glideSec += dt / 60;
-    P.vy -= GRAV * (glide ? 0.3 : 1) * (1 - GUST_LIFT * gust()) * dt;
+    P.vy -= GRAV * (glide ? 0.3 : 1) * (1 - GUST_LIFT * gust()) * evGravity() * dt;
     P.h += P.vy * dt;
+    if (evOn('moon') && P.h > GROUND - 75) { P.h = GROUND - 75; P.vy = Math.min(P.vy, 0); }   // low gravity: not off the top of the screen
     if (P.h <= 0) { P.h = 0; P.vy = 0; P.doubled = false; P.fast = false; puff(5); if (bufT > 0) { bufT = 0; jump(); } }
   } else if (Math.floor(animT) % 18 === 0 && Math.random() < 0.15) puff(1);
   if (P.h > 70 && P.vy < 0 && !P.fast) tip('fall');
@@ -490,7 +497,7 @@ function update(dt) {
   // zone boss: the last bossLen() points of every zone are a wave of its moving obstacle; reach the next zone to beat it
   const zn = Math.floor(score / BIOME_LEN);
   let toMaze = false;
-  if (!boss && bossZone < zn && score >= MOVER_FROM && score % BIOME_LEN >= BIOME_LEN - bossLen()) {
+  if (!boss && !evt && bossZone < zn && score >= MOVER_FROM && score % BIOME_LEN >= BIOME_LEN - bossLen()) {
     bossZone = zn; boss = { zone: BIOMES[biome].id };
     patternQ = [];
     banner = { text: BOSS_NAME[boss.zone] + '!', t: 150 }; sfx.power(); shakeT = 8; tip('boss');
@@ -498,7 +505,7 @@ function update(dt) {
   if (boss && score % BIOME_LEN < BIOME_LEN - bossLen()) {
     boss = null; score += bossPoints(); stats.bosses = (stats.bosses || 0) + 1;
     popup(L('Superado! +', 'Beaten! +') + bossPoints(), '#9be564'); sfx.ach(); checkAch();
-    toMaze = MAZE_ON && zn >= 2 && runTime - mazeAt >= MZ_EVERY;   // a boss opens the maze, from the second one on and not too often
+    toMaze = EXTRAS_ON && zn >= 2 && runTime - mazeAt >= MZ_EVERY;   // a boss opens the maze, from the second one on and not too often
   }
   // zones
   const zNow = Math.floor(score / BIOME_LEN);
@@ -518,6 +525,9 @@ function update(dt) {
   }
   if (biomeT < 1) biomeT = Math.min(1, biomeT + dt / 120);
   if (toMaze) return startMaze();                        // (once the zone and lap have changed, so their notices wait for the way back)
+
+  if (EXTRAS_ON) maybeEvent();
+  if (evt) updateEvent(dt);
 
   // milestone
   const m = Math.floor(score / 100);
@@ -576,6 +586,7 @@ function update(dt) {
   const pcx = PX + 24, pcy = -(P.h + 24);
   for (const it of items) {
     it.x -= speed * dt;
+    if (it.rest && it.dy < it.rest) it.dy = Math.min(it.rest, it.dy + it.fall * dt);   // coin rain: down in 38 frames on any screen, before you get there
     if (magnetT > 0 && it.kind === 'coin' && Math.abs(it.x + 7 - pcx) < MAGNET_REACH()) {
       const k = Math.min(1, 0.15 * dt);
       it.x += (pcx - 7 - it.x) * k; it.dy += (pcy - 7 - it.dy) * k;

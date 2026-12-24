@@ -7,7 +7,7 @@ const redisPort = await freePort(), sitePort = await freePort();
 const redis = await startMockRedis(redisPort);
 const site = await startSite(sitePort, redisPort);
 const chrome = await launchChrome({ width: 1000, height: 560 });
-const base = site.base, url = base + '/index.html?test=1&season=off&maze=off';   // seasonal events are tested on their own (see Halloween)
+const base = site.base, url = base + '/index.html?test=1&season=off&extras=off';   // seasonal events are tested on their own (see Halloween)
 const ev = chrome.ev;
 
 async function fresh(seed = '') {                // clean storage (seeded before the game loads, so pagehide cannot overwrite it)
@@ -76,7 +76,7 @@ try {
   await esc(); await sleep(100);
   t.check('Esc closes help', await hidden('help'));
   await click('ach-btn'); await sleep(200);
-  t.check('achievements screen: 0/31 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/31' && (await ev(`document.querySelectorAll('.ach').length`)) === 31);
+  t.check('achievements screen: 0/32 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/32' && (await ev(`document.querySelectorAll('.ach').length`)) === 32);
   await esc(); await sleep(100);
   t.check('Esc closes achievements', await hidden('ach'));
 
@@ -1000,6 +1000,68 @@ try {
   await chrome.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 560, deviceScaleFactor: 1, mobile: false });
   await click('pause-btn'); await click('home'); await sleep(200); await startRun('dino');
   t.check('maze: leaving to the menu forgets it', !(await ev(`!!__dp.maze`)));
+  await ev(`clearInterval(window.__clr)`);
+  }
+
+  /* ---- surprise events ---- */
+  {
+  await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off', 1400);
+  await startRun('dino'); await noObstacles(); await grounded();
+  const calmRoad = `__dp.o.length = 0; __dp.P.inv = 0;`;
+  // when: never in the first lap, nor in the first zone of a lap, nor right after another one, nor next to a boss
+  const due = (sc, extra = '') => ev(`(() => { evt = null; boss = null; evZone = -1; evAt = mazeAt = -Infinity; runTime = 500; score = ${sc}; zoneNo = Math.floor(score / 1500); lap = Math.floor(zoneNo / 5); P.fly = 0; ${extra}; maybeEvent(); const k = evt && evt.kind; evt = null; P.fly = 0; evZone = -1; lap = 0; score = 100; zoneNo = 0; biome = 0; return k; })()`);
+  t.check('events: none in the first lap or in the first zone of a lap', (await due(3300)) === null && (await due(7900)) === null);
+  t.check('events: one can come up in the other zones from lap 2', ['coins', 'moon', 'flock', 'dark'].includes(await due(9400)));
+  t.check('events: not at the edges of a zone (boss, zone change)', (await due(9050)) === null && (await due(10000)) === null);
+  t.check('events: at least 45 s of running between two, and 10 s after a maze', (await due(9400, 'evAt = 456')) === null && (await due(9400, 'evAt = 454')) !== null && (await due(9400, 'mazeAt = 495')) === null && (await due(9400, 'mazeAt = 489')) !== null);
+  t.check('events: not twice in the same zone, nor with a boss or on the rocket', (await due(9400, 'evZone = 6')) === null && (await due(9400, 'boss = { zone: "snow" }')) === null && (await due(9400, 'P.fly = 50')) === null);
+  t.check('events: never the same twice in a row, and all of them come up', await ev(`(() => { const seen = new Set(); let bad = 0; P.fly = 0; for (let s = 0; s < 200; s++) { evt = null; evZone = -1; evAt = -Infinity; runTime = 500; runSeed = s; const l = evLast; score = 9400; zoneNo = 6; lap = 1; maybeEvent(); if (!evt || evt.kind === l) bad++; seen.add(evt && evt.kind); } evt = null; evZone = -1; lap = 0; score = 100; zoneNo = 0; banner.t = 0; return !bad && seen.size === 4; })()`));
+  const begin = (k) => ev(`${calmRoad} score = 100; zoneNo = 0; items.length = 0; startEvent('${k}')`);
+  const skipWarn = () => ev(`evt.warn = 0.5`);
+  // announced over a clear road
+  await ev(`clearInterval(window.__clr)`); await grounded(); await begin('dark');
+  t.check('events: announced', (await ev(`__dp.banner.text`)) === 'Apagón!'); await sleep(800);
+  t.check('events: nothing spawns during the announcement', (await ev(`__dp.evt.warn`)) > 0 && (await ev(`__dp.o.length`)) === 0);
+  // blackout: the far side goes dark, what is near does not
+  await ev(`window.__clr = setInterval(() => { __dp.o.length = 0; }, 3)`);
+  await skipWarn(); await sleep(150); await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyP'}))`); await ev(`speed = 12`); await sleep(100);   // (paused: at the speed of a high lap)
+  const lum = () => ev(`(() => { const at = (x) => { const d = ctx.getImageData(Math.round(x * K), Math.round((GROUND + 14) * K), 1, 1).data; return d[0] + d[1] + d[2]; }; let far = PX; while (far < W - 8 && at(far) > 60) far += 4; return [at(PX + 90), at(W - 20), darkness(), (far - PX - 38) / speed]; })()`);
+  const night1 = await lum(); await ev(`window.__e = evt; evt = null`); await sleep(100); const day1 = await lum(); await ev(`evt = window.__e`);
+  t.check('blackout: you only see what is near', night1[2] === 1 && Math.abs(night1[0] - day1[0]) < 30 && night1[1] < day1[1] * 0.3, [night1, day1]);
+  t.check('blackout: about half a second of road stays visible', night1[3] > 28, night1);
+  await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyP'}))`); await sleep(50);
+  const pts0 = await ev(`(() => { evt.t = 2; return score; })()`); await chrome.waitFor(`!__dp.evt`, 3000, 10);
+  t.check('events: getting through one gives +100', (await ev(`__dp.score`)) - pts0 >= 100 && (await ev(`__dp.popups.some((p) => p.text === 'Evento superado! +100')`)) && (await ev(`__dp.darkness()`)) === 0);
+  // low gravity: higher, longer jumps that stay on screen, and more room between obstacles
+  const normal = await (async () => { await grounded(); const h = await maxHeight(`__dp.setJump(true); __dp.press()`, 1200); await ev(`__dp.setJump(false)`); return h; })();
+  await begin('moon'); await skipWarn(); await sleep(60); await grounded();
+  const moonH = await maxHeight(`__dp.setJump(true); __dp.press()`, 1500); await ev(`__dp.setJump(false)`);
+  t.check('low gravity: jumps go much higher', moonH > normal * 1.4 && moonH <= (await ev(`__dp.GROUND`)) - 75, [normal, moonH]);
+  await ev(`P.h = GROUND - 20; P.vy = 9`); await sleep(40);
+  t.check('low gravity: it never leaves the top of the screen', (await ev(`__dp.P.h`)) <= (await ev(`__dp.GROUND`)) - 75); await grounded();
+  const gaps = await ev(`(() => { const k = (e) => { const keep = evt; if (!e) evt = null; let min = 1e9; for (let i = 0; i < 300; i++) { __dp.o.length = 0; items.length = 0; score = 400; spawnN = i; patternQ = []; spawn(); min = Math.min(min, gap / speed); } evt = keep; __dp.o.length = 0; items.length = 0; return min; }; return [k(false), k(true)]; })()`);
+  t.check('low gravity: obstacles leave room for the long jumps (over 62 frames)', gaps[1] > 62 && gaps[1] > gaps[0] * 1.3, gaps);
+  await ev(`evt.t = 1`); await chrome.waitFor(`!__dp.evt`, 3000, 10);
+  // flock: only birds, at the three heights
+  await begin('flock'); await skipWarn(); await sleep(60);
+  const birds = await ev(`(() => { const s = new Set(); for (let i = 0; i < 200; i++) { __dp.o.length = 0; items.length = 0; spawn(); s.add(__dp.o[0].type + __dp.o[0].dy); } __dp.o.length = 0; items.length = 0; return [...s].sort().join(); })()`);
+  t.check('flock: only birds, high, middle and low', birds === 'bird-100,bird-34,bird-58', birds);
+  await ev(`evt.t = 1`); await chrome.waitFor(`!__dp.evt`, 3000, 10);
+  // coin rain: no obstacles, coins fall and most can be taken just by running
+  await ev(`clearInterval(window.__clr); __dp.o.length = 0`); await grounded(); const co0 = await ev(`__dp.coinsRun`);
+  await begin('coins'); await skipWarn(); await sleep(700);
+  t.check('coin rain: coins fall from the sky', await ev(`__dp.items.some((i) => i.rest && i.dy < i.rest)`));
+  await ev(`window.__noObs = true; window.__w = setInterval(() => { if (evt && __dp.o.length) window.__noObs = false; }, 3)`);
+  await chrome.waitFor(`!__dp.evt`, 15000, 30); await ev(`clearInterval(window.__w); window.__clr = setInterval(() => { __dp.o.length = 0; }, 3)`);
+  t.check('coin rain: no obstacles meanwhile', await ev(`window.__noObs`));
+  t.check('coin rain: just running already collects a good part', (await ev(`__dp.coinsRun`)) - co0 >= 12, (await ev(`__dp.coinsRun`)) - co0);
+  t.check('events: the four of them earn "Todoterreno"', await ev(`!!__dp.ach.events && __dp.stats.events === 15`));
+  // a boss waits for the event to end
+  await ev(`startEvent('flock'); evt.warn = 0; score = 1300; zoneNo = 0; bossZone = -1`); await sleep(120);
+  const waits = await ev(`!boss`); await ev(`evt = null`); await sleep(120);
+  t.check('events: no boss until they end', waits && (await ev(`!!boss`)));
+  await ev(`startEvent('dark')`); await click('pause-btn'); await click('home'); await sleep(150); await startRun('dino');
+  t.check('events: a new run starts without one', (await ev(`__dp.evt`)) === null && (await ev(`__dp.darkness()`)) === 0);
   await ev(`clearInterval(window.__clr)`);
   }
 

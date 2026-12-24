@@ -121,6 +121,14 @@ Desde la segunda vuelta las zonas salen **en otro orden** (sorteado con la semil
 - **Pájaros rojos** (vuelta 3): vienen altos, pero bajan en picado antes de llegar: se saltan.
 - **Rocas que caen** (vuelta 4): su sombra, con dos marcas que parpadean, dice dónde caerán; después se saltan como las demás.
 
+**Eventos sorpresa** (desde la vuelta 2, como mucho uno por zona y con al menos 45 s de carrera entre dos): se anuncian con el camino despejado, duran
+de 8 a 10 s, nunca coinciden con un jefe y superarlos da **+100 puntos**.
+
+- **Lluvia de monedas**: sin obstáculos; las doradas (valen 2) se quedan a la altura de un salto.
+- **Gravedad baja**: saltas mucho más alto y caes despacio; los obstáculos vienen más separados.
+- **Bandada**: solo pájaros, altos, medios y bajos.
+- **Apagón**: solo ves lo que tienes cerca.
+
 ## Halloween (del 24 de octubre al 2 de noviembre)
 
 Durante esos días el juego se disfraza solo, sin tocar nada:
@@ -187,9 +195,9 @@ Los récords se guardan por animal en el navegador (`localStorage`).
 
 ## Logros
 
-31 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
+32 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
 uno. Entre ellos: puntuaciones (500 a 7000), partidas jugadas, saltos, obstáculos y pájaros esquivados, monedas (100 y 1000), aguantar 2 minutos, uno por habilidad (doble salto del gato, escudo del perro, planeo de la gallina, deslizar del
-pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
+pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, superar los 4 eventos sorpresa, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
 navegador (`localStorage`); los que ya cumplas al abrir el juego se marcan solos, sin avisos.
 
 ## Ajustes
@@ -314,7 +322,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v96';   // -> 'dinopixel-v97', ...
+const CACHE = 'dinopixel-v97';   // -> 'dinopixel-v98', ...
 ```
 
 Notas de instalación:
@@ -341,6 +349,7 @@ js/             el juego, dividido por temas y cargado en este orden:
   scenery.js      cielo, paisaje de cada zona y suelo
   render.js       dibujo del juego y fuente pixel
   maze.js         fase especial: el laberinto
+  events.js       eventos sorpresa de las vueltas
   controls.js     iconos, volumen, velocidad, bucle, pausa y entrada
   screens.js      ayuda, compartir y logros
   ranking.js      ranking online

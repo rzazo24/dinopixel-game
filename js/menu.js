@@ -207,7 +207,7 @@ if ('serviceWorker' in navigator) {
 /* ---------- test hook: only when the URL has ?test=1 (used by tests/, harmless otherwise) ---------- */
 if (/[?&]test=1/.test(location.search)) {
   window.__dp = {
-    get duel() { return duel; }, get duelBeat() { return duelBeat; }, get maze() { return maze; }, zoneOrder, zoneAt, get look() { return look; }, newChance, spawnNew, makeMaze, startMaze, mazeDir, courseRand, get starT() { return starT; }, get slowT() { return slowT; }, simPace, pickPower, POWERS, flyH, parseDuel, duelLink, get runSeed() { return runSeed; }, setSeed: (v) => { runSeed = v; spawnN = 0; },
+    get duel() { return duel; }, get duelBeat() { return duelBeat; }, get maze() { return maze; }, zoneOrder, zoneAt, get look() { return look; }, get evt() { return evt; }, startEvent, darkness, newChance, spawnNew, makeMaze, startMaze, mazeDir, courseRand, get starT() { return starT; }, get slowT() { return slowT; }, simPace, pickPower, POWERS, flyH, parseDuel, duelLink, get runSeed() { return runSeed; }, setSeed: (v) => { runSeed = v; spawnN = 0; },
     ANIMALS, ACH, stats, ach, snow, seasonOf, partyOf, newYear, PARTY, seasonStale, get sparks() { return sparks; }, upg, MAGNET_TIME, get coinsMissed() { return coinsMissed; }, get weekly() { return weekly; }, makeWeekly, weekStr, loadWeekly: () => { weekly = loadWeekly(); return weekly; }, ghostX, get recordBeat() { return recordBeat; }, music, sfx, get master() { return master; }, press, setScore: (v) => { score = v; },
      setJump: (v) => { jumpHeld = v; },
     get P() { return P; }, get o() { return obstacles; }, get state() { return state; }, get score() { return score; },
