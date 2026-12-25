@@ -66,7 +66,7 @@ the score moves at its own pace up to the end of the zone; in return, the prize 
 your combo. In a duel, its attacks are the same for both.
 
 **Bonus stages:** beating the second zone's boss (3000 points) stops the run and takes you into a minigame. Later another one comes after a
-boss, with at least 2 minutes of running between them. There are five and they **take turns** (the first one is random). They last 40 seconds, clearing one gives
+boss, with at least 2 minutes of running between them. There are six and they **take turns** (the first one is random). They last 40 seconds, clearing one gives
 **+250 points and 25 coins**, and if you get caught or time runs out, the run goes on and you keep what you got. In a duel they are the same for both.
 
 - **Maze**: swipe (or use the arrow keys / WASD) through the corridors eating crumbs (5 points) and coins while birds chase you; a star scares them for 7
@@ -83,8 +83,11 @@ boss, with at least 2 minutes of running between them. There are five and they *
 - **Dig**: a cut through the ground. Swipe and hold your finger (or the arrow keys / WASD) to dig that way, and let go to stop; a tunnel is quicker than earth.
   You have to unearth 14 fossils (25 points each). A rock with no earth below shakes and falls down the tunnel: if it catches you, you lose one of your 3 lives.
   From the second lap a mole crosses digging (a **!** shows where) and leaves rocks without support; if one falls on it, you get 50 points.
+- **Rain of eggs**: the hens on the beam lay eggs (the one about to lay shakes) and you catch them with the basket, sliding your finger sideways (or with the
+  arrow keys / A and D). They only count (15 points each) once left in one of the two nests, on the sides; you have to gather 24. The basket holds 8, and golden
+  ones are worth 3. Rocks take one of your 3 lives and break the eggs you carry. Every lap everything falls faster and there are more rocks.
 
-To try a particular one: `?stage=maze`, `?stage=cross`, `?stage=chicks`, `?stage=climb` or `?stage=dig` in the address makes it always that one.
+To try a particular one: `?stage=maze`, `?stage=cross`, `?stage=chicks`, `?stage=climb`, `?stage=dig` or `?stage=eggs` in the address makes it always that one.
 
 **Coins and items:** coins give 10 points and appear in an arc over some cacti (you grab them by jumping) or in a
 row after an obstacle, at ground level or up high. From 400 points a **shield** (takes one hit, with any animal;
@@ -241,11 +244,11 @@ Records are saved per animal in the browser (`localStorage`).
 
 ## Achievements
 
-38 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
+39 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
 progress of each one. Among them: scores (500 to 7000), runs played, jumps, obstacles and birds dodged, coins (100
 and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide),
 1500 with every animal, unlocking all 9, reaching the top 3 of the ranking, being number 1 of the week, completing 7
-daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, a crossing, a line of chicks, a climb and a dig, getting through the 4 surprise events, choosing 5 different perks, beating 5 different bosses in person, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
+daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, a crossing, a line of chicks, a climb, a dig and a rain of eggs, getting through the 4 surprise events, choosing 5 different perks, beating 5 different bosses in person, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
 open the game are marked by themselves, without notices.
 
 ## Settings
@@ -373,7 +376,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v104';   // -> 'dinopixel-v105', ...
+const CACHE = 'dinopixel-v105';   // -> 'dinopixel-v106', ...
 ```
 
 Install notes:
@@ -404,6 +407,7 @@ js/             the game, split by topic and loaded in this order:
   chicks.js       bonus stage: the line of chicks
   climb.js        bonus stage: the climb
   dig.js          bonus stage: the dig
+  eggs.js         bonus stage: the rain of eggs
   events.js       surprise events of the laps
   boss.js         zone bosses in person
   perks.js        perks chosen after each lap

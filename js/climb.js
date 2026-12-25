@@ -37,16 +37,13 @@ function makeClimb(r, hard) {
 }
 function startClimb() {
   enterStage({
-    kind: 'climb', ...makeClimb(courseRand(runSeed, 13e6 + Math.floor(score / BIOME_LEN)), lap), clock: 0, lives: CL_LIVES, cam: -1, lava: CL_START, top: 0, base: 0, dir: 0, tx: null,
+    kind: 'climb', cols: CL_COLS, cell: clCell, ...makeClimb(courseRand(runSeed, 13e6 + Math.floor(score / BIOME_LEN)), lap), clock: 0, lives: CL_LIVES, cam: -1, lava: CL_START, top: 0, base: 0, dir: 0, tx: null,
     me: { x: CL_COLS / 2, y: 0, vy: CL_V, face: 1, sq: 0 },
   });
 }
 const clX = (p) => p.x + (p.amp ? p.amp * Math.sin(maze.clock * p.v + p.ph) : 0);
 function clPop(text, color) { maze.pops.push({ text, color, x: maze.me.x - 0.5, y: -maze.me.y, t: 50 }); }   // (drawPops counts downwards, from the middle of a cell)
 const clCell = () => Math.max(8, Math.floor(Math.min((H - 62) / CL_ROWS, (W - insetL - insetR - 100) / CL_COLS)));   // (100: the height and the hearts on the left, the gauge on the right)
-function clDrag(px) {                                    // the finger moved this many logical px: a short movement goes a long way
-  if (!maze.outro) maze.tx = Math.max(0.5, Math.min(CL_COLS - 0.5, (maze.tx === null ? maze.me.x : maze.tx) + px * 1.4 / clCell()));
-}
 function clLand(p) {
   const e = maze.me;
   e.y = p.y; e.sq = 8; maze.base = Math.max(maze.base, p.y);
@@ -62,11 +59,7 @@ function updateClimb(dt) {
   const e = maze.me, y0 = e.y;
   maze.clock += dt; if (e.sq > 0) e.sq -= dt;
   maze.plats.forEach((p) => { if (p.gone > 0) p.gone -= dt; if (p.sprung > 0) p.sprung -= dt; });
-  // sideways: the keys, or behind the finger
-  let vx = 0;
-  if (maze.dir) { vx = maze.dir * CL_SPEED * dt; maze.tx = null; } else if (maze.tx !== null) vx = Math.max(-CL_DRAG * dt, Math.min(CL_DRAG * dt, maze.tx - e.x));
-  e.x = Math.max(0.5, Math.min(CL_COLS - 0.5, e.x + vx));
-  if (Math.abs(vx) > 0.01) e.face = Math.sign(vx);
+  sideMove(dt, CL_SPEED, CL_DRAG);
   e.y += e.vy * dt - CL_G * dt * dt / 2; e.vy -= CL_G * dt;
   if (e.y < y0) {                                        // coming down: the highest platform it went through
     const under = maze.plats.filter((p) => !(p.gone > 0) && p.y <= y0 && p.y >= e.y && Math.abs(clX(p) - e.x) < p.w / 2 + 0.3).sort((a, b) => b.y - a.y)[0];

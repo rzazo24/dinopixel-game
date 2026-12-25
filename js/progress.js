@@ -78,6 +78,7 @@ const ACH = [
   { id: 'chicks', name: L('Gallinero', 'Full coop'), desc: L('Reúne la fila de pollitos entera', 'Gather the whole line of chicks'), goal: 1, val: () => stats.chicks || 0 },
   { id: 'climb', name: L('Escalador', 'Climber'), desc: L('Llega arriba en una subida', 'Reach the top of a climb'), goal: 1, val: () => stats.climbs || 0 },
   { id: 'dig', name: L('Paleontólogo', 'Paleontologist'), desc: L('Desentierra todos los fósiles de una excavación', 'Unearth every fossil in a dig'), goal: 1, val: () => stats.digs || 0 },
+  { id: 'eggs', name: L('Granjero', 'Farmer'), desc: L('Llena los nidos en una lluvia de huevos', 'Fill the nests in a rain of eggs'), goal: 1, val: () => stats.eggs || 0 },
   { id: 'bosses', name: L('Cazajefes', 'Boss hunter'), desc: L('Supera a 5 jefes de zona distintos, en persona', 'Beat 5 different zone bosses, in person'), goal: 5, val: () => (stats.bossKinds || 0).toString(2).replace(/0/g, '').length },
   { id: 'events', name: L('Todoterreno', 'All-rounder'), desc: L('Supera los 4 eventos sorpresa', 'Get through the 4 surprise events'), goal: 4, val: () => (stats.events || 0).toString(2).replace(/0/g, '').length },
   { id: 'powers', name: L('Arsenal', 'Arsenal'), desc: L('Usa los 5 potenciadores', 'Use all 5 power-ups'), goal: 5, val: () => (stats.powers || 0).toString(2).replace(/0/g, '').length },

@@ -76,7 +76,7 @@ try {
   await esc(); await sleep(100);
   t.check('Esc closes help', await hidden('help'));
   await click('ach-btn'); await sleep(200);
-  t.check('achievements screen: 0/38 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/38' && (await ev(`document.querySelectorAll('.ach').length`)) === 38);
+  t.check('achievements screen: 0/39 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/39' && (await ev(`document.querySelectorAll('.ach').length`)) === 39);
   await esc(); await sleep(100);
   t.check('Esc closes achievements', await hidden('ach'));
 
@@ -1008,7 +1008,7 @@ try {
   {
   /* ---- bonus stage: the crossing ---- */
   await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off', 1400);
-  t.check('stages: they take turns, starting with any, the same for the same seed (duels)', await ev(`(() => { const s0 = runSeed, first = {}; let ok = true; for (let s = 0; s < 300; s++) { runSeed = s; const k = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(stageKind); first[k[0]] = (first[k[0]] || 0) + 1; ok = ok && new Set(k.slice(0, 5)).size === 5 && k.slice(0, 5).join() === k.slice(5).join() && k.join() === [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(stageKind).join(); } runSeed = s0; return ok && ['maze', 'cross', 'chicks', 'climb', 'dig'].every((k) => first[k] > 35); })()`));
+  t.check('stages: they take turns, starting with any, the same for the same seed (duels)', await ev(`(() => { const s0 = runSeed, first = {}; let ok = true; for (let s = 0; s < 300; s++) { runSeed = s; const k = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(stageKind); first[k[0]] = (first[k[0]] || 0) + 1; ok = ok && new Set(k.slice(0, 6)).size === 6 && k.slice(0, 6).join() === k.slice(6).join() && k.join() === [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(stageKind).join(); } runSeed = s0; return ok && ['maze', 'cross', 'chicks', 'climb', 'dig', 'eggs'].every((k) => first[k] > 28); })()`));
   await startRun('dino'); await noObstacles(); await grounded();
   await ev(`score = 2995; zoneNo = 1; bossZone = 1; boss = { zone: 'snow' }; stageKind = () => 'cross'`);
   t.check('crossing: a boss opens it', (await chrome.waitFor(`!!maze`, 4000, 10)) && (await ev(`maze.kind + maze.lives + ',' + stageN`)) === 'cross3,1');
@@ -1294,6 +1294,73 @@ try {
   for (let z = 0; z < 5; z++) { await ev(`lap = 1; biome = biomePrev = ${z}; startDig(); maze.intro = 0; maze.mole.warn = ${z % 2 ? 40 : 1}; maze.rocks[0].gone = 2; maze.rocks[1].shake = 1; maze.dir = [0, 1]; lap = 0`); await sleep(80); }   // (a drawing error would show up at the end: no JavaScript errors)
   await click('pause-btn'); await click('home'); await sleep(200); await startRun('dino');
   t.check('dig: leaving to the menu forgets it', (await ev(`maze`)) === null);
+  await ev(`clearInterval(window.__clr)`);
+  }
+
+  {
+  /* ---- bonus stage: the rain of eggs ---- */
+  await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off&stage=eggs', 1400);
+  await startRun('dino'); await noObstacles(); await grounded();
+  await ev(`score = 2995; zoneNo = 1; bossZone = 1; boss = { zone: 'snow' }`);
+  t.check('eggs: a boss opens it', (await chrome.waitFor(`!!maze`, 4000, 10)) && (await ev(`maze.kind + maze.lives`)) === 'eggs3');
+  await sleep(120);
+  t.check('eggs: it says how to play, and nothing falls meanwhile', (await ev(`__dp.textBoxes.some((b) => b.t === 'Fase especial!')`)) && (await ev(`__dp.textBoxes.some((b) => /nidos/.test(b.t))`)) && (await ev(`maze.t === 2400 && maze.clock === 0 && maze.air.length === 0`)));
+  // what falls: plenty of eggs, each one within reach of the last, rocks from the start on and more of them in later laps
+  const rains = await ev(`(() => { let bad = 0, few = 99, r0 = 0, r9 = 0; const seen = new Set(); for (let s = 0; s < 1000; s++) for (const h of [0, 9]) { const l = makeEggs(courseRand(s, 3), h), e = l.filter((o) => o.hen !== undefined), rocks = l.filter((o) => o.kind === 'rock'); seen.add(JSON.stringify(l)); few = Math.min(few, e.length); if (h) r9 += rocks.length; else r0 += rocks.length;
+    if (l.some((o, i) => i && o.at < l[i - 1].at || o.at < 40 || o.at > 2340 || o.x < 2 || o.x > EG_COLS - 2) || !l.some((o) => o.kind === 'coin')) bad++;
+    e.forEach((o, i) => { if (o.x !== EG_HENS[o.hen]) bad++; if (i && (o.hen === e[i - 1].hen || Math.abs(o.x - e[i - 1].x) - 1.8 > EG_SPEED * (o.at - e[i - 1].at))) bad++; }); } return [bad, few, r0 / 1000, r9 / 1000, seen.size]; })()`);
+  t.check('eggs: 2000 rains, with eggs to spare and never one out of reach of the last; more rocks in later laps', rains[0] === 0 && rains[1] >= 38 && rains[2] > 12 && rains[3] > rains[2] * 1.3 && rains[4] === 2000, rains);
+  t.check('eggs: the rain comes from the seed of the run (duels)', await ev(`(() => { const s0 = runSeed, at = (s) => { runSeed = s; startEggs(); return JSON.stringify(maze.list); }; const ok = at(8) === at(8) && at(8) !== at(9); runSeed = s0; return ok; })()`));
+  const key = (code, up) => ev(`document.dispatchEvent(new KeyboardEvent('key${up ? 'up' : 'down'}', { code: '${code}', bubbles: true, cancelable: true }))`);
+  // step by step from here on (the loop is stopped). __rain: only these things fall
+  await ev(`muted = true; window.__up = update; update = () => 0; window.__go = (n) => { for (let i = 0; i < n && maze && !maze.outro; i++) updateMaze(1); };
+    window.__rain = (...air) => { startEggs(); maze.intro = 0; maze.list = []; maze.air = air.map(([kind, x, y]) => ({ kind, x, y, v: 0.1, up: true })); }`);
+  await ev(`__rain()`); await key('ArrowRight'); await ev(`__go(10)`); const x1 = await ev(`maze.me.x`); await key('ArrowRight', true); await ev(`__go(10)`);
+  t.check('eggs: it moves while the key is down', Math.abs(x1 - 10) < 0.01 && (await ev(`maze.me.x`)) === x1, x1);
+  await key('KeyA'); await ev(`__go(200)`); t.check('eggs: the edges stop it', (await ev(`maze.me.x`)) === 0.5); await ev(`setPaused(true); setPaused(false)`); t.check('eggs: a pause lets go of the key', (await ev(`maze.dir`)) === 0);
+  await ev(`__rain(); (() => { const c = document.getElementById('game'); [[300, 300], [270, 310], [240, 330]].forEach(([x, y], i) => c.dispatchEvent(new PointerEvent(i ? 'pointermove' : 'pointerdown', { clientX: x, clientY: y, buttons: 1, bubbles: true }))); })()`);
+  await ev(`__go(1)`); const x2 = await ev(`maze.me.x`); await ev(`__go(40)`); const want = await ev(`8.5 - 60 * 1.4 * W / innerWidth / egCell()`);
+  t.check('eggs: it follows the finger sideways, not in one jump', x2 < 8.5 && x2 > 8.1 && Math.abs((await ev(`maze.me.x`)) - want) < 0.01, [x2, want]);
+  // catching
+  await ev(`__rain(['egg', 8.5, 3], ['egg', 9.4, 3.5], ['egg', 10, 3], ['gold', 8, 4]); __go(60)`);
+  t.check('eggs: those over the basket are caught (a golden one is three), the others break; none counts yet', (await ev(`[maze.held, maze.n, maze.pts, maze.air.length, maze.lives].join()`)) === '5,0,0,0,3' && (await ev(`maze.splats.length`)) === 1, await ev(`[maze.held, maze.n, maze.pts, maze.air.length, maze.lives].join()`));
+  await ev(`maze.dir = 1; __go(60)`);
+  t.check('eggs: in the nest they count, 15 points each', (await ev(`[maze.held, maze.n, maze.right, maze.pts].join()`)) === '0,5,5,75');
+  await ev(`__rain(...Array.from({ length: 10 }, (_, i) => ['egg', 8.5, 3 + i])); __go(140)`);
+  t.check('eggs: the basket holds 8', (await ev(`maze.held`)) === 8 && (await ev(`maze.splats.length`)) === 2);
+  await ev(`window.__c = coinsRun; __rain(['coin', 8.5, 3], ['coin', 12, 3]); __go(40)`);
+  t.check('eggs: coins are caught too', (await ev(`[coinsRun - window.__c, maze.coins, maze.pts, maze.held, maze.splats.length].join()`)) === '1,1,10,0,0');
+  // rocks
+  await ev(`__rain(['rock', 8.5, 4], ['rock', 8.5, 5]); maze.held = 6; __go(60)`);
+  t.check('eggs: a rock costs a heart and the basket, and then a moment of protection', (await ev(`[maze.lives, maze.held, maze.n, maze.end].join()`)) === '2,0,0,' && (await ev(`maze.splats.length`)) === 6, await ev(`[maze.lives, maze.held].join()`));
+  await ev(`__rain(['rock', 9.4, 4]); maze.held = 6; __go(60)`); t.check('eggs: beside you it does nothing', (await ev(`[maze.lives, maze.held, maze.air.length].join()`)) === '3,6,0');
+  await ev(`__rain(['rock', 8.5, 4]); maze.lives = 1; __go(60)`); t.check('eggs: without hearts it ends, not the run', (await ev(`maze.end + maze.lives`)) === 'hit0' && (await ev(`state`)) === 'running');
+  await ev(`__rain(); maze.list = [{ kind: 'rock', at: 3, x: 3, v: 0.08 }, { kind: 'egg', at: 5, hen: 1, x: EG_HENS[1], v: 0.06 }, { kind: 'egg', at: 500, hen: 1, x: 5, v: 0.06 }]; __go(6)`);
+  t.check('eggs: each thing falls at its time, rocks from above the picture', await ev(`maze.air.length === 2 && maze.list.length === 1 && maze.air[0].y > EG_TOP + 1 && maze.air[1].y < EG_TOP && maze.air[1].y > EG_TOP - 0.3`));
+  // the end, the clock
+  await ev(`delete ach.eggs; stats.eggs = 0; __rain(); maze.n = 20; maze.held = 4; maze.me.x = 2; maze.dir = -1; window.__b = stats.bonus; __go(20)`);
+  t.check('eggs: 24 in the nests clear it (+250, 25 coins, "Granjero")', (await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.eggs, !!__dp.ach.eggs, maze.right].join()`)) === 'clear,310,25,1,true,0', await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.eggs, maze.right].join()`));
+  await ev(`__rain(); maze.t = 0.5; updateMaze(1)`); t.check('eggs: it also ends when the time is up', (await ev(`maze.end`)) === 'time');
+  // whole rains, with a player that goes for the next egg, steps aside from rocks and empties the basket at 6
+  const bots = await ev(`(() => { const out = [], s0 = runSeed; for (let s = 0; s < 40; s++) { runSeed = s; lap = s % 5; startEggs(); maze.intro = 0; const e = maze.me; let to = 8.5, n = 0;
+    while (!maze.outro && n++ < 2500) { const egg = maze.air.filter((a) => a.kind !== 'rock' && a.y > EG_LINE).map((a) => ({ x: a.x, T: (a.y - EG_LINE) / a.v })).filter((a) => Math.abs(a.x - e.x) - 0.9 < EG_SPEED * a.T).sort((a, b) => a.T - b.T)[0], nest = e.x < 8.5 ? 0.9 : 16.1;
+      if (maze.held >= Math.min(6, EG_GOAL - maze.n)) to = nest; else if (egg) to = egg.x; else if (maze.held > 2) to = nest;
+      maze.air.filter((a) => a.kind === 'rock' && a.y > 0).forEach((o) => { const T = (o.y - EG_LINE - 0.3) / o.v; if (T < 40 && Math.abs(o.x - to) < 1.1 && T < Math.abs(to - e.x) / EG_SPEED + 12) to = o.x + (e.x < o.x ? -1.2 : 1.2); else if (T < 14 && (o.x - e.x) * (o.x - to) < 0) to = e.x + (Math.abs(o.x - e.x) < 1 ? Math.sign(e.x - o.x) : 0); });
+      maze.dir = Math.abs(to - e.x) < 0.12 ? 0 : Math.sign(to - e.x); updateMaze(1); }
+    if (maze.end !== 'clear' || maze.lives < 3 || maze.pts > 1000) out.push([s, maze.end, maze.lives, maze.n, maze.pts]); } lap = 0; runSeed = s0; return out; })()`);
+  t.check('eggs: 40 of them, on laps 1 to 5, can be cleared without a hit', bots.length === 0, bots);
+  await ev(`startEggs(); maze.intro = 0; endMaze('time'); update = window.__up; maze.outro = 5`); await chrome.waitFor(`!maze`, 3000, 10);
+  t.check('eggs: and the run goes on, protected', await ev(`state === 'running' && P.inv > 0 && obstacles.length === 0`));
+  for (const [w, h] of [[1000, 560], [640, 360], [568, 320]]) {
+    await chrome.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(150);
+    await ev(`startEggs()`); await sleep(120);
+    const clash = await ev(`(() => { const T = __dp.textBoxes, bad = []; T.forEach((p, i) => { if (p.x < 0 || p.x + p.w > __dp.W || p.y + p.h > __dp.H) bad.push(p.t); T.slice(i + 1).forEach((q) => { if (p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y) bad.push(p.t + ' / ' + q.t); }); }); return bad; })()`);
+    t.check(`eggs ${w}x${h}: the texts fit and do not overlap`, clash.length === 0, clash);
+  }
+  await chrome.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 560, deviceScaleFactor: 1, mobile: false });
+  for (let z = 0; z < 5; z++) { await ev(`biome = biomePrev = ${z}; startEggs(); maze.intro = 0; maze.clock = 380; maze.held = 8; maze.n = 20; maze.right = 9; maze.splats = [{ x: 4, t: 30 }]; maze.air = ['egg', 'gold', 'rock', 'coin'].map((kind, i) => ({ kind, x: 3 + i * 3, y: 5, v: 0.05, up: true }))`); await sleep(80); }   // (a drawing error would show up at the end: no JavaScript errors)
+  await click('pause-btn'); await click('home'); await sleep(200); await startRun('dino');
+  t.check('eggs: leaving to the menu forgets it', (await ev(`maze`)) === null);
   await ev(`clearInterval(window.__clr)`);
   }
 

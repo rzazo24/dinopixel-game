@@ -128,7 +128,7 @@ function renderMissions() {                                  // the pause menu l
 }
 function setPaused(v) {
   paused = v && inGame;
-  jumpHeld = false; flyDir = 0; if (maze && maze.kind === 'climb') maze.dir = 0; dgLetGo();
+  jumpHeld = false; flyDir = 0; if (sideways()) maze.dir = 0; dgLetGo();
   pauseEl.hidden = !paused;
   showPerk();
   if (paused) renderMissions();
@@ -217,7 +217,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('keyup', (e) => {
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { jumpHeld = false; if (flyDir > 0) flyDir = 0; }
   if ((e.code === 'ArrowDown' || e.code === 'KeyS') && flyDir < 0) flyDir = 0;
-  if (maze && maze.kind === 'climb' && MAZE_KEYS[e.code] && MAZE_KEYS[e.code][0] === maze.dir) maze.dir = 0;   // the climb: it moves while the key is down
+  if (sideways() && MAZE_KEYS[e.code] && MAZE_KEYS[e.code][0] === maze.dir) maze.dir = 0;   // the climb and the eggs: it moves while the key is down
   if (MAZE_KEYS[e.code]) dgLetGo(MAZE_KEYS[e.code]);         // and so does the dig
   if (inGame && e.code === 'Space') e.preventDefault();
 });
@@ -231,8 +231,8 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 let mazeFrom = null;                                         // the maze: swipe towards where to go, and keep swiping without lifting the finger
 canvas.addEventListener('pointermove', (e) => {
-  if (maze && maze.kind === 'climb') {                       // the climb: it follows the finger sideways (even if it was already down)
-    if (e.buttons && mazeFrom && !paused) clDrag((e.clientX - mazeFrom[0]) * W / innerWidth);
+  if (sideways()) {                                          // the climb and the eggs: it follows the finger sideways (even if it was already down)
+    if (e.buttons && mazeFrom && !paused) sideDrag((e.clientX - mazeFrom[0]) * W / innerWidth);
     mazeFrom = e.buttons ? [e.clientX, e.clientY] : null; return;
   }
   if (!maze || !mazeFrom) return;

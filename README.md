@@ -68,7 +68,7 @@ puntos avanzan a su propio ritmo hasta el final de la zona; a cambio, el premio 
 por tu combo. En un duelo, sus ataques son los mismos para los dos.
 
 **Fases especiales:** al superar el jefe de la segunda zona (3000 puntos) la carrera se detiene y entras en un minijuego. Después sale
-otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay cinco y se **turnan** (el primero, al azar). Duran 40 segundos, completarlos da
+otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay seis y se **turnan** (el primero, al azar). Duran 40 segundos, completarlos da
 **+250 puntos y 25 monedas** y, si te pillan o se acaba el tiempo, la carrera sigue y conservas lo ganado. En un duelo son iguales para los dos.
 
 - **Laberinto**: deslizando el dedo (o con las flechas / WASD) recorres los pasillos comiendo migas (5 puntos) y monedas mientras te persiguen pájaros; una
@@ -85,8 +85,11 @@ otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay cinco
 - **Excavación**: un corte del terreno. Deslizando y manteniendo el dedo (o las flechas / WASD) cavas hacia ese lado, y al soltar paras; por un túnel vas más
   rápido que por la tierra. Hay que desenterrar 14 fósiles (25 puntos cada uno). Una roca sin tierra debajo tiembla y cae por el túnel: si te pilla, pierdes una
   de tus 3 vidas. Desde la segunda vuelta un topo cruza cavando (un **!** avisa por dónde) y deja rocas sin apoyo; si le cae una encima, ganas 50 puntos.
+- **Lluvia de huevos**: las gallinas de la viga ponen huevos (la que va a poner, tiembla) y tú los coges con la cesta, moviéndote con el dedo a los lados (o con
+  las flechas / A y D). Solo cuentan (15 puntos cada uno) al dejarlos en uno de los dos nidos, a los lados; hay que reunir 24. En la cesta caben 8 y los dorados
+  valen por 3. Las piedras te quitan una de tus 3 vidas y rompen los huevos que lleves. En cada vuelta todo cae más rápido y hay más piedras.
 
-Para probar uno en concreto: `?stage=maze`, `?stage=cross`, `?stage=chicks`, `?stage=climb` o `?stage=dig` en la dirección hace que siempre salga ese.
+Para probar uno en concreto: `?stage=maze`, `?stage=cross`, `?stage=chicks`, `?stage=climb`, `?stage=dig` o `?stage=eggs` en la dirección hace que siempre salga ese.
 
 **Monedas y objetos:** las monedas dan 10 puntos y salen en arco sobre algunos cactus (se cogen al saltarlos) o en
 fila tras un obstáculo, a ras de suelo o en alto. Desde 400 puntos aparecen, de vez en cuando, un **escudo** (aguanta
@@ -245,9 +248,9 @@ Los récords se guardan por animal en el navegador (`localStorage`).
 
 ## Logros
 
-38 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
+39 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
 uno. Entre ellos: puntuaciones (500 a 7000), partidas jugadas, saltos, obstáculos y pájaros esquivados, monedas (100 y 1000), aguantar 2 minutos, uno por habilidad (doble salto del gato, escudo del perro, planeo de la gallina, deslizar del
-pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, un cruce, una fila de pollitos, una subida y una excavación, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, superar a 5 jefes distintos en persona, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
+pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, un cruce, una fila de pollitos, una subida, una excavación y una lluvia de huevos, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, superar a 5 jefes distintos en persona, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
 navegador (`localStorage`); los que ya cumplas al abrir el juego se marcan solos, sin avisos.
 
 ## Ajustes
@@ -372,7 +375,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v104';   // -> 'dinopixel-v105', ...
+const CACHE = 'dinopixel-v105';   // -> 'dinopixel-v106', ...
 ```
 
 Notas de instalación:
@@ -403,6 +406,7 @@ js/             el juego, dividido por temas y cargado en este orden:
   chicks.js       fase especial: la fila de pollitos
   climb.js        fase especial: la subida
   dig.js          fase especial: la excavación
+  eggs.js         fase especial: la lluvia de huevos
   events.js       eventos sorpresa de las vueltas
   boss.js         jefes de zona en persona
   perks.js        ventajas que se eligen al completar una vuelta
