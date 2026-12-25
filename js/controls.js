@@ -225,6 +225,7 @@ document.addEventListener('keyup', (e) => {
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (paused || perk) return;
+  if (maze && maze.kind === 'memo') return mmTap(e.clientX * W / innerWidth, e.clientY * H / innerHeight);   // the choir: tap a singer
   if (maze) { mazeFrom = [e.clientX, e.clientY]; return; }
   jumpHeld = true; press();                                  // tap anywhere: jump (hold for a higher jump)
   swipeY = e.clientY;

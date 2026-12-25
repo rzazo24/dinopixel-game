@@ -38,8 +38,9 @@ const lapOf = (zn) => Math.floor(zn / BIOMES.length), zoneAt = (zn) => zoneOrder
 let perks = new Set(), perk = null, perkDue = false, perkAt = -Infinity, perkShown = 0, shieldAt = 0;   // perks (perks.js): owned in this run; the options on offer, or null; one is due; when the last one was offered
 let evt = null, evAt = -Infinity, evZone = -1, evLast = '';   // surprise event going on (events.js), when the last one ended, its zone and kind
 let fightAt = -Infinity, bossOut = null;                 // boss fights (boss.js): running time when the last one ended; the beaten boss on its way out
+let calmPts = 0;                                         // points earned in bonus stages: they do not speed the run up
 let mazeAt = -Infinity;                                  // running time when the last maze ended (they are spaced by time: with combos, points fly)
-let lap = 0, maze = null, stageN = 0;                    // maze: the bonus stage being played (maze.js, cross.js, chicks.js, climb.js, dig.js, eggs.js), or null; how many there have been in this run
+let lap = 0, maze = null, stageN = 0;                    // maze: the bonus stage being played (maze.js, cross.js, chicks.js, climb.js, dig.js, eggs.js, memo.js), or null; how many there have been in this run
 const twist = (id) => lapTwists(lap).includes(id);
 const gust = () => (twist('wind') && flapT % GUST_EVERY < GUST_LEN ? Math.sin(flapT % GUST_EVERY / GUST_LEN * Math.PI) ** 0.5 : 0);   // 0..1, eases in and out
 // Modes: normal; hard (faster, more birds, marked in the ranking); zen (you can't lose, nothing is saved or ranked,
@@ -90,7 +91,7 @@ function updateTips(dt) {
     tipsSeen.push(id); store.set('dp-tips-seen', JSON.stringify(tipsSeen));
   }
 }
-const HARD = { start: 7.5, max: 15, birds: 0.45, birdsFrom: 150 };   // this run's mini-missions; the zone boss (end-of-zone wave)   // combo: obstacles dodged in a row without a hit                // jump buffer, screen shake, floating texts ("Cerca! +20")
+const HARD = { start: 7.5, max: 15, ramp: 7000, birds: 0.45, birdsFrom: 150 };   // this run's mini-missions; the zone boss (end-of-zone wave)   // combo: obstacles dodged in a row without a hit                // jump buffer, screen shake, floating texts ("Cerca! +20")
 const MIN_H = 75, CUT_V = 4;                           // variable jump: released early => cut once above MIN_H
 const P = { h: 0, vy: 0, doubled: false, shield: 0, ownShield: 0, inv: 0, charge: 0, dodge: 0, fly: 0, flyTo: 0 };
 
@@ -105,7 +106,7 @@ function reset() {
   obstacles = []; dust = [];
   items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; starT = 0; slowT = 0; recordBeat = false; duelBeat = false; spawnN = 0;
   bufT = 0; shakeT = 0; popups = []; patternQ = []; combo = 0; boss = null; bossZone = -1;
-  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null; stageN = 0; mazeAt = -Infinity; evt = null; evAt = -Infinity; evZone = -1; evLast = ''; fightAt = -Infinity; bossOut = null;
+  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null; stageN = 0; mazeAt = -Infinity; calmPts = 0; evt = null; evAt = -Infinity; evZone = -1; evLast = ''; fightAt = -Infinity; bossOut = null;
   perks = new Set(); perk = null; perkDue = false; perkAt = -Infinity; shieldAt = 0;
   P.shield = animal.id === 'dog' ? 1 : 0;
   P.ownShield = P.shield;   // the dog's own shield (used first); only it counts for the achievement
@@ -439,6 +440,11 @@ function playerBox() {
 }
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
+// speed rises fast at first and then more and more slowly towards the maximum; hard mode: faster from the start, and sooner at its maximum
+function speedAt(pts) {
+  const [s0, s1, ramp] = runMode === 'hard' ? [HARD.start, HARD.max, HARD.ramp] : [START_SPEED, MAX_SPEED, SPEED_RAMP];
+  return s0 + (s1 - s0) * (1 - Math.exp(-Math.max(0, pts) / ramp));
+}
 function update(dt) {
   if (maze && state === 'running') return updateMaze(dt);   // the run waits while the bonus stage is on
   if (state === 'running' && perkDue) offerPerk();
@@ -455,9 +461,7 @@ function update(dt) {
   if (state !== 'running') return;
   stats.timeSec += dt / 60 / simPace();                       // real seconds played (dt is scaled by the pace)
 
-  // speed rises fast at first and then more and more slowly towards the maximum (it used to hit it at 2100 points)
-  const s0 = runMode === 'hard' ? HARD.start : START_SPEED, s1 = runMode === 'hard' ? HARD.max : MAX_SPEED;   // hard: faster from the start
-  speed = s0 + (s1 - s0) * (1 - Math.exp(-score / SPEED_RAMP));
+  speed = speedAt(score - calmPts);
   const pts = speed * dt * 0.12, fight = fightOn();
   score += fight ? fightPoints(dt) : pts * (animal.id === 'peng' ? 1.5 : 1) * comboMult();   // penguin: +50% points; combos: x2 / x3; a boss in person has its own pace (boss.js)
   if (animal.id === 'peng' && !fight) stats.slidePts += pts * 0.5;

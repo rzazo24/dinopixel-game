@@ -28,8 +28,9 @@ Solo hay una acción: **saltar** (mantén para saltar más alto), y en el aire p
 instante antes de aterrizar, el salto se guarda y sale al tocar el suelo. Pasar **muy cerca** de un obstáculo sin tocarlo da
 **+20 puntos** (*¡Cerca!*), y la pantalla tiembla al romperse un escudo o al chocar. Salta los obstáculos del suelo y los pájaros bajos y medios
 (estos, un poco más alto); por debajo de los pájaros altos se pasa sin hacer nada. Cada 700 puntos cambia
-entre día y noche, y la velocidad aumenta con la puntuación: rápido al principio y cada vez más despacio, acercándose al máximo hacia
-los cuatro minutos de partida (la mitad del aumento llega hacia el minuto y medio).
+entre día y noche, y la velocidad aumenta con la puntuación: rápido al principio y cada vez más despacio. Sin combos, la mitad del aumento
+llega hacia los tres minutos y casi el máximo, hacia los siete y medio; con buenos combos, más o menos en la mitad de tiempo. Los puntos de las
+fases especiales no aceleran la carrera: al volver, sigues a la velocidad que llevabas.
 
 **Obstáculos que se mueven:** desde 800 puntos, alrededor de 1 de cada 4 obstáculos de suelo se mueve más rápido que
 el suelo, así que llega antes: una **planta rodadora** que bota (desierto), una **bola de nieve** (nieve) un
@@ -68,7 +69,7 @@ puntos avanzan a su propio ritmo hasta el final de la zona; a cambio, el premio 
 por tu combo. En un duelo, sus ataques son los mismos para los dos.
 
 **Fases especiales:** al superar el jefe de la segunda zona (3000 puntos) la carrera se detiene y entras en un minijuego. Después sale
-otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay seis y se **turnan** (el primero, al azar). Duran 40 segundos, completarlos da
+otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay siete y se **turnan** (el primero, al azar). Duran 40 segundos, completarlos da
 **+250 puntos y 25 monedas** y, si te pillan o se acaba el tiempo, la carrera sigue y conservas lo ganado. En un duelo son iguales para los dos.
 
 - **Laberinto**: deslizando el dedo (o con las flechas / WASD) recorres los pasillos comiendo migas (5 puntos) y monedas mientras te persiguen pájaros; una
@@ -89,8 +90,11 @@ otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay seis 
 - **Lluvia de huevos**: las gallinas de la viga ponen huevos (la que va a poner, tiembla) y tú los coges con la cesta, moviéndote con el dedo a los lados (o con
   las flechas / A y D). Solo cuentan (15 puntos cada uno) al dejarlos en uno de los dos nidos, a los lados; hay que reunir 24. En la cesta caben 8 y los dorados
   valen por 3. Las piedras te quitan una de tus 3 vidas y rompen los huevos que lleves. En cada vuelta todo cae más rápido y hay más piedras.
+- **Memoria**: cuatro animales, cada uno con su color y su nota, cantan por turnos y tú repites la canción tocándolos en el mismo orden (o con ← ↓ ↑ →, de
+  izquierda a derecha). Son 5 rondas: la primera tiene 3 notas y cada una añade otra a la misma canción (8 puntos por nota, y 30 más una moneda por ronda). Fallar
+  te quita una de tus 3 vidas y la cantan otra vez. El reloj solo corre en tu turno. Desde la segunda vuelta, dos se cambian de sitio justo antes de tu turno, y en cada vuelta cantan más rápido.
 
-Para probar uno en concreto: `?stage=maze`, `?stage=cross`, `?stage=chicks`, `?stage=climb`, `?stage=dig` o `?stage=eggs` en la dirección hace que siempre salga ese.
+Para probar uno en concreto: `?stage=maze`, `?stage=cross`, `?stage=chicks`, `?stage=climb`, `?stage=dig`, `?stage=eggs` o `?stage=memo` en la dirección hace que siempre salga ese.
 
 **Monedas y objetos:** las monedas dan 10 puntos y salen en arco sobre algunos cactus (se cogen al saltarlos) o en
 fila tras un obstáculo, a ras de suelo o en alto. Desde 400 puntos aparecen, de vez en cuando, un **escudo** (aguanta
@@ -223,7 +227,7 @@ día para otro, al volver al menú se recarga sola cuando cambia la temporada.
 Botón **Modo** del menú (se recuerda en cada dispositivo):
 
 - **Normal**: el juego de siempre.
-- **Difícil**: empieza más rápido (7,5 en vez de 6), llega a una velocidad máxima mayor (15 en vez de 13) y salen muchos
+- **Difícil**: empieza más rápido (7,5 en vez de 6), llega a una velocidad máxima mayor (15 en vez de 13) y el doble de pronto, y salen muchos
   más pájaros, desde los 150 puntos. Cuenta para todo, y en el ranking la puntuación lleva la marca **DIF**.
 - **Zen**: no puedes perder (un golpe solo parpadea y corta el combo) y, con el botón **Empezar**, puedes salir en
   cualquier zona o vuelta que ya hayas alcanzado. No cuenta para nada: ni récords, ni ranking, ni monedas, ni logros, ni
@@ -249,9 +253,9 @@ Los récords se guardan por animal en el navegador (`localStorage`).
 
 ## Logros
 
-39 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
+40 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
 uno. Entre ellos: puntuaciones (500 a 7000), partidas jugadas, saltos, obstáculos y pájaros esquivados, monedas (100 y 1000), aguantar 2 minutos, uno por habilidad (doble salto del gato, escudo del perro, planeo de la gallina, deslizar del
-pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, un cruce, una fila de pollitos, una subida, una excavación y una lluvia de huevos, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, superar a 5 jefes distintos en persona, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
+pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, un cruce, una fila de pollitos, una subida, una excavación, una lluvia de huevos y una fase de memoria, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, superar a 5 jefes distintos en persona, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
 navegador (`localStorage`); los que ya cumplas al abrir el juego se marcan solos, sin avisos.
 
 ## Ajustes
@@ -376,7 +380,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v106';   // -> 'dinopixel-v107', ...
+const CACHE = 'dinopixel-v108';   // -> 'dinopixel-v109', ...
 ```
 
 Notas de instalación:
@@ -408,6 +412,7 @@ js/             el juego, dividido por temas y cargado en este orden:
   climb.js        fase especial: la subida
   dig.js          fase especial: la excavación
   eggs.js         fase especial: la lluvia de huevos
+  memo.js         fase especial: memoria
   events.js       eventos sorpresa de las vueltas
   boss.js         jefes de zona en persona
   perks.js        ventajas que se eligen al completar una vuelta

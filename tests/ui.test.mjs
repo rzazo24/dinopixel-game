@@ -76,7 +76,7 @@ try {
   await esc(); await sleep(100);
   t.check('Esc closes help', await hidden('help'));
   await click('ach-btn'); await sleep(200);
-  t.check('achievements screen: 0/39 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/39' && (await ev(`document.querySelectorAll('.ach').length`)) === 39);
+  t.check('achievements screen: 0/40 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/40' && (await ev(`document.querySelectorAll('.ach').length`)) === 40);
   await esc(); await sleep(100);
   t.check('Esc closes achievements', await hidden('ach'));
 
@@ -459,7 +459,7 @@ try {
   const n0 = await ev('__dp.music.notes'); await sleep(1000);
   t.check('music: notes keep being scheduled', (await ev('__dp.music.notes')) - n0 > 8);
   const bpmSlow = await ev('__dp.music.bpm');
-  await ev('__dp.setScore(15000)'); await sleep(700);
+  await ev('__dp.setScore(40000)'); await sleep(700);
   const bpmFast = await ev('__dp.music.bpm');
   t.check('music: tempo rises with the game speed', bpmFast > bpmSlow * 1.3, [bpmSlow, bpmFast]);
   await click('pause-btn'); await sleep(600);
@@ -529,7 +529,11 @@ try {
   await ev(`setInterval(() => { __dp.P.inv = 1e6; }, 5); window.__seen = {}; setInterval(() => __dp.o.forEach(o => (o.parts || []).forEach(p => { __seen[o.zone + ':' + p.kind] = 1; })), 30)`);
   t.check('zones: a run starts in the desert', (await ev('__dp.biome')) === 'desert');
   await ev('__dp.setScore(3000)'); await sleep(200);
-  { const sp = await ev('__dp.speed'); t.check('speed: gradual ramp, at 3000 points still well under halfway to the max', sp > 6.5 && sp < 9, sp); }
+  { const sp = await ev('__dp.speed'); t.check('speed: gradual ramp, at 3000 points still well under a quarter of the way to the max', sp > 6.9 && sp < 7.7, sp); }
+  { const at = await ev(`(() => { const mode0 = runMode, c0 = calmPts, out = [speedAt(9000), speedAt(14000), speedAt(60000)]; runMode = 'hard'; out.push(speedAt(7000)); runMode = mode0;
+      const s = score; calmPts = 700; update(0); out.push(speed === speedAt(s - 700), speedAt(-5)); calmPts = c0; update(0); return out; })()`);
+    t.check('speed: about half way at 9000 points and close to the max only much later; hard mode gets there twice as soon', at[0] > 9 && at[0] < 9.6 && at[1] < 10.6 && at[2] > 12.8 && Math.abs(at[3] - 12.24) < 0.05, at);
+    t.check('speed: points from bonus stages do not speed the run up', at[4] && at[5] === 6, at); }
   await ev('__dp.setScore(1495)'); await sleep(500);
   t.check('zones: snow from 1500, with a "Zona: Nieve" notice', (await ev('__dp.biome')) === 'snow' && (await ev('__dp.banner.text')) === 'Zona: Nieve');
   await sleep(9000);   // ~0.7 obstacles/s, some of them birds or movers
@@ -1026,7 +1030,7 @@ try {
   {
   /* ---- bonus stage: the crossing ---- */
   await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off', 1400);
-  t.check('stages: they take turns, starting with any, the same for the same seed (duels)', await ev(`(() => { const s0 = runSeed, first = {}; let ok = true; for (let s = 0; s < 300; s++) { runSeed = s; const k = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(stageKind); first[k[0]] = (first[k[0]] || 0) + 1; ok = ok && new Set(k.slice(0, 6)).size === 6 && k.slice(0, 6).join() === k.slice(6).join() && k.join() === [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(stageKind).join(); } runSeed = s0; return ok && ['maze', 'cross', 'chicks', 'climb', 'dig', 'eggs'].every((k) => first[k] > 28); })()`));
+  t.check('stages: they take turns, starting with any, the same for the same seed (duels)', await ev(`(() => { const s0 = runSeed, first = {}; let ok = true; for (let s = 0; s < 300; s++) { runSeed = s; const k = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(stageKind); first[k[0]] = (first[k[0]] || 0) + 1; ok = ok && new Set(k.slice(0, 7)).size === 7 && k.slice(0, 7).join() === k.slice(7).join() && k.join() === [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(stageKind).join(); } runSeed = s0; return ok && ['maze', 'cross', 'chicks', 'climb', 'dig', 'eggs', 'memo'].every((k) => first[k] > 22); })()`));
   await startRun('dino'); await noObstacles(); await grounded();
   await ev(`score = 2995; zoneNo = 1; bossZone = 1; boss = { zone: 'snow' }; stageKind = () => 'cross'`);
   t.check('crossing: a boss opens it', (await chrome.waitFor(`!!maze`, 4000, 10)) && (await ev(`maze.kind + maze.lives + ',' + stageN`)) === 'cross3,1');
@@ -1367,6 +1371,7 @@ try {
       maze.dir = Math.abs(to - e.x) < 0.12 ? 0 : Math.sign(to - e.x); updateMaze(1); }
     if (maze.end !== 'clear' || maze.lives < 3 || maze.pts > 1000) out.push([s, maze.end, maze.lives, maze.n, maze.pts]); } lap = 0; runSeed = s0; return out; })()`);
   t.check('eggs: 40 of them, on laps 1 to 5, can be cleared without a hit', bots.length === 0, bots);
+  t.check('stages: what they give is left out of the speed; a new run starts again from zero', await ev(`(() => { const a = calmPts, s = score; mzScore(100); const ok = calmPts === a + 100 && score === s + 100 && a > 0; reset(); const zero = calmPts === 0 && speed === START_SPEED; state = 'running'; return ok && zero; })()`));
   await ev(`startEggs(); maze.intro = 0; endMaze('time'); update = window.__up; maze.outro = 5`); await chrome.waitFor(`!maze`, 3000, 10);
   t.check('eggs: and the run goes on, protected', await ev(`state === 'running' && P.inv > 0 && obstacles.length === 0`));
   for (const [w, h] of [[1000, 560], [640, 360], [568, 320]]) {
@@ -1379,6 +1384,62 @@ try {
   for (let z = 0; z < 5; z++) { await ev(`biome = biomePrev = ${z}; startEggs(); maze.intro = 0; maze.clock = 380; maze.held = 8; maze.n = 20; maze.right = 9; maze.splats = [{ x: 4, t: 30 }]; maze.air = ['egg', 'gold', 'rock', 'coin'].map((kind, i) => ({ kind, x: 3 + i * 3, y: 5, v: 0.05, up: true }))`); await sleep(80); }   // (a drawing error would show up at the end: no JavaScript errors)
   await click('pause-btn'); await click('home'); await sleep(200); await startRun('dino');
   t.check('eggs: leaving to the menu forgets it', (await ev(`maze`)) === null);
+  await ev(`clearInterval(window.__clr)`);
+  }
+
+  {
+  /* ---- bonus stage: memory ---- */
+  await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off&stage=memo', 1400);
+  await startRun('dino'); await noObstacles(); await grounded();
+  await ev(`score = 2995; zoneNo = 1; bossZone = 1; boss = { zone: 'snow' }`);
+  t.check('memory: a boss opens it', (await chrome.waitFor(`!!maze`, 4000, 10)) && (await ev(`maze.kind + maze.lives + maze.phase`)) === 'memo3show');
+  await sleep(120);
+  t.check('memory: it says how to play, and nobody sings meanwhile', (await ev(`__dp.textBoxes.some((b) => b.t === 'Fase especial!')`)) && (await ev(`__dp.textBoxes.some((b) => /Repite la canción|Tócalos/.test(b.t))`)) && (await ev(`maze.t === 2400 && maze.k === 0 && maze.lit === -1`)));
+  const tunes = await ev(`(() => { let bad = 0; const seen = new Set(); for (let s = 0; s < 3000; s++) { const m = makeTune(courseRand(s, 3)); seen.add(m.join('')); if (m.length !== 7 || m.some((x, i) => x < 0 || x > 3 || i > 1 && m[i - 1] === x && m[i - 2] === x) || new Set(m.slice(0, 4)).size < 3) bad++; } return [bad, seen.size]; })()`);
+  t.check('memory: 3000 tunes of 7 notes, with at least 3 singers and none three times in a row; varied', tunes[0] === 0 && tunes[1] > 2000, tunes);
+  t.check('memory: the tune comes from the seed of the run (duels), and so do the swaps', await ev(`(() => { const s0 = runSeed, at = (s) => { runSeed = s; lap = 1; startMemo(); maze.intro = 0; const tune = maze.tune.join(''); let n = 0; while (maze.phase !== 'play' && n++ < 999) updateMemo(1); lap = 0; return tune + maze.who.join(''); }; const ok = at(8) === at(8) && new Set([1, 2, 3, 4, 5].map(at)).size > 3; runSeed = s0; return ok; })()`));
+  const key = (code) => ev(`document.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}', bubbles: true, cancelable: true }))`);
+  // step by step from here on (the loop is stopped). __turn: they sing until it is your turn; __right / __wrong: the key of the next note, or of another one
+  await ev(`muted = true; window.__up = update; update = () => 0; window.__sung = []; { const f = mmSing; mmSing = (s, t) => { window.__sung.push(s); f(s, t); }; }
+    window.__new = (l = 0) => { lap = l; startMemo(); lap = l; maze.intro = 0; window.__sung = []; }; window.__turn = () => { let n = 0; while (maze.phase !== 'play' && !maze.outro && n++ < 2000) updateMaze(1); return n; };
+    window.__right = () => mmPick(maze.who.indexOf(maze.tune[maze.k])); window.__wrong = () => mmPick((maze.who.indexOf(maze.tune[maze.k]) + 1) % 4); window.__round = () => { __turn(); const n = maze.round; while (maze.round === n && !maze.outro) __right(); }; 1`);
+  await ev(`__new()`); await key('ArrowLeft'); const early = await ev(`maze.lives + ',' + maze.pts`); const len = await ev(`__turn()`);
+  t.check('memory: they sing the first 3 notes in order, and taps do not count meanwhile', early === '3,0' && (await ev(`window.__sung.join() === maze.tune.slice(0, 3).join()`)) && len > 90 && len < 160, [early, len]);
+  t.check('memory: the clock only runs in your turn', await ev(`(() => { const a = maze.t; for (let i = 0; i < 30; i++) updateMaze(1); return a >= 2399 && maze.t === a - 30; })()`));
+  // keys, by place
+  await ev(`maze.tune = [0, 1, 2, 3, 0, 1, 2]`); await key('ArrowLeft'); await key('ArrowDown'); const two = await ev(`[maze.k, maze.pts, maze.lives].join()`); await key('KeyW');
+  t.check('memory: the arrow keys (or WASD) tap each place: 8 points per note, and 30 and a coin per round', two === '2,16,3' && (await ev(`[maze.round, maze.pts, maze.coins, maze.phase].join()`)) === '1,64,1,good', two);
+  await ev(`window.__sung = []; __turn()`);
+  t.check('memory: the next round is the same tune and one more', (await ev(`window.__sung.join()`)) === '0,1,2,3');
+  // touch: the whole column of each one
+  const tapAt = (i, y = 'b.top + b.h - 10') => ev(`(() => { const b = mmBox(); document.getElementById('game').dispatchEvent(new PointerEvent('pointerdown', { clientX: (b.x + b.w * (${i} + 0.5) / 4) * innerWidth / W, clientY: (${y}) * innerHeight / H, bubbles: true })); })()`);
+  await tapAt(0, '20'); const above = await ev(`maze.k`); await tapAt(0); await tapAt(1, 'b.top + 5'); await tapAt(2); await tapAt(3);
+  t.check('memory: tapping them works, anywhere in their column but not up in the score', above === 0 && (await ev(`[maze.round, maze.lives].join()`)) === '2,3', [above, await ev(`[maze.round, maze.k, maze.lives].join()`)]);
+  // mistakes
+  await ev(`__turn(); __right(); __wrong()`); const miss = await ev(`[maze.lives, maze.phase, maze.round, maze.end].join()`); await ev(`__right(); window.__sung = []; __turn()`);
+  t.check('memory: a mistake costs a heart and they sing the same again', miss === '2,bad,2,' && (await ev(`window.__sung.length`)) === 5 && (await ev(`maze.round + ',' + maze.k`)) === '2,0', miss);
+  await ev(`__wrong(); __turn(); __wrong()`); t.check('memory: without hearts it ends, not the run', (await ev(`maze.end + maze.lives`)) === 'hit0' && (await ev(`state`)) === 'running');
+  // later laps: two of them swap places before your turn, and they sing faster
+  const swap = await ev(`(() => { let ok = true, moved = 0; const slow = (__new(0), __turn()); __new(4); const quick = __turn() - MM_SWAP; for (let s = 0; s < 40; s++) { runSeed = s; __new(1); let n = 0; while (maze.phase !== 'swap' && n++ < 999) updateMaze(1); mmPick(0); ok = ok && maze.lives === 3; const from = maze.from.join(); __turn(); const diff = maze.who.filter((w, i) => w !== +from.split(',')[i]).length; ok = ok && diff === 2 && new Set(maze.who).size === 4; moved += diff; __right(); ok = ok && maze.k === 1; } lap = 0; return [ok, moved, quick < slow - 15].join(); })()`);
+  t.check('memory: from the second lap two swap places before your turn (what counts is who sang); and it is quicker every lap', swap === 'true,80,true', swap);
+  t.check('memory: not in the first lap', await ev(`(() => { __new(0); __turn(); return maze.who.join() === '0,1,2,3'; })()`));
+  // the end, the clock
+  await ev(`delete ach.memo; stats.memos = 0; __new(); window.__b = stats.bonus; for (let i = 0; i < 5; i++) __round()`);
+  t.check('memory: the 5 rounds clear it (+250, 25 coins, "Buen oído")', (await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.memos, !!__dp.ach.memo, maze.coins].join()`)) === 'clear,650,25,1,true,5', await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.memos, maze.coins].join()`));
+  await ev(`__new(); __turn(); maze.t = 0.5; updateMaze(1)`); t.check('memory: it also ends when the time is up', (await ev(`maze.end`)) === 'time');
+  await ev(`startMemo(); maze.intro = 0; endMaze('time'); update = window.__up; maze.outro = 5`); await chrome.waitFor(`!maze`, 3000, 10);
+  t.check('memory: and the run goes on, protected', await ev(`state === 'running' && P.inv > 0 && obstacles.length === 0`));
+  for (const [w, h] of [[1000, 560], [640, 360], [568, 320]]) {
+    await chrome.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(150);
+    const clashes = `(() => { const T = __dp.textBoxes, bad = []; T.forEach((p, i) => { if (p.x < 0 || p.x + p.w > __dp.W || p.y + p.h > __dp.H) bad.push(p.t); T.slice(i + 1).forEach((q) => { if (p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y) bad.push(p.t + ' / ' + q.t); }); }); return bad; })()`;
+    await ev(`lap = 1; startMemo(); lap = 0`); await sleep(120); const clash = await ev(clashes);
+    await ev(`startMemo(); maze.intro = 0; mmPhase('play', 0)`); await sleep(120); clash.push(...(await ev(clashes)), ...(await ev(`(() => { const b = mmBox(); return b.x > insetL + 40 && b.x + b.w <= W && b.top + b.h <= H && b.w / 4 > 60 && b.h > 80 ? [] : [JSON.stringify(b)]; })()`)));
+    t.check(`memory ${w}x${h}: the texts fit and do not overlap, and the singers are big enough to tap`, clash.length === 0, clash);
+  }
+  await chrome.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 560, deviceScaleFactor: 1, mobile: false });
+  for (let z = 0; z < 5; z++) { await ev(`lap = 1; biome = biomePrev = ${z}; startMemo(); maze.intro = 0; maze.k = 9; maze.wait = 0; ${['', 'updateMemo(1)', "mmPhase('play', 0); mmPick(maze.who.indexOf(maze.tune[0]))", "mmPhase('play', 0); mmPick((maze.tune[0] + 1) % 4)", "mmPhase('good', 40)"][z]}; lap = 0`); await sleep(80); }   // (a drawing error would show up at the end: no JavaScript errors)
+  await click('pause-btn'); await click('home'); await sleep(200); await startRun('dino');
+  t.check('memory: leaving to the menu forgets it', (await ev(`maze`)) === null);
   await ev(`clearInterval(window.__clr)`);
   }
 

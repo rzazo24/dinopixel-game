@@ -28,8 +28,9 @@ There is only one action: **jump** (hold to jump higher), and in the air you can
 moment before landing is remembered and happens on touchdown. Passing **very close** to an obstacle without touching
 it gives **+20 points** (*Close!*), and the screen shakes when a shield breaks or you crash. Jump over ground obstacles and low and middle birds (the
 middle ones a bit higher); you can run under high birds without doing anything. Day turns to night every 700
-points, and the speed grows with the score: fast at first and then more and more slowly, getting close to the
-maximum around four minutes into a run (half of the increase arrives at about a minute and a half).
+points, and the speed grows with the score: fast at first and then more and more slowly. Without combos, half of the
+increase arrives at about three minutes and nearly all of it at about seven and a half; with good combos, in roughly half that time. Points from
+bonus stages do not speed the run up: you come back at the speed you had.
 
 **Moving obstacles:** from 800 points, about 1 in 4 ground obstacles moves faster than the ground, so it arrives
 sooner: a bouncing **tumbleweed** (desert), a **snowball** (snow), a **car** (city), a bouncing **coconut**
@@ -66,7 +67,7 @@ the score moves at its own pace up to the end of the zone; in return, the prize 
 your combo. In a duel, its attacks are the same for both.
 
 **Bonus stages:** beating the second zone's boss (3000 points) stops the run and takes you into a minigame. Later another one comes after a
-boss, with at least 2 minutes of running between them. There are six and they **take turns** (the first one is random). They last 40 seconds, clearing one gives
+boss, with at least 2 minutes of running between them. There are seven and they **take turns** (the first one is random). They last 40 seconds, clearing one gives
 **+250 points and 25 coins**, and if you get caught or time runs out, the run goes on and you keep what you got. In a duel they are the same for both.
 
 - **Maze**: swipe (or use the arrow keys / WASD) through the corridors eating crumbs (5 points) and coins while birds chase you; a star scares them for 7
@@ -87,8 +88,11 @@ boss, with at least 2 minutes of running between them. There are six and they **
 - **Rain of eggs**: the hens on the beam lay eggs (the one about to lay shakes) and you catch them with the basket, sliding your finger sideways (or with the
   arrow keys / A and D). They only count (15 points each) once left in one of the two nests, on the sides; you have to gather 24. The basket holds 8, and golden
   ones are worth 3. Rocks take one of your 3 lives and break the eggs you carry. Every lap everything falls faster and there are more rocks.
+- **Memory**: four animals, each with its colour and its note, sing in turns and you repeat the tune by tapping them in the same order (or with ← ↓ ↑ →, from
+  left to right). There are 5 rounds: the first one has 3 notes and each one adds another to the same tune (8 points per note, and 30 plus a coin per round). A
+  mistake takes one of your 3 lives and they sing it again. The clock only runs in your turn. From the second lap, two of them swap places right before your turn, and every lap they sing faster.
 
-To try a particular one: `?stage=maze`, `?stage=cross`, `?stage=chicks`, `?stage=climb`, `?stage=dig` or `?stage=eggs` in the address makes it always that one.
+To try a particular one: `?stage=maze`, `?stage=cross`, `?stage=chicks`, `?stage=climb`, `?stage=dig`, `?stage=eggs` or `?stage=memo` in the address makes it always that one.
 
 **Coins and items:** coins give 10 points and appear in an arc over some cacti (you grab them by jumping) or in a
 row after an obstacle, at ground level or up high. From 400 points a **shield** (takes one hit, with any animal;
@@ -219,7 +223,7 @@ the next, it reloads by itself on returning to the menu when the season has chan
 **Mode** button in the menu (remembered on each device):
 
 - **Normal**: the usual game.
-- **Hard**: starts faster (7.5 instead of 6), reaches a higher top speed (15 instead of 13) and has many more birds,
+- **Hard**: starts faster (7.5 instead of 6), reaches a higher top speed (15 instead of 13) in half the time and has many more birds,
   from 150 points. It counts for everything, and its scores carry a **HARD** mark in the ranking.
 - **Zen**: you cannot lose (a hit only blinks and breaks the combo) and, with the **Start** button, you can begin in
   any zone or lap you have already reached. Nothing counts: no records, ranking, coins, achievements or missions. It's for
@@ -245,11 +249,11 @@ Records are saved per animal in the browser (`localStorage`).
 
 ## Achievements
 
-39 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
+40 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
 progress of each one. Among them: scores (500 to 7000), runs played, jumps, obstacles and birds dodged, coins (100
 and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide),
 1500 with every animal, unlocking all 9, reaching the top 3 of the ranking, being number 1 of the week, completing 7
-daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, a crossing, a line of chicks, a climb, a dig and a rain of eggs, getting through the 4 surprise events, choosing 5 different perks, beating 5 different bosses in person, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
+daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, a crossing, a line of chicks, a climb, a dig, a rain of eggs and a memory stage, getting through the 4 surprise events, choosing 5 different perks, beating 5 different bosses in person, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
 open the game are marked by themselves, without notices.
 
 ## Settings
@@ -377,7 +381,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v106';   // -> 'dinopixel-v107', ...
+const CACHE = 'dinopixel-v108';   // -> 'dinopixel-v109', ...
 ```
 
 Install notes:
@@ -409,6 +413,7 @@ js/             the game, split by topic and loaded in this order:
   climb.js        bonus stage: the climb
   dig.js          bonus stage: the dig
   eggs.js         bonus stage: the rain of eggs
+  memo.js         bonus stage: memory
   events.js       surprise events of the laps
   boss.js         zone bosses in person
   perks.js        perks chosen after each lap

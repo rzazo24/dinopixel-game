@@ -5,8 +5,8 @@
 /* ---------- bonus stages ---------- */
 // Beating the second zone's boss (3000 points) opens one, and later any boss after MZ_EVERY seconds of running. The run waits meanwhile:
 // nothing there can end it. They take turns, starting with either; whichever is on lives in `maze`, and its kind says which one it is.
-const STAGES = { maze: () => startMaze(), cross: () => startCross(), chicks: () => startChicks(), climb: () => startClimb(), dig: () => startDig(), eggs: () => startEggs() }, STAGE_IDS = Object.keys(STAGES);
-const STAGE_ONLY = (location.search.match(/[?&]stage=(\w+)/) || [])[1];   // ?stage=maze|cross|chicks|climb|dig|eggs: always that one, to try it out
+const STAGES = { maze: () => startMaze(), cross: () => startCross(), chicks: () => startChicks(), climb: () => startClimb(), dig: () => startDig(), eggs: () => startEggs(), memo: () => startMemo() }, STAGE_IDS = Object.keys(STAGES);
+const STAGE_ONLY = (location.search.match(/[?&]stage=(\w+)/) || [])[1];   // ?stage=maze|cross|chicks|climb|dig|eggs|memo: always that one, to try it out
 function stageKind(n) { return STAGE_IDS.includes(STAGE_ONLY) ? STAGE_ONLY : STAGE_IDS[(n + ((courseRand(runSeed, 7e6)() * STAGE_IDS.length) | 0)) % STAGE_IDS.length]; }
 function startStage() { STAGES[stageKind(stageN++)](); }
 function enterStage(o) {
@@ -78,11 +78,11 @@ function sideMove(dt, key, finger) {                     // key, finger: cells p
   e.x = Math.max(0.5, Math.min(maze.cols - 0.5, e.x + vx));
   e.go = Math.abs(vx) > 0.01; if (e.go) e.face = Math.sign(vx);
 }
-function mazeDir(dx, dy) { if (maze && !maze.outro && maze.kind === 'maze') return mzPress(dx, dy); if (maze && !maze.outro && maze.kind === 'chicks') return ckDir(dx, dy); if (maze && maze.kind === 'dig') return dgPress(dx, dy); if (sideways()) { if (dx) maze.dir = dx; return; } if (maze && !maze.outro && !(maze.kind === 'cross' && (maze.intro > 0 || maze.slide > 0))) maze.want = [dx, dy]; }   // (in the crossing, a press too early would be a hop onto the road)
+function mazeDir(dx, dy) { if (maze && !maze.outro && maze.kind === 'maze') return mzPress(dx, dy); if (maze && !maze.outro && maze.kind === 'chicks') return ckDir(dx, dy); if (maze && maze.kind === 'dig') return dgPress(dx, dy); if (maze && maze.kind === 'memo') return mmPick(dx < 0 ? 0 : dy > 0 ? 1 : dy < 0 ? 2 : 3); if (sideways()) { if (dx) maze.dir = dx; return; } if (maze && !maze.outro && !(maze.kind === 'cross' && (maze.intro > 0 || maze.slide > 0))) maze.want = [dx, dy]; }   // (in the crossing, a press too early would be a hop onto the road)
 const mzOpen = (x, y) => !!(maze.open[y] && maze.open[y][x]);
 const mzPos = (e) => [e.x + e.dx * e.p, e.y + e.dy * e.p];
 function mzPop(text, color) { const [x, y] = mzPos(maze.me); maze.pops.push({ text, color, x, y, t: 50 }); }
-function mzScore(n) { score += n; maze.pts += n; }
+function mzScore(n) { score += n; maze.pts += n; calmPts += n; }
 
 function mazeEat(x, y) {
   const f = maze.food[y][x];
@@ -174,6 +174,7 @@ function updateMaze(dt) {
   if (maze.kind === 'climb') return updateClimb(dt);
   if (maze.kind === 'dig') return updateDig(dt);
   if (maze.kind === 'eggs') return updateEggs(dt);
+  if (maze.kind === 'memo') return updateMemo(dt);
   if (maze.scare > 0) maze.scare -= dt;
   mzPlayer(dt);
   if (maze.outro) return;
@@ -197,6 +198,7 @@ function drawMaze() {
   if (maze.kind === 'climb') return drawClimb();
   if (maze.kind === 'dig') return drawDig();
   if (maze.kind === 'eggs') return drawEggs();
+  if (maze.kind === 'memo') return drawMemo();
   const wall = mix(BIOMES[biome].day.hill2 || DAY.hill2, '#1b1b3a', 0.35), dark = mix(wall, '#000000', 0.35), lite = mix(wall, '#ffffff', 0.25), floor = '#12132b';
   ctx.fillStyle = mix(floor, '#000000', 0.35); ctx.fillRect(0, 0, W, H);
   const top = 50, c = Math.max(8, Math.floor(Math.min((H - top - 8) / MZ_ROWS, (W - insetL - insetR - 16) / MZ_COLS)));
