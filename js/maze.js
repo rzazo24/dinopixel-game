@@ -62,7 +62,7 @@ function startMaze() {
   const zn = Math.floor(score / BIOME_LEN), m = makeMaze(courseRand(runSeed, 1e6 + zn));   // same maze for both sides of a duel
   const birds = [[19, 5], [19, 1], [19, 9]].slice(0, lap ? 3 : 2);   // a third bird from the second lap
   enterStage({
-    kind: 'maze', ...m, left: m.food.flat().filter(Boolean).length, scare: 0,
+    kind: 'maze', turns: [], askedAt: -99, came: null, ...m, left: m.food.flat().filter(Boolean).length, scare: 0,
     me: { x: 1, y: 5, dx: 0, dy: 0, p: 0, face: 1 },
     birds: birds.map(([x, y], i) => ({ x, y, hx: x, hy: y, dx: 0, dy: 0, p: 0, i, wait: i * 90 })),
   });
@@ -78,7 +78,7 @@ function sideMove(dt, key, finger) {                     // key, finger: cells p
   e.x = Math.max(0.5, Math.min(maze.cols - 0.5, e.x + vx));
   e.go = Math.abs(vx) > 0.01; if (e.go) e.face = Math.sign(vx);
 }
-function mazeDir(dx, dy) { if (maze && !maze.outro && maze.kind === 'chicks') return ckDir(dx, dy); if (maze && maze.kind === 'dig') return dgPress(dx, dy); if (sideways()) { if (dx) maze.dir = dx; return; } if (maze && !maze.outro && !(maze.kind === 'cross' && (maze.intro > 0 || maze.slide > 0))) maze.want = [dx, dy]; }   // (in the crossing, a press too early would be a hop onto the road)
+function mazeDir(dx, dy) { if (maze && !maze.outro && maze.kind === 'maze') return mzPress(dx, dy); if (maze && !maze.outro && maze.kind === 'chicks') return ckDir(dx, dy); if (maze && maze.kind === 'dig') return dgPress(dx, dy); if (sideways()) { if (dx) maze.dir = dx; return; } if (maze && !maze.outro && !(maze.kind === 'cross' && (maze.intro > 0 || maze.slide > 0))) maze.want = [dx, dy]; }   // (in the crossing, a press too early would be a hop onto the road)
 const mzOpen = (x, y) => !!(maze.open[y] && maze.open[y][x]);
 const mzPos = (e) => [e.x + e.dx * e.p, e.y + e.dy * e.p];
 function mzPop(text, color) { const [x, y] = mzPos(maze.me); maze.pops.push({ text, color, x, y, t: 50 }); }
@@ -105,22 +105,41 @@ function leaveMaze() {                                   // back to the run: a c
   maze = null; mazeAt = runTime; P.inv = Math.max(P.inv, 90); distSince = 0; gap = 420; jumpHeld = false;
 }
 function mzTurn(e) { e.x += e.dx; e.y += e.dy; e.dx = -e.dx; e.dy = -e.dy; e.p = 1 - e.p; }   // half way along: go back
+// Turns are asked for ahead of time and wait in line (up to MZ_AHEAD): each one is taken at the first way there is. Two quick ones are both done, in order;
+// a later one (MZ_QUICK frames) means you changed your mind and replaces them. And one asked for just after going past its way still counts.
+const MZ_AHEAD = 3, MZ_QUICK = 40, MZ_LATE = 0.6;
+function mzPress(dx, dy) {
+  const e = maze.me, q = maze.turns, is = (d, x, y) => !!d && d[0] === x && d[1] === y;
+  if (flapT - maze.askedAt > MZ_QUICK) q.length = 0;
+  if (q.length && is(q[q.length - 1], -dx, -dy)) q.pop();  // up and then down: you meant down
+  if (is(q[q.length - 1] || (e.dx || e.dy ? [e.dx, e.dy] : null), dx, dy)) return;   // already on it (a long swipe says it many times)
+  maze.askedAt = flapT;
+  if (!q.length && (e.dx || e.dy)) {
+    if (is([e.dx, e.dy], -dx, -dy)) return mzTurn(e);    // back the way you came, at once
+    if (e.p < MZ_LATE && is(maze.came, e.dx, e.dy) && mzOpen(e.x + dx, e.y + dy)) mzTurn(e);   // straight past the way a moment ago: back to it
+  }
+  if (q.length === MZ_AHEAD) q.pop();
+  q.push([dx, dy]);
+}
+function mzWay() {                                       // on a cell: where to go next; false: it stops
+  const e = maze.me, q = maze.turns, on = (e.dx || e.dy) && mzOpen(e.x + e.dx, e.y + e.dy);
+  maze.came = e.dx || e.dy ? [e.dx, e.dy] : null;
+  while (q.length) {
+    if (mzOpen(e.x + q[0][0], e.y + q[0][1])) { [e.dx, e.dy] = q.shift(); return true; }
+    if (on) return true;                                 // not here: maybe at the next one
+    q.shift();                                           // the end of the corridor and no way there: on to the next one
+  }
+  if (!on) e.dx = e.dy = 0;
+  return on;
+}
 function mzPlayer(dt) {
-  const e = maze.me, w = maze.want;
-  if (w && (e.dx || e.dy) && w[0] === -e.dx && w[1] === -e.dy) { mzTurn(e); maze.want = null; }
+  const e = maze.me;
   let left = MZ_SPEED * dt;
-  while (left > 0 && !maze.outro) {
-    if (!e.dx && !e.dy) {                                // on a cell: take the direction asked for as soon as there is a way
-      const go = maze.want && mzOpen(e.x + maze.want[0], e.y + maze.want[1]) ? maze.want : null;
-      if (!go) return;
-      [e.dx, e.dy] = go; maze.want = null;
-    }
+  if (!e.dx && !e.dy) mzWay();
+  while (left > 0 && !maze.outro && (e.dx || e.dy)) {
     const step = Math.min(left, 1 - e.p); e.p += step; left -= step;
     if (e.p < 1 - 1e-9) break;
-    e.x += e.dx; e.y += e.dy; e.p = 0; mazeEat(e.x, e.y);
-    const q = maze.want;
-    if (q && mzOpen(e.x + q[0], e.y + q[1])) { [e.dx, e.dy] = q; maze.want = null; }
-    else if (!mzOpen(e.x + e.dx, e.y + e.dy)) { e.dx = 0; e.dy = 0; }
+    e.x += e.dx; e.y += e.dy; e.p = 0; mazeEat(e.x, e.y); mzWay();
   }
   if (e.dx) e.face = e.dx;
 }

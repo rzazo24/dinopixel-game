@@ -73,6 +73,7 @@ otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay seis 
 
 - **Laberinto**: deslizando el dedo (o con las flechas / WASD) recorres los pasillos comiendo migas (5 puntos) y monedas mientras te persiguen pájaros; una
   estrella los asusta 7 segundos y te deja atraparlos (50 puntos cada uno). Se genera al momento y desde la segunda vuelta hay un pájaro más.
+  Los giros se pueden pedir por adelantado, hasta 3 seguidos, y uno pedido justo después de pasar el cruce también vale.
 - **Cruce**: 3 tramos de carriles por los que pasa el obstáculo móvil de la zona (coches, bolas de nieve, cocos...). Tocar avanza un paso y deslizar te mueve
   en esa dirección (o flechas / WASD, y espacio para avanzar). Tienes 3 vidas: cada golpe te devuelve a la última franja segura. Cada fila nueva da 10 puntos
   y cada tramo, 50. En cada vuelta el tráfico va más rápido.
@@ -375,7 +376,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v105';   // -> 'dinopixel-v106', ...
+const CACHE = 'dinopixel-v106';   // -> 'dinopixel-v107', ...
 ```
 
 Notas de instalación:

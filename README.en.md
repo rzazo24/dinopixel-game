@@ -71,6 +71,7 @@ boss, with at least 2 minutes of running between them. There are six and they **
 
 - **Maze**: swipe (or use the arrow keys / WASD) through the corridors eating crumbs (5 points) and coins while birds chase you; a star scares them for 7
   seconds and lets you catch them (50 points each). It is generated on the spot, and from the second lap there is one more bird.
+  Turns can be asked for ahead of time, up to 3 in a row, and one asked for just after passing its corridor counts too.
 - **Crossing**: 3 stretches of lanes with the zone's moving obstacle on them (cars, snowballs, coconuts...). A tap goes one step forward and a swipe moves you
   that way (or arrow keys / WASD, and space to go forward). You have 3 lives: each hit sends you back to the last safe strip. Each new row gives 10 points and
   each stretch 50. Traffic gets faster every lap.
@@ -376,7 +377,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v105';   // -> 'dinopixel-v106', ...
+const CACHE = 'dinopixel-v106';   // -> 'dinopixel-v107', ...
 ```
 
 Install notes:

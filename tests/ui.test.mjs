@@ -961,14 +961,32 @@ try {
   t.check('maze: the pause stops its clock', (await ev(`__dp.maze.t`)) === tp); await click('resume');
   // swipes, without lifting the finger
   const swipe = (type, x, y) => ev(`document.getElementById('game').dispatchEvent(new PointerEvent('${type}', { clientX: ${x}, clientY: ${y}, bubbles: true }))`);
-  await ev(`(() => { const e = __dp.maze.me; e.x = 1; e.y = 5; e.dx = e.dy = e.p = 0; __dp.maze.want = null; })()`);
+  await ev(`(() => { const e = __dp.maze.me; e.x = 1; e.y = 5; e.dx = e.dy = e.p = 0; __dp.maze.turns = []; })()`);
   await swipe('pointerdown', 300, 300); await swipe('pointermove', 300, 310);
-  const small = await ev(`__dp.maze.want`);
-  const seenDirs = await ev(`(() => { const c = document.getElementById('game'), at = (x, y) => { c.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, bubbles: true })); return String(__dp.maze.want); }; return [at(340, 305), at(335, 350), at(290, 345), at(292, 300)]; })()`);
+  const small = await ev(`__dp.maze.turns.length`);
+  const seenDirs = await ev(`(() => { const c = document.getElementById('game'), at = (x, y) => { c.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, bubbles: true })); return String(__dp.maze.turns.pop()); }; return [at(340, 305), at(335, 350), at(290, 345), at(292, 300)]; })()`);
   await swipe('pointerup', 292, 300);
-  t.check('maze: swipes choose the way, one after another', small === null && seenDirs.join(' ') === '1,0 0,1 -1,0 0,-1', [small, seenDirs]);
+  t.check('maze: swipes choose the way, one after another', small === 0 && seenDirs.join(' ') === '1,0 0,1 -1,0 0,-1', [small, seenDirs]);
+  // turning, step by step (the loop is stopped) in a grid of corridors where every way is open: a cell with odd x and y every 20 frames
+  await ev(`window.__up = update; update = () => 0; window.__at = () => [maze.me.x + maze.me.dx * maze.me.p, maze.me.y + maze.me.dy * maze.me.p].map((v) => +v.toFixed(2)).join();
+    window.__walk = (x, y, dx, dy, steps, shut = []) => { startMaze(); maze.intro = 0; maze.birds = []; maze.left = 1e9; maze.open = maze.open.map((r, j) => r.map((_, i) => i > 0 && j > 0 && i < MZ_COLS - 1 && j < MZ_ROWS - 1 && (i % 2 === 1 || j % 2 === 1) && !shut.includes(i + ',' + j)));
+      Object.assign(maze.me, { x, y, dx, dy, p: 0 }); maze.came = [dx, dy]; const out = []; steps.forEach((s) => { if (typeof s === 'number') for (let i = 0; i < s; i++) updateMaze(1); else mazeDir(...s); }); return __at(); }; 1`);
+  const walk = (...a) => ev(`__walk(...${JSON.stringify(a)})`), U = [0, -1], D = [0, 1], R = [1, 0], Lf = [-1, 0];
+  t.check('maze: two quick turns are both done, one after the other', (await walk(3, 5, 1, 0, [10, U, 3, R, 47])) === '7,3', await ev(`__at()`));
+  t.check('maze: ...and three', (await walk(3, 5, 1, 0, [10, U, 3, R, 3, U, 64])) === '7,1', await ev(`__at()`));
+  t.check('maze: ...and also a turn round (up and back)', (await walk(7, 5, 1, 0, [10, U, 3, Lf, 47])) === '7,3', await ev(`__at()`));
+  t.check('maze: the first one waits for its way, and the second one for the first', (await walk(3, 5, 1, 0, [10, U, 3, R, 67], ['5,4'])) === '9,3', await ev(`__at()`));
+  t.check('maze: a later one replaces the one still waiting (keep straight on)', (await walk(3, 5, 1, 0, [8, U, 45, R, 37], ['5,4', '7,4'])) === '12,5', await ev(`__at()`));
+  t.check('maze: up and then down means down', (await walk(3, 5, 1, 0, [8, U, 3, D, 29])) === '5,7', await ev(`__at()`));
+  t.check('maze: insisting the way you go cancels nothing nor waits', (await walk(3, 5, 1, 0, [5, R, 3, U, 32])) === '5,3' && (await ev(`maze.turns.length`)) === 0, await ev(`__at()`));
+  t.check('maze: a turn asked for just after its way still counts', (await walk(3, 5, 1, 0, [25, U, 25])) === '5,3', await ev(`__at()`));
+  t.check('maze: ...but not much later: then it is for the next one', (await walk(3, 5, 1, 0, [28, U, 32])) === '7,3', await ev(`__at()`));
+  t.check('maze: ...nor just after turning: it is the second turn', (await walk(3, 5, 1, 0, [18, U, 5, R, 37])) === '7,3', await ev(`__at()`));
+  t.check('maze: with no way at the end of a corridor, the next one asked for', (await walk(17, 5, 1, 0, [10, U, 3, Lf, 17], ['19,4'])) === '18,5', await ev(`__at()`));
+  t.check('maze: at a wall it stops until told', (await walk(17, 5, 1, 0, [60])) === '19,5' && (await ev(`!maze.me.dx && !maze.me.dy`)) && (await ev(`mazeDir(0, 1); for (let i = 0; i < 20; i++) updateMaze(1); __at()`)) === '19,7', await ev(`__at()`));
+  await ev(`update = window.__up; startMaze()`); await calm();
   // a star scares the birds: catching one gives 50 points
-  await ev(`(() => { const m = __dp.maze, e = m.me, b = m.birds[0]; m.want = null; e.x = 1; e.y = 5; e.dx = e.dy = e.p = 0; m.scare = 400; b.wait = 0; b.x = 1; b.y = 5; b.dx = b.dy = b.p = 0; window.__p0 = m.pts; })()`); await sleep(120);
+  await ev(`(() => { const m = __dp.maze, e = m.me, b = m.birds[0]; m.turns = []; e.x = 1; e.y = 5; e.dx = e.dy = e.p = 0; m.scare = 400; b.wait = 0; b.x = 1; b.y = 5; b.dx = b.dy = b.p = 0; window.__p0 = m.pts; })()`); await sleep(120);
   t.check('maze: a scared bird can be caught (+50) and goes back to its corner', (await ev(`__dp.maze.pts - window.__p0`)) === 50 && (await ev(`__dp.maze.birds[0].wait`)) > 0 && (await ev(`__dp.maze.birds[0].x`)) === 19 && !(await ev(`__dp.maze.end`)));
   // caught: the stage ends, not the run
   await ev(`(() => { const m = __dp.maze, b = m.birds[0]; m.scare = 0; b.wait = 0; b.x = 1; b.y = 5; b.dx = b.dy = b.p = 0; })()`);
@@ -989,7 +1007,7 @@ try {
   // clearing it
   await ev(`__dp.startMaze()`); await calm();
   const bonus0 = await ev(`__dp.stats.bonus`), pt0 = await ev(`(() => { const m = __dp.maze; const up = m.open[4][1]; m.food.forEach((r) => r.fill(null)); m.food[up ? 4 : 6][1] = 'crumb'; m.left = 1; return m.pts; })()`);
-  await key(way); await ev(`__dp.maze.want = __dp.maze.open[4][1] ? [0, -1] : [0, 1]`);
+  await key(way); await ev(`__dp.maze.turns = [__dp.maze.open[4][1] ? [0, -1] : [0, 1]]`);
   t.check('maze: eating everything clears it (+250, 25 coins, "Explorador")', (await chrome.waitFor(`__dp.maze && __dp.maze.end === 'clear'`, 4000, 20)) && (await ev(`__dp.maze.pts`)) === pt0 + 255 && (await ev(`__dp.stats.bonus`)) === bonus0 + 25 && (await ev(`!!__dp.ach.maze`)));
   await ev(`__dp.startMaze()`); await calm(); await ev(`__dp.maze.t = 3`);
   t.check('maze: it also ends when the time is up', await chrome.waitFor(`__dp.maze && __dp.maze.end === 'time'`, 3000, 20));
@@ -1258,7 +1276,7 @@ try {
   t.check('dig: after a hit, a moment of protection', await ev(`(() => { __dig([[8, 2]], {}, 8, 3); maze.safe = 200; __go(80); return maze.lives === 3; })()`));
   await ev(`__dig([[8, 2]], {}, 8, 3); maze.lives = 1; __go(80)`); t.check('dig: without hearts it ends, not the run', (await ev(`maze.end + maze.lives`)) === 'hit0' && (await ev(`state`)) === 'running');
   // the mole
-  await ev(`lap = 1; startDig()`); t.check('dig: a mole comes from the second lap on, along a row without rocks', await ev(`maze.mole.warn > DG_WARN && !maze.rocks.some((o) => o.y === maze.mole.y)`)); await ev(`lap = 0`);
+  t.check('dig: a mole comes from the second lap on, along a row without rocks', await ev(`(() => { const s0 = runSeed, rows = new Set(); let ok = true; lap = 1; for (let s = 0; s < 500; s++) { runSeed = s; startDig(); rows.add(maze.mole.y); ok = ok && maze.mole.warn > DG_WARN && !maze.rocks.some((o) => o.y === maze.mole.y); } lap = 0; runSeed = s0; return ok && rows.size > 5; })()`));
   const mole = await ev(`(() => { __dig([[3, 3]], { [4 * DG_COLS + 5]: 'bone' }, 8, 0); maze.mole = { dir: 1, y: 4, x: -1, warn: 20 }; __go(15); const a = maze.mole.x; __go(120); return [a, maze.open[4][2], maze.open[4][5], !!maze.food[4 * DG_COLS + 5], maze.rocks.length ? maze.rocks[0].shake > 0 : 'fell', maze.lives].join(); })()`);
   t.check('dig: it warns, digs its way round the fossils and leaves rocks without support', mole === '-1,true,false,true,true,3' || mole === '-1,true,false,true,fell,3', mole);
   t.check('dig: touching it costs a heart', await ev(`(() => { __dig([], {}, 8, 4); maze.mole = { dir: 1, y: 4, x: 5, warn: 0 }; __go(60); return maze.lives === 2; })()`));
