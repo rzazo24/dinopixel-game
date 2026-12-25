@@ -77,7 +77,8 @@ you into a minigame; when it is over you come back out of it and the run goes on
   that way (or arrow keys / WASD, and space to go forward). You have 3 lives: each hit sends you back to the last safe strip. Each new row gives 10 points and
   each stretch 50. Traffic gets faster every lap.
 - **Line of chicks**: swipe (or use the arrow keys / WASD) to gather 20 chicks (20 points each), which follow you in a line; the more you have, the faster you
-  go. Step on the line and the chicks from there on run away and must be gathered again. From the second lap a red bird crosses the yard (a **!** shows where)
+  go. Step on the line and the chicks from there on run away and must be gathered again. You can ask for up to three turns ahead, one asked for
+  slightly late still counts, and if you ask to go back your animal goes round on its own without stepping on the line. From the second lap a red bird crosses the yard (a **!** shows where)
   and breaks the line too.
 - **Climb**: seen from the side. Your animal jumps on its own and you slide your finger sideways (or use the arrow keys / A and D) to go from platform to
   platform up to 70 metres (6 points each) while the lava rises. Blue ones move, brown ones break when you step on them (and grow back) and springs throw you
@@ -381,7 +382,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v109';   // -> 'dinopixel-v110', ...
+const CACHE = 'dinopixel-v110';   // -> 'dinopixel-v111', ...
 ```
 
 Install notes:

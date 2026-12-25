@@ -21,8 +21,8 @@ function makeYard(r, hard) {                             // things to go round, 
 function startChicks() {
   const r = courseRand(runSeed, 9e6 + Math.floor(score / BIOME_LEN));
   enterStage({
-    kind: 'chicks', r, blocks: makeYard(r, lap), n: 0, best: 0, body: [], out: [], food: [], turns: [], dir: [1, 0], bird: null,
-    me: { x: 2, y: CK_ROWS >> 1, dx: 0, dy: 0, p: 0, face: 1 },
+    kind: 'chicks', r, blocks: makeYard(r, lap), n: 0, best: 0, body: [], out: [], food: [], turns: [], dir: [1, 0], askedAt: -99, came: null, bird: null,
+    me: { x: 2, y: CK_ROWS >> 1, dx: 0, dy: 0, p: 0, face: 1, ox: 0, oy: 0 },
   });
   for (let i = 0; i < 4; i++) maze.food.push(ckSpot());
   ckFill();
@@ -38,21 +38,57 @@ function ckSpot() {                                      // a free cell, not rig
 }
 function ckFill() { while (maze.out.length < CK_OUT && maze.n + maze.out.length < CK_GOAL) maze.out.push({ ...ckSpot(), t: 0 }); }
 const ckBird = () => { const dir = maze.r() < 0.5 ? 1 : -1; return { dir, y: (maze.r() * CK_ROWS) | 0, x: dir > 0 ? -1 : CK_COLS, warn: CK_WARN + 30 * Math.max(0, 5 - lap) }; };
-function ckDir(dx, dy) {                                 // up to two turns ahead: a quick U-turn is two presses
-  const q = maze.turns, last = q[q.length - 1] || (maze.me.dx || maze.me.dy ? maze.dir : [0, 0]);
-  if (q.length < 2 && (last[0] !== dx || last[1] !== dy)) q.push([dx, dy]);
+// Turning. Turns asked for ahead of time wait in line (up to MZ_AHEAD) and are done in order; the opposite of the last one replaces it. One asked for just
+// after passing a cell still counts there: the corner is cut (e.ox, e.oy: what is left to slide). When in doubt, the cell with a chick or a coin that way wins.
+const CK_LATE = 0.2, CK_DOUBT = [0.05, 0.6];            // how far past a cell a turn still counts, and where what lies that way decides
+const ckFree = (x, y) => ckOpen(x, y) && !maze.body.some((b, i) => i < maze.n - 1 && b.x === x && b.y === y);   // (the last one will have moved on)
+function ckSees(x, y, dx, dy) {                          // what there is from a cell on: [2 a chick, 1 a coin, 0 nothing; free cells]
+  let best = 0, n = 0;
+  while (ckFree(x += dx, y += dy)) { n++; if (maze.out.some((o) => o.x === x && o.y === y && o.t <= 0)) best = 2; else if (!best && maze.food.some((o) => o.x === x && o.y === y)) best = 1; }
+  return [best, n];
 }
-function ckTurn() {                                      // on a cell: where to go next. Not back over the line, nor into something; false: it stops
-  const e = maze.me, [bx, by] = maze.dir;
-  while (maze.turns.length) {
-    const [dx, dy] = maze.turns.shift();
-    if (maze.n && dx === -bx && dy === -by || !ckOpen(e.x + dx, e.y + dy)) continue;
-    e.dx = dx; e.dy = dy; maze.dir = [dx, dy]; if (dx) e.face = dx;
-    return true;
+function ckSide(x, y, dx, dy) {                          // turning back takes two turns: which side first (the one with a chick that way, or with more room), or null
+  const worth = ([a, b]) => { const [best, n] = ckSees(x + a, y + b, dx, dy); return best * 100 + n; };
+  return MZ_DIRS.filter(([a, b]) => a * dx + b * dy === 0 && ckFree(x + a, y + b) && ckFree(x + a + dx, y + b + dy)).sort((p, q) => worth(q) - worth(p))[0] || null;
+}
+function ckGo(d) { const e = maze.me; [e.dx, e.dy] = maze.dir = [d[0], d[1]]; if (e.dx) e.face = e.dx; }
+function ckLate(dx, dy, back) {                          // is it for the cell just left behind, not for the next one?
+  const e = maze.me, x = e.x + e.dx, y = e.y + e.dy;
+  if (back || e.p < CK_DOUBT[0] || e.p > CK_DOUBT[1]) return e.p < CK_LATE;
+  if (!ckFree(x + dx, y + dy)) return true;
+  const a = ckSees(e.x, e.y, dx, dy)[0], b = ckSees(x, y, dx, dy)[0];
+  return a === b ? e.p < CK_LATE : a > b;
+}
+function ckDir(dx, dy) {
+  const e = maze.me, q = maze.turns, is = (d, x, y) => !!d && d[0] === x && d[1] === y, go = !!(e.dx || e.dy);
+  if (flapT - maze.askedAt > MZ_QUICK) q.length = 0;
+  if (q.length && is(q[q.length - 1], -dx, -dy)) q.pop();  // up and then down: you meant down
+  if (is(q[q.length - 1] || (go ? maze.dir : null), dx, dy)) return;   // already on it (a long swipe says it many times)
+  maze.askedAt = flapT;
+  if (!q.length && go) {
+    const back = is(maze.dir, -dx, -dy);
+    if (back && !maze.n) { mzTurn(e); maze.came = null; return ckGo([dx, dy]); }   // nobody behind: back at once
+    const to = back ? ckSide(e.x, e.y, dx, dy) : ckFree(e.x + dx, e.y + dy) ? [dx, dy] : null;
+    if (to && is(maze.came, e.dx, e.dy) && ckLate(dx, dy, back)) {
+      const [x, y] = mzPos(e); ckGo(to); const [nx, ny] = mzPos(e); e.ox += x - nx; e.oy += y - ny; maze.came = null;
+      if (!back) return;
+    }
   }
-  if ((e.dx || e.dy) && ckOpen(e.x + e.dx, e.y + e.dy)) return true;
-  e.dx = e.dy = 0;
-  return false;
+  if (q.length === MZ_AHEAD) q.pop();
+  q.push([dx, dy]);
+}
+function ckTurn() {                                      // on a cell: where to go next; false: it stops
+  const e = maze.me, q = maze.turns, on = (e.dx || e.dy) && ckOpen(e.x + e.dx, e.y + e.dy);
+  maze.came = e.dx || e.dy ? [e.dx, e.dy] : null;
+  while (q.length) {
+    const [dx, dy] = q[0], back = maze.n > 0 && dx === -maze.dir[0] && dy === -maze.dir[1], x = e.x + dx, y = e.y + dy;
+    const to = back ? ckSide(e.x, e.y, dx, dy) : ckOpen(x, y) ? q[0] : null;
+    if (to) { if (!back) q.shift(); ckGo(to); return true; }   // (turning back: first to one side, and it stays in line for the next cell)
+    if (on && (back || x >= 0 && x < CK_COLS && y >= 0 && y < CK_ROWS)) return true;   // something in the way: at the next cell
+    q.shift();                                           // the fence, or nowhere to go: forget it
+  }
+  if (!on) e.dx = e.dy = 0;
+  return on;
 }
 function ckPos(i) {                                      // chick i of the line: on its way to where the one in front was
   const b = maze.body[i], to = i ? maze.body[i - 1] : maze.me, p = maze.me.p;
@@ -82,6 +118,7 @@ function ckLand() {
 function updateChicks(dt) {
   const e = maze.me;
   maze.out.forEach((o) => { if (o.t > 0) o.t -= dt; });
+  e.ox *= 0.72 ** dt; e.oy *= 0.72 ** dt;
   let left = (CK_SPEED + CK_FASTER * maze.n) * dt;
   if (!e.dx && !e.dy) ckTurn();
   while (left > 0 && (e.dx || e.dy)) {
@@ -124,7 +161,7 @@ function drawChicks() {
     if (to.x !== b.x) b.face = Math.sign(to.x - b.x);
     chick(x, y, go ? (Math.floor(flapT / 6) + i) % 2 : 0, b.face || maze.me.face);
   }
-  const lk = lookOf(animal), [ex, ey] = mzPos(maze.me), sz = c >= 20 ? 24 : 16;
+  const lk = lookOf(animal), [hx, hy] = mzPos(maze.me), ex = hx + maze.me.ox, ey = hy + maze.me.oy, sz = c >= 20 ? 24 : 16;
   ctx.save(); ctx.translate(cx(ex), 0); ctx.scale(maze.me.face, 1);
   blit(lk.frames[go ? Math.floor(flapT / 6) % 2 : 0], -sz / 2, cy(ey) + sz / 2 - sz * (SP + lk.pad) / SP, sz, sz * (SP + lk.pad) / SP);
   ctx.restore();

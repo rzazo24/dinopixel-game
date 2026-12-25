@@ -1114,9 +1114,31 @@ try {
   await ev(`updateMaze(5)`); t.check('chicks: it waits until you say where to go', (await at()) === '2,4');
   await key('ArrowRight'); await ev(`__cell(2)`);
   t.check('chicks: one you reach joins the line behind you (20 points), and another one comes', (await at()) === '4,4' && (await ev(`maze.n === 1 && maze.pts === 20 && maze.out.length === 2 && maze.body.length === 1 && maze.body[0].x === 3`)), await ev(`JSON.stringify([maze.n, maze.pts, maze.out, maze.body])`));
-  await key('ArrowLeft'); await ev(`__cell(2)`); t.check('chicks: with chicks behind you cannot turn straight back', (await at()) === '6,4', await at());
-  await key('ArrowUp'); await key('ArrowLeft'); await ev(`__cell(3)`);
-  t.check('chicks: two turns in a row are remembered (a quick U-turn)', (await at()) === '6,3', await at());
+  await ev(`__line([[6, 4], [5, 4]], [1, 0])`); await key('ArrowRight'); await ev(`__cell()`); await key('ArrowUp'); await key('ArrowLeft'); await ev(`__cell(3)`);
+  t.check('chicks: two turns in a row are remembered (a quick U-turn)', (await at()) === '5,3', await at());
+  // turning: running right along row 4 with three chicks behind, 20 % of a cell per step (a cell is 5 steps); then the presses and the steps in between, and where it ends up
+  await ev(`window.__turns = (steps, o = {}) => { const n = o.n === undefined ? 3 : o.n; maze.blocks = o.blocks || []; maze.food = []; maze.out = (o.out || [[16, 8], [0, 8]]).map(([x, y]) => ({ x, y, t: 0 })); __line([[5, o.y === undefined ? 4 : o.y], ...[4, 3, 2].slice(0, n).map((x) => [x, o.y === undefined ? 4 : o.y])], [1, 0]); maze.askedAt = -99; maze.best = 20;
+      const go = (k) => { for (let i = 0; i < k; i++) updateMaze(0.2 / (CK_SPEED + CK_FASTER * maze.n)); }; mazeDir(1, 0); go(6); for (const s of steps) { if (typeof s === 'number') go(s); else mazeDir(...s); } const e = maze.me; return [e.x, e.y, maze.dir.join('/'), maze.n].join(); }; 1`);   // (it starts at 6 and a bit)
+  const turn = (steps, o) => ev(`__turns(${JSON.stringify(steps)}, ${JSON.stringify(o || {})})`), U = [0, -1], D = [0, 1], R = [1, 0], Lf = [-1, 0];
+  const same = async (name, got, want) => { const g = await got; t.check('chicks: ' + name, g === want, [g, want]); };
+  await same('a turn waits for the next cell', turn([3, U, 6]), '7,3,0/-1,3');
+  await same('...but just after passing one, it still counts there', turn([U, 5]), '6,3,0/-1,3');
+  await same('in doubt, the cell with a chick that way: the one behind', turn([2, U, 4], { out: [[6, 1], [0, 8]] }), '6,3,0/-1,3');
+  await same('...or the next one', turn([U, 9], { out: [[7, 1], [0, 8]] }), '7,3,0/-1,3');
+  await same('...or the only one with a free way', turn([2, U, 4], { blocks: [[7, 3]] }), '6,3,0/-1,3');
+  await same('with a rock that way, the turn waits for the next cell', turn([3, U, 11], { blocks: [[7, 3]] }), '8,3,0/-1,3');
+  await same('turning back with chicks goes round on its own, without stepping on them', turn([3, Lf, 11]), '6,5,-1/0,3');
+  await same('...by the side with a chick', turn([3, Lf, 11], { out: [[4, 3], [16, 0]] }), '6,3,-1/0,3');
+  await same('...or by the only one there is, next to the fence', turn([3, Lf, 11], { y: 0 }), '6,1,-1/0,3');
+  await same('with nobody behind, back at once', turn([2, Lf, 3], { n: 0 }), '6,4,-1/0,0');
+  await same('up and then down means down', turn([3, U, D, 6]), '7,5,0/1,3');
+  await same('three quick turns are done in order', turn([3, U, R, U, 16]), '8,2,0/-1,3');
+  await same('a turn into the fence is forgotten', turn([3, U, 6, D, 6], { y: 0 }), '8,1,0/1,3');
+  await same('...and does not hold up the next one', turn([3, U, 3, Lf, 11], { y: 0 }), '8,1,-1/0,3');
+  await same('with no room to go round, it waits until there is', turn([3, Lf, 21], { y: 0, blocks: [[7, 1]] }), '8,1,-1/0,3');
+  await same('one just after turning is the second turn, not a correction', turn([3, U, 1, R, 10]), '8,3,1/0,3');
+  t.check('chicks: a cut corner is drawn sliding, without a jump', await ev(`(() => { const seen = () => { const [x, y] = mzPos(maze.me); return [x + maze.me.ox, y + maze.me.oy]; }; __turns([1]); const a = seen(); maze.out = [{ x: 6, y: 1, t: 0 }]; mazeDir(0, -1); const b = seen(), cut = maze.me.dy === -1; for (let i = 0; i < 20; i++) updateMaze(0.5); return cut && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6 && Math.abs(maze.me.ox) < 0.05 && Math.abs(maze.me.oy) < 0.05; })()`));
+  await ev(`maze.blocks = []; maze.food = []; maze.out = [{ x: 4, y: 4, t: 0 }, { x: 16, y: 8, t: 0 }]; maze.best = 1`);
   await ev(`__line([[14, 0], [13, 0]], [1, 0])`); await key('ArrowRight'); await ev(`__cell(4)`);
   t.check('chicks: at the fence it stops, line and all', (await at()) === '16,0' && (await ev(`maze.n === 1 && maze.me.dx === 0 && maze.body[0].x === 15`)));
   await key('ArrowDown'); await ev(`__cell()`); t.check('chicks: and goes on when you turn', (await at()) === '16,1');

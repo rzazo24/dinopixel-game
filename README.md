@@ -79,7 +79,8 @@ que te lleva a un minijuego; al acabar sales por él y la carrera sigue donde es
   en esa dirección (o flechas / WASD, y espacio para avanzar). Tienes 3 vidas: cada golpe te devuelve a la última franja segura. Cada fila nueva da 10 puntos
   y cada tramo, 50. En cada vuelta el tráfico va más rápido.
 - **Fila de pollitos**: deslizando el dedo (o con las flechas / WASD) recoges 20 pollitos (20 puntos cada uno), que te siguen en fila; cuantos más llevas, más
-  rápido vas. Si pisas la fila, los pollitos de ahí en adelante se escapan y hay que volver a recogerlos. Desde la segunda vuelta un pájaro rojo cruza el corral
+  rápido vas. Si pisas la fila, los pollitos de ahí en adelante se escapan y hay que volver a recogerlos. Puedes pedir hasta tres giros por adelantado, uno
+  pedido un pelín tarde aún cuenta y, si pides volver atrás, tu animal da la vuelta solo sin pisar la fila. Desde la segunda vuelta un pájaro rojo cruza el corral
   (un **!** avisa por dónde) y también rompe la fila.
 - **Subida**: visto de lado. Tu animal salta solo y tú lo mueves con el dedo a los lados (o con las flechas / A y D) para subir de plataforma en plataforma
   hasta los 70 metros (6 puntos cada uno) mientras sube la lava. Las azules se mueven, las marrones se rompen al pisarlas (y vuelven a salir) y los muelles te
@@ -380,7 +381,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v109';   // -> 'dinopixel-v110', ...
+const CACHE = 'dinopixel-v110';   // -> 'dinopixel-v111', ...
 ```
 
 Notas de instalación:
