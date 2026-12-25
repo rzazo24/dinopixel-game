@@ -39,7 +39,7 @@ let perks = new Set(), perk = null, perkDue = false, perkAt = -Infinity, perkSho
 let evt = null, evAt = -Infinity, evZone = -1, evLast = '';   // surprise event going on (events.js), when the last one ended, its zone and kind
 let fightAt = -Infinity, bossOut = null;                 // boss fights (boss.js): running time when the last one ended; the beaten boss on its way out
 let mazeAt = -Infinity;                                  // running time when the last maze ended (they are spaced by time: with combos, points fly)
-let lap = 0, maze = null, stageN = 0;                    // maze: the bonus stage being played (maze.js, cross.js, chicks.js), or null; how many there have been in this run
+let lap = 0, maze = null, stageN = 0;                    // maze: the bonus stage being played (maze.js, cross.js, chicks.js, climb.js), or null; how many there have been in this run
 const twist = (id) => lapTwists(lap).includes(id);
 const gust = () => (twist('wind') && flapT % GUST_EVERY < GUST_LEN ? Math.sin(flapT % GUST_EVERY / GUST_LEN * Math.PI) ** 0.5 : 0);   // 0..1, eases in and out
 // Modes: normal; hard (faster, more birds, marked in the ranking); zen (you can't lose, nothing is saved or ranked,

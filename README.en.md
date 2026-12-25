@@ -65,8 +65,8 @@ It has 3 attacks (4 from the second lap on, and longer ones from the third), one
 the score moves at its own pace up to the end of the zone; in return, the prize (100, or 200 from the second lap on) is multiplied by
 your combo. In a duel, its attacks are the same for both.
 
-**Bonus stages:** beating the second zone's boss (3000 points) stops the run and takes you into a minigame seen from above. Later another one comes after a
-boss, with at least 2 minutes of running between them. There are three and they **take turns** (the first one is random). They last 40 seconds, clearing one gives
+**Bonus stages:** beating the second zone's boss (3000 points) stops the run and takes you into a minigame. Later another one comes after a
+boss, with at least 2 minutes of running between them. There are four and they **take turns** (the first one is random). They last 40 seconds, clearing one gives
 **+250 points and 25 coins**, and if you get caught or time runs out, the run goes on and you keep what you got. In a duel they are the same for both.
 
 - **Maze**: swipe (or use the arrow keys / WASD) through the corridors eating crumbs (5 points) and coins while birds chase you; a star scares them for 7
@@ -77,8 +77,11 @@ boss, with at least 2 minutes of running between them. There are three and they 
 - **Line of chicks**: swipe (or use the arrow keys / WASD) to gather 20 chicks (20 points each), which follow you in a line; the more you have, the faster you
   go. Step on the line and the chicks from there on run away and must be gathered again. From the second lap a red bird crosses the yard (a **!** shows where)
   and breaks the line too.
+- **Climb**: seen from the side. Your animal jumps on its own and you slide your finger sideways (or use the arrow keys / A and D) to go from platform to
+  platform up to 70 metres (6 points each) while the lava rises. Blue ones move, brown ones break when you step on them (and grow back) and springs throw you
+  higher. You have 3 lives: the lava takes one and throws you up. Every lap the lava rises faster and the platforms are narrower.
 
-To try a particular one: `?stage=maze`, `?stage=cross` or `?stage=chicks` in the address makes it always that one.
+To try a particular one: `?stage=maze`, `?stage=cross`, `?stage=chicks` or `?stage=climb` in the address makes it always that one.
 
 **Coins and items:** coins give 10 points and appear in an arc over some cacti (you grab them by jumping) or in a
 row after an obstacle, at ground level or up high. From 400 points a **shield** (takes one hit, with any animal;
@@ -235,11 +238,11 @@ Records are saved per animal in the browser (`localStorage`).
 
 ## Achievements
 
-36 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
+37 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
 progress of each one. Among them: scores (500 to 7000), runs played, jumps, obstacles and birds dodged, coins (100
 and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide),
 1500 with every animal, unlocking all 9, reaching the top 3 of the ranking, being number 1 of the week, completing 7
-daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, a crossing and a line of chicks, getting through the 4 surprise events, choosing 5 different perks, beating 5 different bosses in person, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
+daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, a crossing, a line of chicks and a climb, getting through the 4 surprise events, choosing 5 different perks, beating 5 different bosses in person, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
 open the game are marked by themselves, without notices.
 
 ## Settings
@@ -367,7 +370,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v102';   // -> 'dinopixel-v103', ...
+const CACHE = 'dinopixel-v103';   // -> 'dinopixel-v104', ...
 ```
 
 Install notes:
@@ -396,6 +399,7 @@ js/             the game, split by topic and loaded in this order:
   maze.js         bonus stages: the common part and the maze
   cross.js        bonus stage: the crossing
   chicks.js       bonus stage: the line of chicks
+  climb.js        bonus stage: the climb
   events.js       surprise events of the laps
   boss.js         zone bosses in person
   perks.js        perks chosen after each lap

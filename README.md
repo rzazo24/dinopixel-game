@@ -67,8 +67,8 @@ una **bomba**: si la coges saltando, se la devuelves, pierde su último ataque y
 puntos avanzan a su propio ritmo hasta el final de la zona; a cambio, el premio (100, o 200 desde la segunda vuelta) se multiplica
 por tu combo. En un duelo, sus ataques son los mismos para los dos.
 
-**Fases especiales:** al superar el jefe de la segunda zona (3000 puntos) la carrera se detiene y entras en un minijuego visto desde arriba. Después sale
-otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay tres y se **turnan** (el primero, al azar). Duran 40 segundos, completarlos da
+**Fases especiales:** al superar el jefe de la segunda zona (3000 puntos) la carrera se detiene y entras en un minijuego. Después sale
+otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay cuatro y se **turnan** (el primero, al azar). Duran 40 segundos, completarlos da
 **+250 puntos y 25 monedas** y, si te pillan o se acaba el tiempo, la carrera sigue y conservas lo ganado. En un duelo son iguales para los dos.
 
 - **Laberinto**: deslizando el dedo (o con las flechas / WASD) recorres los pasillos comiendo migas (5 puntos) y monedas mientras te persiguen pájaros; una
@@ -79,8 +79,11 @@ otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay tres 
 - **Fila de pollitos**: deslizando el dedo (o con las flechas / WASD) recoges 20 pollitos (20 puntos cada uno), que te siguen en fila; cuantos más llevas, más
   rápido vas. Si pisas la fila, los pollitos de ahí en adelante se escapan y hay que volver a recogerlos. Desde la segunda vuelta un pájaro rojo cruza el corral
   (un **!** avisa por dónde) y también rompe la fila.
+- **Subida**: visto de lado. Tu animal salta solo y tú lo mueves con el dedo a los lados (o con las flechas / A y D) para subir de plataforma en plataforma
+  hasta los 70 metros (6 puntos cada uno) mientras sube la lava. Las azules se mueven, las marrones se rompen al pisarlas (y vuelven a salir) y los muelles te
+  lanzan más alto. Tienes 3 vidas: la lava te quita una y te lanza hacia arriba. En cada vuelta la lava sube más rápido y las plataformas son más estrechas.
 
-Para probar uno en concreto: `?stage=maze`, `?stage=cross` o `?stage=chicks` en la dirección hace que siempre salga ese.
+Para probar uno en concreto: `?stage=maze`, `?stage=cross`, `?stage=chicks` o `?stage=climb` en la dirección hace que siempre salga ese.
 
 **Monedas y objetos:** las monedas dan 10 puntos y salen en arco sobre algunos cactus (se cogen al saltarlos) o en
 fila tras un obstáculo, a ras de suelo o en alto. Desde 400 puntos aparecen, de vez en cuando, un **escudo** (aguanta
@@ -239,9 +242,9 @@ Los récords se guardan por animal en el navegador (`localStorage`).
 
 ## Logros
 
-36 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
+37 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
 uno. Entre ellos: puntuaciones (500 a 7000), partidas jugadas, saltos, obstáculos y pájaros esquivados, monedas (100 y 1000), aguantar 2 minutos, uno por habilidad (doble salto del gato, escudo del perro, planeo de la gallina, deslizar del
-pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, un cruce y una fila de pollitos, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, superar a 5 jefes distintos en persona, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
+pingüino), 1500 con cada animal, desbloquear los 9, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, un cruce, una fila de pollitos y una subida, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, superar a 5 jefes distintos en persona, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
 navegador (`localStorage`); los que ya cumplas al abrir el juego se marcan solos, sin avisos.
 
 ## Ajustes
@@ -366,7 +369,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v102';   // -> 'dinopixel-v103', ...
+const CACHE = 'dinopixel-v103';   // -> 'dinopixel-v104', ...
 ```
 
 Notas de instalación:
@@ -395,6 +398,7 @@ js/             el juego, dividido por temas y cargado en este orden:
   maze.js         fases especiales: lo común y el laberinto
   cross.js        fase especial: el cruce
   chicks.js       fase especial: la fila de pollitos
+  climb.js        fase especial: la subida
   events.js       eventos sorpresa de las vueltas
   boss.js         jefes de zona en persona
   perks.js        ventajas que se eligen al completar una vuelta

@@ -76,7 +76,7 @@ try {
   await esc(); await sleep(100);
   t.check('Esc closes help', await hidden('help'));
   await click('ach-btn'); await sleep(200);
-  t.check('achievements screen: 0/36 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/36' && (await ev(`document.querySelectorAll('.ach').length`)) === 36);
+  t.check('achievements screen: 0/37 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/37' && (await ev(`document.querySelectorAll('.ach').length`)) === 37);
   await esc(); await sleep(100);
   t.check('Esc closes achievements', await hidden('ach'));
 
@@ -1008,7 +1008,7 @@ try {
   {
   /* ---- bonus stage: the crossing ---- */
   await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off', 1400);
-  t.check('stages: they take turns, starting with any, the same for the same seed (duels)', await ev(`(() => { const s0 = runSeed, first = {}; let ok = true; for (let s = 0; s < 300; s++) { runSeed = s; const k = [0, 1, 2, 3, 4, 5].map(stageKind); first[k[0]] = (first[k[0]] || 0) + 1; ok = ok && new Set(k.slice(0, 3)).size === 3 && k.slice(0, 3).join() === k.slice(3).join() && k.join() === [0, 1, 2, 3, 4, 5].map(stageKind).join(); } runSeed = s0; return ok && ['maze', 'cross', 'chicks'].every((k) => first[k] > 60); })()`));
+  t.check('stages: they take turns, starting with any, the same for the same seed (duels)', await ev(`(() => { const s0 = runSeed, first = {}; let ok = true; for (let s = 0; s < 300; s++) { runSeed = s; const k = [0, 1, 2, 3, 4, 5, 6, 7].map(stageKind); first[k[0]] = (first[k[0]] || 0) + 1; ok = ok && new Set(k.slice(0, 4)).size === 4 && k.slice(0, 4).join() === k.slice(4).join() && k.join() === [0, 1, 2, 3, 4, 5, 6, 7].map(stageKind).join(); } runSeed = s0; return ok && ['maze', 'cross', 'chicks', 'climb'].every((k) => first[k] > 45); })()`));
   await startRun('dino'); await noObstacles(); await grounded();
   await ev(`score = 2995; zoneNo = 1; bossZone = 1; boss = { zone: 'snow' }; stageKind = () => 'cross'`);
   t.check('crossing: a boss opens it', (await chrome.waitFor(`!!maze`, 4000, 10)) && (await ev(`maze.kind + maze.lives + ',' + stageN`)) === 'cross3,1');
@@ -1138,6 +1138,79 @@ try {
   for (let z = 0; z < 5; z++) { await ev(`lap = 1; biome = biomePrev = ${z}; startChicks(); maze.intro = 0; maze.bird.warn = ${z % 2 ? 40 : 1}`); await key('ArrowRight'); await sleep(80); }   // (a drawing error would show up at the end: no JavaScript errors)
   await click('pause-btn'); await click('home'); await sleep(200); await startRun('dino');
   t.check('chicks: leaving to the menu forgets it', (await ev(`maze`)) === null);
+  await ev(`clearInterval(window.__clr)`);
+  }
+
+  {
+  /* ---- bonus stage: the climb ---- */
+  await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off&stage=climb', 1400);
+  await startRun('dino'); await noObstacles(); await grounded();
+  await ev(`score = 2995; zoneNo = 1; bossZone = 1; boss = { zone: 'snow' }`);
+  t.check('climb: a boss opens it', (await chrome.waitFor(`!!maze`, 4000, 10)) && (await ev(`maze.kind + maze.lives`)) === 'climb3');
+  await sleep(120);
+  t.check('climb: it says how to play, and nothing moves meanwhile', (await ev(`__dp.textBoxes.some((b) => b.t === 'Fase especial!')`)) && (await ev(`__dp.textBoxes.some((b) => /salta solo/.test(b.t))`)) && (await ev(`maze.t === 2400 && maze.clock === 0 && maze.me.y === 0`)));
+  // the shaft: every platform of the way within a bounce of the one below, inside the walls, and room for mistakes
+  const shafts = await ev(`(() => { let bad = 0; const seen = new Set(); for (let s = 0; s < 1000; s++) for (const h of [0, 9]) { const m = makeClimb(courseRand(s, 3), h), way = m.plats.filter((p) => p.main); seen.add(JSON.stringify(m));
+    way.forEach((p, i) => { const q = way[i - 1]; if (p.x - p.w / 2 - p.amp < -1e-9 || p.x + p.w / 2 + p.amp > CL_COLS + 1e-9) bad++; if (!q) return; const dy = p.y - q.y, top = CL_V * CL_V / 2 / CL_G, air = CL_V / CL_G + Math.sqrt(2 * (top - dy) / CL_G);
+      if (!(dy > 0.8 && dy < 2.5) || p.kind !== 'goal' && Math.abs(p.x - q.x) > CL_SPEED * air + p.w / 2 || p.kind === 'weak' && q.kind === 'weak' || p.y < 6 && p.kind !== 'solid') bad++; });
+    if (way[way.length - 1].kind !== 'goal' || way[way.length - 1].y !== 70 || m.coins0.length < 1) bad++; } return [bad, seen.size, JSON.stringify(makeClimb(courseRand(5, 7), 1)) === JSON.stringify(makeClimb(courseRand(5, 7), 1))]; })()`);
+  t.check('climb: 2000 shafts, always a way up; varied, and the same for the same seed (duels)', shafts[0] === 0 && shafts[1] === 2000 && shafts[2], shafts);
+  t.check('climb: the shaft comes from the seed of the run', await ev(`(() => { const s0 = runSeed, at = (s) => { runSeed = s; startClimb(); return JSON.stringify(maze.plats); }; const ok = at(8) === at(8) && at(8) !== at(9); runSeed = s0; return ok; })()`));
+  const key = (code, up) => ev(`document.dispatchEvent(new KeyboardEvent('key${up ? 'up' : 'down'}', { code: '${code}', bubbles: true, cancelable: true }))`);
+  // step by step from here on (the loop is stopped). __set: these platforms only, above the ground
+  await ev(`muted = true; window.__up = update; update = () => 0; window.__go = (n) => { for (let i = 0; i < n && maze && !maze.outro; i++) updateMaze(1); };
+    window.__set = (...plats) => { startClimb(); maze.intro = 0; maze.coins0 = []; maze.plats = [maze.plats[0], ...plats.map((p) => ({ kind: 'solid', x: 7.5, w: 3, amp: 0, ...p }))]; };
+    window.__peak = (n) => { let m = 0; for (let i = 0; i < n && !maze.outro; i++) { updateMaze(1); m = Math.max(m, maze.me.y); } return m; }`);
+  const peak = await ev(`__set(); __peak(120)`);
+  t.check('climb: it bounces on its own, 3 cells high, and pays 6 points per new cell', peak > 2.9 && peak < 3.1 && (await ev(`maze.pts`)) === Math.floor(peak) * 6 && (await ev(`maze.lives`)) === 3, peak);
+  await ev(`__set({ y: 2 }); __go(20)`); const through = await ev(`maze.me.y`); await ev(`__go(16)`);
+  t.check('climb: platforms are passed through from below and stood on from above', through > 2 && (await ev(`maze.base`)) === 2 && (await ev(`maze.me.y >= 2`)), through);
+  await ev(`__set({ y: 2, x: 2 }, { y: 3.5 }); __go(60)`); t.check('climb: beside a platform, or under it, there is nothing to stand on', (await ev(`maze.base`)) === 0);
+  // moving: while the key is down, or behind the finger
+  await ev(`__set()`); await key('ArrowRight'); await ev(`__go(10)`); const x1 = await ev(`maze.me.x`); await key('ArrowRight', true); await ev(`__go(10)`);
+  t.check('climb: it moves while the key is down', Math.abs(x1 - 8.8) < 0.01 && (await ev(`maze.me.x`)) === x1, x1);
+  await key('KeyA'); await ev(`__go(200)`); t.check('climb: the walls stop it', (await ev(`maze.me.x`)) === 0.5); await key('KeyA', true);
+  await key('ArrowRight'); await ev(`setPaused(true); setPaused(false)`); t.check('climb: a pause lets go of the key', (await ev(`maze.dir`)) === 0);
+  await ev(`__set()`); const drag = (...p) => ev(`(() => { const c = document.getElementById('game'); ${JSON.stringify(p)}.forEach(([x, y], i) => c.dispatchEvent(new PointerEvent(i ? 'pointermove' : 'pointerdown', { clientX: x, clientY: y, buttons: 1, bubbles: true }))); })()`);
+  await drag([300, 300], [330, 310], [360, 340]); await ev(`__go(1)`); const x2 = await ev(`maze.me.x`); await ev(`__go(30)`); const want = await ev(`7.5 + 60 * 1.4 * W / innerWidth / clCell()`);
+  t.check('climb: it follows the finger sideways, not in one jump', x2 > 7.5 && x2 < 7.8 && Math.abs((await ev(`maze.me.x`)) - want) < 0.01, [x2, want]);
+  await ev(`document.getElementById('game').dispatchEvent(new PointerEvent('pointermove', { clientX: 600, clientY: 300, buttons: 0, bubbles: true })); __go(20)`);
+  t.check('climb: without touching, it stays', Math.abs((await ev(`maze.me.x`)) - want) < 0.01);
+  // kinds of platforms
+  await ev(`__set({ y: 2, kind: 'weak' }); __go(36)`); const broke = await ev(`maze.plats[1].gone > 100 && maze.me.vy > 0`); 
+  t.check('climb: a brown one holds you once', broke && (await ev(`(() => { let low = 9; for (let i = 0; i < 70; i++) { updateMaze(1); low = Math.min(low, maze.me.y); } return low < 0.5 && maze.lives === 3 && maze.plats[1].gone > 0; })()`)));
+  t.check('climb: ...and grows back', await ev(`(() => { const p = maze.plats[1]; let n = 0; const go = () => { maze.lava = -9; updateMaze(1); }; while (p.gone > 0 && n++ < 200) go(); const back = n; while (!(p.gone > 0) && n++ < 400) go(); return back > 20 && back < 150 && p.gone > 100; })()`));
+  const spring = await ev(`__set({ y: 2, kind: 'spring' }); __peak(90)`); t.check('climb: a spring throws you nearly twice as high', spring > 7.2 && spring < 7.8, spring);
+  t.check('climb: blue ones move, within the shaft', await ev(`(() => { const p = { kind: 'move', x: 5, amp: 1.5, v: 0.03, ph: 0 }, xs = []; for (let i = 0; i < 300; i++) { maze.clock = i; xs.push(clX(p)); } return Math.min(...xs) < 3.6 && Math.min(...xs) >= 3.5 && Math.max(...xs) > 6.4 && Math.max(...xs) <= 6.5; })()`));
+  // the view and the lava
+  await ev(`__set({ y: 2 }, { y: 4 }, { y: 6 }, { y: 8 }); __go(230)`); const cam = await ev(`maze.cam`); await ev(`maze.plats = []; maze.me.vy = CL_SPRING; let c0 = maze.cam; window.__down = false; for (let i = 0; i < 60; i++) { updateMaze(1); if (maze.cam < c0) window.__down = true; c0 = maze.cam; }`);
+  t.check('climb: the view goes up with you and never down, and the lava with it', cam > 4 && !(await ev(`window.__down`)) && (await ev(`maze.lava >= maze.cam - 0.31`)), cam);
+  await ev(`__set(); maze.plats = []; for (let i = 0; i < 90 && maze.lives > 2; i++) updateMaze(1)`);
+  t.check('climb: the lava costs a heart and throws you up', (await ev(`maze.lives`)) === 2 && (await ev(`maze.me.vy > 0.3 && !maze.end`)));
+  await ev(`__go(400)`); t.check('climb: without hearts it ends, not the run', (await ev(`maze.end + maze.lives`)) === 'hit0' && (await ev(`state`)) === 'running');
+  const lava = await ev(`[0, 4].map((l) => { lap = l; __set(); const a = maze.lava; __go(100); lap = 0; return maze.lava - a; })`);
+  t.check('climb: it rises by itself, faster every lap', lava[0] > 1.9 && lava[0] < 2.1 && lava[1] > 3, lava);
+  // coins, the top, the clock
+  await ev(`__set(); window.__c = coinsRun; maze.coins0 = [{ x: 7.5, y: 2 }, { x: 1, y: 2 }]; __go(30)`);
+  t.check('climb: coins are taken on the way', (await ev(`[coinsRun - window.__c, maze.coins, maze.coins0.length].join()`)) === '1,1,1');
+  await ev(`delete ach.climb; stats.climbs = 0; __set({ y: 70, kind: 'goal', w: 15 }); window.__b = stats.bonus; Object.assign(maze.me, { y: 69 }); maze.top = 69; maze.cam = 65; maze.lava = 60; __go(60)`);
+  t.check('climb: the top clears it (+250, 25 coins, "Escalador")', (await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.climbs, !!__dp.ach.climb, maze.me.y].join()`)) === 'clear,256,25,1,true,70', await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.climbs, maze.me.y].join()`));
+  await ev(`__set(); maze.t = 0.5; updateMaze(1)`); t.check('climb: it also ends when the time is up', (await ev(`maze.end`)) === 'time');
+  // whole climbs, with a player that goes for the next platform within reach
+  const bots = await ev(`(() => { const out = []; for (let s = 0; s < 40; s++) { runSeed = s; lap = s % 5; startClimb(); maze.intro = 0; const e = maze.me; let to = null, n = 0; while (!maze.outro && n++ < 2500) { if (e.sq > 7 || !to) { const h = e.vy * e.vy / 2 / CL_G; to = maze.plats.filter((p) => p.main && p.y > e.y + 0.3 && p.y < e.y + h - 0.05 && !(p.gone > 40) && Math.abs(clX(p) - e.x) < CL_SPEED * (e.vy / CL_G + Math.sqrt(2 * (h - p.y + e.y) / CL_G)) + p.w / 2).pop() || maze.plats.filter((p) => p.main && p.y <= e.y + 0.1).pop(); } const d = clX(to) - e.x; maze.dir = Math.abs(d) < 0.15 ? 0 : Math.sign(d); updateMaze(1); } if (maze.end !== 'clear' || maze.lives < 3 || maze.pts > 1000) out.push([s, maze.end, maze.top, maze.pts]); } lap = 0; return out; })()`);
+  t.check('climb: 40 of them, on laps 1 to 5, can be climbed without a burn', bots.length === 0, bots);
+  await ev(`startClimb(); maze.intro = 0; endMaze('time'); update = window.__up; maze.outro = 5`); await chrome.waitFor(`!maze`, 3000, 10);
+  t.check('climb: and the run goes on, protected', await ev(`state === 'running' && P.inv > 0 && obstacles.length === 0`));
+  for (const [w, h] of [[1000, 560], [640, 360], [568, 320]]) {
+    await chrome.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(150);
+    await ev(`startClimb()`); await sleep(120);
+    const clash = await ev(`(() => { const T = __dp.textBoxes, bad = []; T.forEach((p, i) => { if (p.x < 0 || p.x + p.w > __dp.W || p.y + p.h > __dp.H) bad.push(p.t); T.slice(i + 1).forEach((q) => { if (p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y) bad.push(p.t + ' / ' + q.t); }); }); return bad; })()`);
+    t.check(`climb ${w}x${h}: the texts fit and do not overlap`, clash.length === 0, clash);
+  }
+  await chrome.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 560, deviceScaleFactor: 1, mobile: false });
+  for (let z = 0; z < 5; z++) { await ev(`biome = biomePrev = ${z}; startClimb(); maze.intro = 0; maze.base = maze.me.y = ${z * 16}; maze.plats.forEach((p, i) => { if (i % 3 === 0) p.gone = 130; if (p.kind === 'spring') p.sprung = 14; })`); await sleep(80); }   // (a drawing error would show up at the end: no JavaScript errors)
+  await click('pause-btn'); await click('home'); await sleep(200); await startRun('dino');
+  t.check('climb: leaving to the menu forgets it', (await ev(`maze`)) === null);
   await ev(`clearInterval(window.__clr)`);
   }
 
