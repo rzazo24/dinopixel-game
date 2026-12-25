@@ -37,10 +37,7 @@ function refreshPicker() {
   const next = ANIMALS.filter((a) => !unlocked(a)).sort((x, y) => x.unlock - y.unlock)[0];
   $('tag').textContent = (HALLOWEEN ? L('¡Feliz Halloween! - ', 'Happy Halloween! - ') : NEWYEAR ? L('¡Feliz ', 'Happy ') + newYear() + '! - ' : KINGS ? L('¡Felices Reyes! - ', 'Happy Three Kings! - ') : CHRISTMAS ? L('¡Feliz Navidad! - ', 'Merry Christmas! - ') : '') + (next ? L('Próximo animal a los ', 'Next animal at ') + next.unlock : L('Todos desbloqueados!', 'All unlocked!'));
 }
-function showPick() {                                    // phones: the animals slide sideways; bring the chosen one into view
-  const b = picker.querySelector('.pick.on');
-  if (b && picker.scrollWidth > picker.clientWidth) picker.scrollLeft = b.offsetLeft - picker.offsetLeft - (picker.clientWidth - b.offsetWidth) / 2;
-}
+const showPick = () => slideTo(picker, '.on');            // phones: the animals slide sideways; bring the chosen one into view
 function selectAnimal(id) {
   const a = ANIMALS.find((x) => x.id === id) || ANIMALS[0];
   if (!unlocked(a)) return;

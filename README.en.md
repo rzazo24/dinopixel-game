@@ -4,7 +4,7 @@
 
 **[Play now: dinopixel-game.vercel.app](https://dinopixel-game.vercel.app/)**
 
-A run-and-jump game in the style of Chrome's dinosaur, in full-color pixel art, with **10 unlockable animals**, each
+A run-and-jump game in the style of Chrome's dinosaur, in full-color pixel art, with **13 unlockable animals**, each
 with its own ability. It runs in the browser and can be installed as a **PWA** (works offline). No dependencies and
 no build step: plain HTML, CSS and JavaScript. The game is available in **Spanish and English**.
 
@@ -104,7 +104,7 @@ or with the arrow keys; nothing hurts you, down low you knock the obstacles away
 the coins of the run against the ones that came by (e.g. **12/15**: 3 got away; the game over screen also says how many you missed), and the **wallet** in the corner of the menu shows the coins you can spend.
 
 **Shop:** coins are spent in the **Shop** (menu button, or tap the wallet): unlock an animal before reaching its
-score (it costs its score divided by 10: cat 100, …, hedgehog 900), buy **colors** (Gold, Shadow, Ice, Bubblegum;
+score (it costs its score divided by 10: cat 100, …, raccoon 1200), buy **colors** (Gold, Shadow, Ice, Bubblegum;
 300 each) or **hats** (Cap 150, Top hat 250, Cowboy 300, Santa 400, Crown 600). **Gear with powers** (one per animal): **Spring boots** (500, jump 15 % higher), **Magnet scarf** (400, the magnet
 lasts 10 s and reaches further), **Lucky collar** (600, coins after many more obstacles) and **Aviator goggles**
 (700, birds start further away and a red **!** at the edge warns they are coming). On the ranking (global and per
@@ -246,15 +246,18 @@ You start with the dino; the rest unlock with your **best score** (with any anim
 | Fox | 7000 | **Dodge**: passes through the first bird that hits it; then recharges in 8 s (orange bar = ready) |
 | Turtle | 8000 | **Shell**: birds can't hurt it |
 | Hedgehog | 9000 | **Ball**: in the air, swiping down (or pressing down) drops it as a ball that smashes the obstacle it lands on: +30 points (times the combo), it counts as dodged, and it bounces, so it can chain another one. On landing it rolls for a moment. If it smashes nothing, it takes just over 1 s before the next one (white bar). Pits and tremors cannot be smashed |
+| Kangaroo | 10,000 | **Bounce**: jump right as you touch the ground (a moment before or after) and each jump in a row goes higher, up to the third (three little squares above show it). At full height, every bounce gives +20 points (times the combo). Letting go early still cuts the jump short |
+| Rhino | 11,000 | **Charge**: knocks down the first ground obstacle it touches, keeping the combo; then recharges in 20 s (orange bar = ready). No use against birds, pits or tremors |
+| Raccoon | 12,000 | **Sticky paws**: always pulls in nearby coins, and one in 5 counts twice (in the run, not in the bonus stages) |
 
 Records are saved per animal in the browser (`localStorage`).
 
 ## Achievements
 
-41 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
+44 achievements with an on-screen notice when you earn them and an **Achievements** screen (menu button) with the
 progress of each one. Among them: scores (500 to 7000), runs played, jumps, obstacles and birds dodged, coins (100
-and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide, hedgehog's ball),
-1500 with every animal, unlocking all 10, reaching the top 3 of the ranking, being number 1 of the week, completing 7
+and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide, hedgehog's ball, kangaroo's bounce, rhino's charge, raccoon's double coins),
+1500 with every animal, unlocking all 13, reaching the top 3 of the ranking, being number 1 of the week, completing 7
 daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, a crossing, a line of chicks, a climb, a dig, a rain of eggs and a memory stage, getting through the 4 surprise events, choosing 5 different perks, beating 5 different bosses in person, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
 open the game are marked by themselves, without notices.
 
@@ -383,7 +386,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v111';   // -> 'dinopixel-v112', ...
+const CACHE = 'dinopixel-v112';   // -> 'dinopixel-v113', ...
 ```
 
 Install notes:

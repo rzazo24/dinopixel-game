@@ -4,7 +4,7 @@
 
 **[Juega ahora: dinopixel-game.vercel.app](https://dinopixel-game.vercel.app/)**
 
-Un juego de correr y saltar al estilo del dinosaurio de Chrome, en pixel art a color, con **10 animales
+Un juego de correr y saltar al estilo del dinosaurio de Chrome, en pixel art a color, con **13 animales
 desbloqueables**, cada uno con su propia habilidad. Se juega en el navegador y se puede instalar como **PWA**
 (funciona sin conexión). Sin dependencias ni paso de compilación: HTML, CSS y JavaScript puros.
 
@@ -106,7 +106,7 @@ arriba y abajo o con las flechas; nada te hace daño, si bajas te llevas los obs
 puntuación muestra las monedas de la partida frente a las que han pasado (por ejemplo **12/15**: se te han escapado 3; al acabar se ve también cuántas perdiste), y el **monedero** de la esquina del menú, las monedas que puedes gastar.
 
 **Tienda:** las monedas se gastan en la **Tienda** (botón del menú, o tocando el monedero): desbloquear un animal antes
-de llegar a su puntuación (cuesta su puntuación entre 10: gato 100, …, erizo 900) comprar **colores** (Dorado,
+de llegar a su puntuación (cuesta su puntuación entre 10: gato 100, …, mapache 1200) comprar **colores** (Dorado,
 Sombra, Hielo, Chicle; 300 cada uno) o **sombreros** (Gorra 150, Chistera 250, Vaquero 300, Papá Noel 400, Corona 600).
 **Accesorios con poderes** (uno por animal): **Botas con muelles** (500, saltas un 15 % más alto),
 **Bufanda magnética** (400, el imán dura 10 s y atrae desde más lejos), **Collar de la suerte** (600, salen monedas
@@ -250,14 +250,17 @@ Empiezas con el dino; el resto se desbloquea con tu **mejor puntuación** (con c
 | Zorro | 7000 | **Esquiva**: el primer pájaro que le toca lo atraviesa; luego se recarga en 8 s (barra naranja = lista) |
 | Tortuga | 8000 | **Caparazón**: los pájaros no le hacen daño |
 | Erizo | 9000 | **Bola**: en el aire, al deslizar hacia abajo (o pulsar abajo) cae hecho una bola y rompe el obstáculo que aplaste: +30 puntos (por el combo), cuenta como esquivado y rebota, así que puede encadenar otro. Al caer rueda un instante. Si no rompe nada, tarda algo más de 1 s en poder repetirla (barra blanca). Los agujeros y los temblores no se rompen |
+| Canguro | 10 000 | **Rebote**: si saltas justo al tocar el suelo (un instante antes o después), cada salto seguido llega más alto, hasta el tercero (tres cuadritos encima lo indican). A la altura máxima, cada rebote da +20 puntos (por el combo). Soltar antes acorta el salto, como siempre |
+| Rino | 11 000 | **Embestida**: derriba el primer obstáculo del suelo que toque, sin perder el combo; luego se recarga en 20 s (barra naranja = lista). No sirve con pájaros, agujeros ni temblores |
+| Mapache | 12 000 | **Manos largas**: atrae siempre las monedas cercanas y una de cada 5 vale doble (en la carrera; no en las fases especiales) |
 
 Los récords se guardan por animal en el navegador (`localStorage`).
 
 ## Logros
 
-41 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
+44 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
 uno. Entre ellos: puntuaciones (500 a 7000), partidas jugadas, saltos, obstáculos y pájaros esquivados, monedas (100 y 1000), aguantar 2 minutos, uno por habilidad (doble salto del gato, escudo del perro, planeo de la gallina, deslizar del
-pingüino, bola del erizo), 1500 con cada animal, desbloquear los 10, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, un cruce, una fila de pollitos, una subida, una excavación, una lluvia de huevos y una fase de memoria, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, superar a 5 jefes distintos en persona, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
+pingüino, bola del erizo, rebote del canguro, embestida del rino, monedas dobles del mapache), 1500 con cada animal, desbloquear los 13, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, un cruce, una fila de pollitos, una subida, una excavación, una lluvia de huevos y una fase de memoria, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, superar a 5 jefes distintos en persona, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
 navegador (`localStorage`); los que ya cumplas al abrir el juego se marcan solos, sin avisos.
 
 ## Ajustes
@@ -382,7 +385,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v111';   // -> 'dinopixel-v112', ...
+const CACHE = 'dinopixel-v112';   // -> 'dinopixel-v113', ...
 ```
 
 Notas de instalación:

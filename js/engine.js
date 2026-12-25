@@ -55,6 +55,7 @@ const TIPS = {
   jump: L('Toca o pulsa espacio para saltar. Mantén para saltar más alto', 'Tap or press space to jump. Hold to jump higher'),
   fall: L('En el aire, desliza abajo (o pulsa abajo) para caer rápido', 'In the air, swipe down (or press down) to drop fast'),
   ball: L('En el aire, desliza abajo (o pulsa abajo): caes hecho una bola y rompes lo que aplastes', 'In the air, swipe down (or press down): you drop as a ball and smash what you land on'),
+  hop: L('Salta justo al tocar el suelo: cada salto seguido llega más alto', 'Jump right as you touch the ground: each one in a row goes higher'),
   bird: L('Pájaro bajo o medio: sáltalo. Pájaro alto: pasa por debajo', 'Low or middle bird: jump it. High bird: run under it'),
   coin: L('Monedas: +10 puntos, y se gastan en la tienda', 'Coins: +10 points, and you spend them in the shop'),
   gold: L('Monedas doradas: valen 2, pero están en sitios con riesgo', 'Gold coins: worth 2, but they sit in risky spots'),
@@ -95,7 +96,7 @@ function updateTips(dt) {
 }
 const HARD = { start: 7.5, max: 15, ramp: 7000, birds: 0.45, birdsFrom: 150 };   // this run's mini-missions; the zone boss (end-of-zone wave)   // combo: obstacles dodged in a row without a hit                // jump buffer, screen shake, floating texts ("Cerca! +20")
 const MIN_H = 75, CUT_V = 4;                           // variable jump: released early => cut once above MIN_H
-const P = { h: 0, vy: 0, doubled: false, shield: 0, ownShield: 0, inv: 0, charge: 0, dodge: 0, fly: 0, flyTo: 0, ball: 0, tired: 0 };
+const P = { h: 0, vy: 0, doubled: false, shield: 0, ownShield: 0, inv: 0, charge: 0, dodge: 0, fly: 0, flyTo: 0, ball: 0, tired: 0, hops: 0, land: 0, ram: 0, ramCd: 0, loot: 0 };
 
 const specks = Array.from({ length: 110 }, () => ({ x: rnd(0, 1400), y: rnd(GROUND + 10, H - 4), w: Math.floor(rnd(1, 4)) * 2 }));
 const clouds = Array.from({ length: 7 }, (_, i) => ({ x: i * 170 + rnd(0, 60), y: rnd(20, Math.max(40, GROUND - 110)), s: rnd(3, 5) | 0 }));
@@ -108,7 +109,7 @@ function reset() {
   obstacles = []; dust = [];
   items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; starT = 0; slowT = 0; recordBeat = false; duelBeat = false; spawnN = 0;
   bufT = 0; shakeT = 0; popups = []; patternQ = []; combo = 0; boss = null; bossZone = -1;
-  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; P.fast = false; P.ball = 0; P.tired = 0; maze = null; portal = null; stageN = 0; mazeAt = -Infinity; calmPts = 0; evt = null; evAt = -Infinity; evZone = -1; evLast = ''; fightAt = -Infinity; bossOut = null;
+  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; P.fast = false; P.ball = 0; P.tired = 0; P.hops = 0; P.land = 0; P.ram = 0; P.ramCd = 0; P.loot = 0; maze = null; portal = null; stageN = 0; mazeAt = -Infinity; calmPts = 0; evt = null; evAt = -Infinity; evZone = -1; evLast = ''; fightAt = -Infinity; bossOut = null;
   perks = new Set(); perk = null; perkDue = false; perkAt = -Infinity; shieldAt = 0;
   P.shield = animal.id === 'dog' ? 1 : 0;
   P.ownShield = P.shield;   // the dog's own shield (used first); only it counts for the achievement
@@ -208,12 +209,28 @@ function jump() {
   stats.jumps++;
   checkAch();
   const charged = animal.id === 'frog' && P.charge >= FROG_READY;          // frog: ~3/4 s on the ground since the last jump -> super jump
-  P.vy = (charged ? JUMP_V * 1.22 : animal.id === 'bunny' ? JUMP_V * 1.1 : JUMP_V) * BOOTS();
+  if (animal.id === 'roo') bounce();
+  P.vy = (charged ? JUMP_V * 1.22 : animal.id === 'bunny' ? JUMP_V * 1.1 : JUMP_V * HOPS[P.hops]) * BOOTS();
   P.charge = 0;
-  sfx.jump();
+  if (P.hops) beep(300 + 70 * P.hops, 650 + 170 * P.hops, 0.12); else sfx.jump();
   puff(8);
 }
 
+// Kangaroo: a jump asked for right before landing (JUMP_BUFFER) or right after (P.land, frames left) goes higher than the last one, up to the third
+const HOPS = [1, 1.1, 1.2], HOP_TIME = 10, HOP_POINTS = 20;
+function bounce() {
+  P.hops = P.land > 0 ? Math.min(HOPS.length - 1, P.hops + 1) : 0;
+  if (P.hops < HOPS.length - 1) return;
+  score += HOP_POINTS * comboMult(); popup(L('Rebote! +', 'Bounce! +') + HOP_POINTS * comboMult(), '#ffd23f'); stats.hops = (stats.hops || 0) + 1; checkAch();
+}
+// Rhino: it knocks down the first thing on the ground it runs into, then recharges (RAM_CD). It keeps the combo, but does not count as a dodge.
+const RAM_TIME = 12;                                     // frames: anything touched right after goes down too
+const rams = (o) => animal.id === 'rhino' && P.inv <= 0 && P.fly <= 0 && (P.ram > 0 || P.ramCd <= 0) && !['bird', 'pit'].includes(o.type) && !(o.type === 'shot' && (o.kind === 'quake' || SHOTS[o.kind].lane === 'high'));
+function ram(o) {
+  if (P.ram <= 0) { P.ram = RAM_TIME; P.ramCd = RAM_CD; }
+  o.gone = true; stats.rams = (stats.rams || 0) + 1; popup(L('Embestida!', 'Charge!'), '#ff8a2a'); checkAch();
+  shakeT = Math.max(shakeT, 8); beep(150, 60, 0.15, 'sawtooth', 0.07); haptic(30); burst(o);
+}
 function dodged(o) {                                     // passed, or smashed by the hedgehog: it counts, and the combo grows
   stats.dodged++; if (o.type === 'bird') stats.birds++;
   const m0 = comboMult(); combo++; stats.bestCombo = Math.max(stats.bestCombo || 0, combo); runBest.combo = Math.max(runBest.combo || 0, combo);
@@ -232,7 +249,7 @@ function puff(n) {
 // (low: just run through; high: jump). Rarely, a power-up (POWERS) floats at jump height.
 const COIN_POINTS = 10, RISKY_FROM = 500;
 const LONGER = () => (perks.has('long') ? 1.5 : 1);      // perk: power-ups last longer
-const MAGNET_TIME = () => ((gear === 'scarf' ? 600 : 360) + upg.magnet * 60) * LONGER(), MAGNET_REACH = () => (magnetT <= 0 ? (perks.has('magnet') ? PERK_REACH : 0) : gear === 'scarf' ? 260 : 170);   // magnet scarf: 10 s and a longer reach
+const MAGNET_TIME = () => ((gear === 'scarf' ? 600 : 360) + upg.magnet * 60) * LONGER(), MAGNET_REACH = () => (magnetT <= 0 ? (perks.has('magnet') || animal.id === 'coon' ? PERK_REACH : 0) : gear === 'scarf' ? 260 : 170);   // magnet scarf: 10 s and a longer reach
 const BIRD_LEAD = () => (gear === 'goggles' ? speed * 50 : 0);   // aviator goggles: birds start further out, announced at the edge
 // Power-ups and how often each one comes up. Star: +1 multiplier. Clock: slow motion (the whole simulation, jumps included, so
 // nothing becomes impossible to clear). Rocket: you steer it up and down (flyMove, flyDir) after a wavy row of coins,
@@ -282,10 +299,12 @@ function earnCoins(v) {
   if (CHRISTMAS) stats.gifts += v;                       // and presents at Christmas ("Feliz Navidad")
 }
 const coinValue = (it) => (it.v || 1) * (perks.has('coins') ? 2 : 1);   // gold coins in risky spots are worth 2; the perk doubles them all
+const LOOT_EVERY = 5;                                    // raccoon: one in this many coins counts twice
 function collect(it) {
   if (it.kind === 'ammo') return throwBack();            // a boss's bomb
   if (it.kind === 'coin') {
-    const v = coinValue(it);
+    const lucky = animal.id === 'coon' && ++P.loot % LOOT_EVERY === 0, v = coinValue(it) * (lucky ? 2 : 1);
+    if (lucky) { stats.loot = (stats.loot || 0) + 1; popup(L('Moneda doble!', 'Double coin!'), '#ffd23f'); }
     if (it.v > 1) runBest.gold = (runBest.gold || 0) + 1;
     score += COIN_POINTS * v * comboMult(); earnCoins(v);
     sfx.coin(); checkAch();
@@ -498,6 +517,9 @@ function update(dt) {
   if (animal.id === 'frog' && P.h === 0) P.charge = Math.min(60, P.charge + dt);   // frog: charges by itself while running on the ground
   if (P.dodge > 0) P.dodge -= dt;
   if (P.foxCd > 0) P.foxCd -= dt;
+  if (P.ram > 0) P.ram -= dt;
+  if (P.ramCd > 0) P.ramCd -= dt;
+  if (P.h === 0 && P.land > 0 && (P.land -= dt) <= 0) P.hops = 0;
   if (P.ball > 0) { if (!P.fast) P.ball -= dt; } else if (P.tired > 0) P.tired -= dt;
   if (starT > 0) starT -= dt;
   if (slowT > 0) slowT -= dt;
@@ -512,9 +534,9 @@ function update(dt) {
     P.vy -= GRAV * (glide ? 0.3 : 1) * (1 - GUST_LIFT * gust()) * evGravity() * dt;
     P.h += P.vy * dt;
     if (evOn('moon') && P.h > GROUND - 75) { P.h = GROUND - 75; P.vy = Math.min(P.vy, 0); }   // low gravity: not off the top of the screen
-    if (P.h <= 0) { P.h = 0; P.vy = 0; P.doubled = false; P.fast = false; puff(5); if (bufT > 0) { bufT = 0; jump(); } }
+    if (P.h <= 0) { P.h = 0; P.vy = 0; P.doubled = false; P.fast = false; P.land = HOP_TIME; puff(5); if (bufT > 0) { bufT = 0; jump(); } }
   } else if (Math.floor(animT) % 18 === 0 && Math.random() < 0.15) puff(1);
-  if (P.h > 70 && P.vy < 0 && !P.fast) tip(animal.id === 'hedge' ? 'ball' : 'fall');
+  if (P.h > 70 && P.vy < 0 && !P.fast) tip(animal.id === 'hedge' ? 'ball' : animal.id === 'roo' ? 'hop' : 'fall');
   updateTips(dt);
   if (bufT > 0) bufT -= dt;
   if (shakeT > 0) shakeT -= dt;
@@ -624,6 +646,7 @@ function update(dt) {
       if (animal.id === 'fox' && P.dodge <= 0 && P.foxCd <= 0) { P.foxCd = FOX_CD; P.dodge = 20; }
       if (animal.id === 'turtle' || (animal.id === 'fox' && P.dodge > 0)) { o.hit = true; continue; }
     }
+    if (rams(o) && overlap(pb, hitbox(o))) { ram(o); continue; }
     if (P.inv <= 0 && overlap(pb, hitbox(o))) {
       if (P.shield > 0) {
         P.shield--; P.inv = INVULN; o.hit = true;

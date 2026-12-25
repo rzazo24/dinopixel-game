@@ -90,6 +90,7 @@ try {
   g = (await get('/api/ranking?board=all&period=all')).body;
   t.check('unknown gear is ignored (score still counts)', g.rows[0].s === 80 && g.rows[0].a === 'dog' && g.rows[0].g === null, g.rows[0]);
   await submit({ pid: pid('b'), nick: 'leo', animal: 'hedge', score: 44 }); t.check('the hedgehog has its own board', (await get('/api/ranking?board=hedge&period=all')).body.rows[0].s === 44);
+  for (const a of ['roo', 'rhino', 'coon']) { await submit({ pid: pid('b'), nick: 'leo', animal: a, score: 45 }); t.check(`${a} has its own board`, (await get(`/api/ranking?board=${a}&period=all`)).body.rows[0].s === 45); }
   await submit({ pid: pid('b'), nick: 'leo', animal: 'fox', gear: 'boots', score: 90 });
   await submit({ pid: pid('b'), nick: 'leo', animal: 'fox', score: 95 });
   t.check('a new best without gear clears the mark on the animal board', (await get('/api/ranking?board=fox&period=all')).body.rows[0].g === null);

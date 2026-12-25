@@ -82,3 +82,8 @@ if (HALLOWEEN) {
 if (CHRISTMAS) BIOMES.push({ id: 'northpole', name: L('Polo Norte', 'North Pole'), obs: ['present', 'xtree'],   // Christmas: sixth zone after the volcano
   day: { skyT: '#7ab8e0', skyB: '#f0f8ff', hill1: '#e4eef6', hill2: '#c2d6e6', ground: '#fbfdff', lip: '#a8c0d4', speck: '#d4e2ee' },
   night: { skyT: '#071a2a', skyB: '#1a4a5a', hill1: '#2e4a66', hill2: '#223a54', ground: '#5a6e8a', lip: '#2a3650', speck: '#8ab0d0' } });
+
+function slideTo(box, sel) {                              // a row that slides sideways: its chosen element, to the middle
+  const b = box.querySelector(sel), r = box.getBoundingClientRect();
+  if (b && box.scrollWidth > box.clientWidth) { const q = b.getBoundingClientRect(); box.scrollLeft += q.left + q.width / 2 - r.left - r.width / 2; }
+}

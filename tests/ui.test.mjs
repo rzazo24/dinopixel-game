@@ -54,7 +54,7 @@ try {
 
   /* ---- menu ---- */
   await fresh();
-  t.check('menu: 10 animal cards, 9 locked on a fresh profile', (await ev(`document.querySelectorAll('.pick').length`)) === 10 && (await ev(`document.querySelectorAll('.pick.locked').length`)) === 9);
+  t.check('menu: 13 animal cards, 12 locked on a fresh profile', (await ev(`document.querySelectorAll('.pick').length`)) === 13 && (await ev(`document.querySelectorAll('.pick.locked').length`)) === 12);
   t.check('menu: next unlock hint', (await ev(`document.getElementById('tag').textContent`)).includes('1000'));
   t.check('menu: pixel font loaded', await ev(`document.fonts.check('10px "Press Start 2P"')`));
   t.check('menu: play / speed / sound / ranking / achievements / help buttons', await ev(`['play','pace','mute','music','vol','shop-btn','rank-btn','ach-btn','help-btn'].every(id => document.getElementById(id))`));
@@ -72,11 +72,11 @@ try {
   await click('help-btn'); await sleep(200);
   t.check('help opens with 3 tabs', !(await hidden('help')) && (await ev(`document.querySelectorAll('#help .tab').length`)) === 3);
   await ev(`document.querySelector('[data-tab=animals]').click()`); await sleep(100);
-  t.check('help: animals tab lists the 10 animals', (await ev(`document.querySelectorAll('#help-body .row').length`)) === 10);
+  t.check('help: animals tab lists the 13 animals', (await ev(`document.querySelectorAll('#help-body .row').length`)) === 13);
   await esc(); await sleep(100);
   t.check('Esc closes help', await hidden('help'));
   await click('ach-btn'); await sleep(200);
-  t.check('achievements screen: 0/41 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/41' && (await ev(`document.querySelectorAll('.ach').length`)) === 41);
+  t.check('achievements screen: 0/44 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/44' && (await ev(`document.querySelectorAll('.ach').length`)) === 44);
   await esc(); await sleep(100);
   t.check('Esc closes achievements', await hidden('ach'));
 
@@ -374,7 +374,7 @@ try {
   await click('ach-btn'); await ev(`document.querySelector('[data-atab=stats]').click()`); await sleep(150);
   const stx = await ev(`document.getElementById('ach-body').textContent`);
   t.check('stats: the statistics tab shows runs, play time and jumps', /Partidas jugadas42/.test(stx) && /1 h 30 min/.test(stx) && /Saltos812/.test(stx), stx.slice(0, 160));
-  t.check('stats: it lists a record for each of the 10 animals', (await ev(`document.querySelectorAll('#ach-body .rec').length`)) === 10);
+  t.check('stats: it lists a record for each of the 13 animals', (await ev(`document.querySelectorAll('#ach-body .rec').length`)) === 13);
   await esc(); await sleep(100);
   await ev(`document.getElementById('wallet').click()`); await sleep(200);
   t.check('shop: tapping the wallet opens the shop with the balance', !(await hidden('shop')) && (await ev(`document.getElementById('shop-balance').textContent`)) === '1500');
@@ -554,11 +554,12 @@ try {
   // obstacles already on screen keep scrolling into the next zone; what matters is the zone they were spawned in
   t.check('zones: every obstacle uses the sprites of the zone it was spawned in', seen.every((k) => { const [z, kind] = k.split(':'); return allowed[z].includes(kind); }), seen);
 
+  {
   /* ---- hedgehog: dropping fast it is a ball that smashes what it lands on ---- */
   await fresh(ALL); await startRun('hedge'); await ev(`window.__up = update; update = () => 0; tipsOn = false; missions = [];
     window.__h = (h, list = [], pts = 100) => { reset(); state = 'running'; score = pts; gap = 1e9; items = []; evt = null; obstacles = list; P.h = h; P.vy = 0; jumpHeld = true; }; window.__go = (n) => { for (let i = 0; i < n && state === 'running'; i++) __up(1); };
     window.__ob = (x, more) => ({ type: 'mover', kind: 'tumbleweed', x, dy: -28, base: -28, w: 30, h: 30, extra: 0, phase: 0, zone: 'desert', ...more }); 1`);
-  t.check('hedgehog: it is the tenth animal, at 9000 points', await ev(`ANIMALS.length === 10 && animal.id === 'hedge' && animal.unlock === 9000 && best >= 9000`));
+  t.check('hedgehog: it is the tenth animal, at 9000 points', await ev(`ANIMALS[9] === animal && animal.id === 'hedge' && animal.unlock === 9000 && best >= 9000`));
   const ball = await ev(`(() => { __h(110, [__ob(PX + 70)]); const d = stats.dodged, s = score, k = stats.smashed || 0; fastFall(); const b = P.ball > 0; let n = 0; while (obstacles.length && state === 'running' && n++ < 40) __up(1); const up = P.vy > 0; __go(3); return [b, state, obstacles.length, combo, stats.dodged - d, stats.smashed - k, up, score - s > 30 && score - s < 60, popups.some((p) => p.text === 'Aplastado! +30')].join(); })()`);
   t.check('hedgehog: dropping fast it smashes the obstacle (+30, counts as dodged) and bounces', ball === 'true,running,0,1,1,1,true,true,true', ball);
   t.check('hedgehog: falling without the ball, it hits as anyone', await ev(`(() => { __h(60, [__ob(PX + 80)]); __go(40); return state === 'over'; })()`));
@@ -574,13 +575,52 @@ try {
   t.check('hedgehog: it is drawn as a ball, with its colour, hat or not', await ev(`(() => { skinSel.hedge = 'gold'; hatSel.hedge = 'cap'; const lk = lookOf(animal), ok = lk.ball.length === 2 && lk.ball[0] !== animal.ball[0]; __h(60); fastFall(); draw(); skinSel.hedge = 'base'; hatSel.hedge = 'none'; return ok; })()`));
   t.check('hedgehog: 50 smashed earn "Bola de pinchos"', await ev(`(() => { stats.smashed = 49; delete ach.smash50; __h(110, [__ob(PX + 70)]); fastFall(); __go(14); return !!ach.smash50; })()`));
 
+  /* ---- kangaroo: each jump right on landing goes higher ---- */
+  await fresh(ALL); await startRun('roo'); await ev(`window.__up = update; update = () => 0; tipsOn = false; missions = [];
+    window.__as = (id, list = [], pts = 100) => { animal = ANIMALS.find((a) => a.id === id); reset(); state = 'running'; score = pts; gap = 1e9; items = []; evt = null; obstacles = list; jumpHeld = true; }; window.__go = (n) => { for (let i = 0; i < n && state === 'running'; i++) __up(1); };
+    window.__top = () => { let m = 0; while (P.h > 0 || P.vy > 0) { __up(1); m = Math.max(m, P.h); } return Math.round(m); };
+    window.__ob = (x, more) => ({ type: 'mover', kind: 'tumbleweed', x, dy: -28, base: -28, w: 30, h: 30, extra: 0, phase: 0, zone: 'desert', ...more }); 1`);
+  t.check('new animals: kangaroo, rhino and raccoon, at 10000, 11000 and 12000 points', (await ev(`ANIMALS.slice(10).map((a) => a.id + a.unlock).join()`)) === 'roo10000,rhino11000,coon12000');
+  const tops = await ev(`(() => { __as('roo'); const n0 = stats.hops || 0, r = []; for (let i = 0; i < 4; i++) { jump(); r.push(__top()); __go(3); } r.push((stats.hops || 0) - n0); __go(20); r.push(P.hops); jump(); r.push(__top()); return r; })()`);
+  t.check('kangaroo: jumping right after landing goes higher, up to the third', tops[0] < tops[1] - 15 && tops[1] < tops[2] - 15 && tops[2] === tops[3] && tops[4] === 2, tops);
+  t.check('kangaroo: late, it starts again from the bottom', tops[5] === 0 && tops[6] === tops[0], tops);
+  t.check('kangaroo: asking for it just before landing counts too', await ev(`(() => { __as('roo'); jump(); while (!(P.vy < 0 && P.h < 50)) __up(1); jump(); let n = 0; while (P.hops === 0 && n++ < 20) __up(1); return P.hops === 1 && P.vy > 0; })()`));
+  t.check('kangaroo: at full height each bounce gives 20 points, times the combo', await ev(`(() => { __as('roo'); combo = 12; const at = []; for (let i = 0; i < 3; i++) { const s = score; jump(); at.push(score - s); __top(); } return at.join(); })()`) === '0,0,40');
+  t.check('kangaroo: the others always jump the same', await ev(`(() => { __as('dino'); jump(); const a = __top(); jump(); return __top() === a && P.hops === 0; })()`));
+  t.check('kangaroo: a new run starts from the bottom', await ev(`(() => { __as('roo'); jump(); __top(); jump(); reset(); return P.hops === 0 && P.land === 0; })()`));
+
+  /* ---- rhino: knocks down the first ground obstacle it runs into ---- */
+  const ram = await ev(`(() => { __as('rhino', [__ob(PX + 60)]); combo = 4; const n0 = stats.rams || 0, d = stats.dodged; __go(12); return [state, obstacles.length, combo, stats.dodged - d, (stats.rams || 0) - n0, P.ramCd > RAM_CD - 15, popups.some((p) => p.text === 'Embestida!')].join(); })()`);
+  t.check('rhino: it knocks it down, keeping the combo (not a dodge)', ram === 'running,0,4,0,1,true,true', ram);
+  t.check('rhino: what it touches right after goes down too', await ev(`(() => { __as('rhino', [__ob(PX + 60), __ob(PX + 90)]); __go(20); return state === 'running' && obstacles.length === 0; })()`));
+  t.check('rhino: while it recharges, a hit is a hit; and then it can charge again', await ev(`(() => { __as('rhino'); P.ramCd = 100; obstacles = [__ob(PX + 60)]; __go(12); const a = state; __as('rhino'); P.ramCd = 5; __go(6); obstacles = [__ob(PX + 60)]; __go(12); return a + state; })()`) === 'overrunning');
+  t.check('rhino: not birds, pits, tremors nor high shots', await ev(`[{ type: 'bird', x: PX + 60, dy: -34, w: 42, h: 27, f: 0 }, { type: 'pit', x: PX - 20, dy: 0, w: 110, h: 0, zone: 'desert' }, { type: 'shot', kind: 'quake', x: PX + 50, dy: -22, w: 48, h: 24, v: 6, zone: 'jungle' }].every((o) => { __as('rhino', [o]); __go(14); return state === 'over'; }) && (__as('rhino'), !rams({ type: 'shot', kind: 'sign' }) && rams({ type: 'shot', kind: 'car' }))`));
+  t.check('rhino: a shield is not spent on what it knocks down', await ev(`(() => { __as('rhino', [__ob(PX + 60)]); P.shield = 1; __go(12); return P.shield === 1 && P.ramCd > 0; })()`));
+  t.check('rhino: the others cannot', await ev(`(() => { __as('dino', [__ob(PX + 60)]); __go(12); return state === 'over'; })()`));
+  const bar = async () => { await ev(`banner.t = 0; popups = []; draw()`); return orangeAbove(); };
+  await ev(`__as('rhino')`); const ready = await bar(); await ev(`P.ramCd = RAM_CD / 2`); const charging = await bar();
+  t.check('rhino: the bar above is orange when ready', ready > 0 && charging === 0, [ready, charging]);
+
+  /* ---- raccoon: pulls in coins, one in five counts twice ---- */
+  t.check('raccoon: nearby coins come to it, and only to it', await ev(`['coon', 'dino'].map((id) => { __as(id); items = [{ kind: 'coin', x: PX + 100, dy: -110, w: 14, h: 14 }]; __go(30); return coinsRun; }).join()`) === '1,0');
+  const loot = await ev(`(() => { __as('coon'); const n0 = stats.loot || 0, r = []; for (let i = 0; i < 10; i++) { const c = coinsRun; collect({ kind: 'coin' }); r.push(coinsRun - c); } r.push((stats.loot || 0) - n0); reset(); r.push(P.loot); return r.join(''); })()`);
+  t.check('raccoon: one coin in five counts twice', loot === '111121111220', loot);
+  t.check('raccoon: a gold one too, and the others never', await ev(`(() => { __as('coon'); P.loot = 4; collect({ kind: 'coin', v: 2 }); const a = coinsRun; __as('dino'); P.loot = 4; collect({ kind: 'coin' }); return a + ',' + coinsRun; })()`) === '4,1');
+  t.check('raccoon: it is not offered the magnet perk (it has it already)', await ev(`(() => { __as('coon'); const a = perkPool().includes('magnet'); __as('dino'); return !a && perkPool().includes('magnet'); })()`));
+  t.check('new animals: their achievements', await ev(`(() => { ['hops50', 'rams30', 'loot50'].forEach((k) => delete ach[k]); stats.hops = 49; stats.rams = 29; stats.loot = 49; checkAch(true); const none = !ach.hops50 && !ach.rams30 && !ach.loot50; __as('roo'); for (let i = 0; i < 3; i++) { jump(); __top(); } __as('rhino', [__ob(PX + 60)]); __go(12); __as('coon'); P.loot = 4; collect({ kind: 'coin' }); return none && !!ach.hops50 && !!ach.rams30 && !!ach.loot50; })()`));
+  t.check('new animals: drawn with every hat and gear', await ev(`['roo', 'rhino', 'coon'].every((id) => { const a = ANIMALS.find((x) => x.id === id); return HATS.every((h) => GEAR.every((g) => dressedLooks(a, 'gold', h.id, g.id).frames.length === 2)); })`));
+
   /* ---- the menu on phones: the animals slide sideways ---- */
   for (const [w, h] of [[568, 320], [740, 360], [844, 390]]) {
     await chrome.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true }); await fresh(ALL + `;localStorage.setItem('dp-animal', 'hedge')`); await sleep(150);
     const fit = await ev(`(() => { const p = document.getElementById('picker').getBoundingClientRect(), b = [...document.querySelectorAll('.pick')].map((x) => x.getBoundingClientRect()), on = document.querySelector('.pick.on').getBoundingClientRect(), play = document.getElementById('play').getBoundingClientRect(); return [document.documentElement.scrollWidth <= innerWidth, new Set(b.map((r) => Math.round(r.top))).size === 1, on.left >= p.left - 1 && on.right <= p.right + 1, play.bottom < innerHeight].join(); })()`);
+    await ev(`document.getElementById('rank-btn').click()`); await sleep(150); await ev(`loadRank('coon')`); await sleep(150);
+    const tabs = await ev(`(() => { const p = document.getElementById('rank-tabs').getBoundingClientRect(), b = [...document.querySelectorAll('#rank-tabs .tab')].map((x) => x.getBoundingClientRect()), on = document.querySelector('#rank-tabs .on').getBoundingClientRect(); return [b.length === ANIMALS.length + 1, new Set(b.map((r) => Math.round(r.top))).size === 1, on.left >= p.left - 1 && on.right <= p.right + 1, document.documentElement.scrollWidth <= innerWidth, document.getElementById('rank-body').clientHeight > 60].join(); })()`);
+    t.check(`ranking ${w}x${h}: one row of tabs, the chosen one in view, and room for the list`, tabs === 'true,true,true,true,true', tabs); await click('rank-close');
     t.check(`menu ${w}x${h}: one row of animals, the chosen one in view and nothing sticks out`, fit === 'true,true,true,true', fit);
   }
   await chrome.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 560, deviceScaleFactor: 1, mobile: false });
+  }
 
   /* ---- iPhone in landscape with a notch: no canvas text may go under it ---- */
   await chrome.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 3, mobile: true });

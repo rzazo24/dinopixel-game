@@ -116,6 +116,7 @@ async function loadRank(board) {
   rankBoard = board;
   const mine = ++rankReq;
   $('rank-tabs').querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.board === board));
+  slideTo($('rank-tabs'), '.on');
   $('rank-period').querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.period === rankPeriod));
   rankBody.innerHTML = '<p class="note">' + L('Cargando...', 'Loading...') + '</p>';
   const r = await api('/api/ranking?board=' + board + '&period=' + rankPeriod + '&pid=' + pid);

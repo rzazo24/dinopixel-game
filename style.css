@@ -442,6 +442,13 @@ i[data-icon] { display: inline-flex; vertical-align: middle; --c: 2px; }
 .rank-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
 .rank-privacy { margin: 0; font-size: 7px; line-height: 1.6; opacity: .7; text-align: center; }
 @media (max-height: 500px) { .rank-privacy { font-size: 6px; } }
+@media (max-height: 500px) and (orientation: landscape) {   /* one row that slides sideways, to leave room for the list */
+  #rank-tabs { flex-wrap: nowrap; justify-content: flex-start; width: 100%; flex-shrink: 0; padding: 4px 4px 8px; margin: -4px 0 -8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  #rank-tabs::-webkit-scrollbar { display: none; }
+  #rank-tabs .tab { flex: none; }
+  #rank-tabs .tab:first-child { margin-left: auto; }
+  #rank-tabs .tab:last-child { margin-right: auto; }
+}
 
 /* destructive action: red button, brighter while waiting for the second click */
 #rank-del { --face: #c23b32; --light: rgba(255, 255, 255, .3); --dark: rgba(80, 0, 0, .45); color: #fff; }

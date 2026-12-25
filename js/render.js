@@ -78,11 +78,16 @@ function drawPlayer() {
     ctx.save(); ctx.translate(PX + 24, c); ctx.rotate((n >> 1) % 4 * Math.PI / 2); blit(lk.ball[n % 2], -13 * S / 2, -13 * S / 2, 13 * S, 13 * S); ctx.restore();
   } else blit(frames[f], PX + jx, GROUND - P.h - (SP + lk.pad) * S, SP * S, (SP + lk.pad) * S);
   ctx.globalAlpha = 1;
-  if (animal.id === 'fox' && state === 'running') {          // fox: orange bar = dodge ready, white bar = recharging
+  if ((animal.id === 'fox' || animal.id === 'rhino') && state === 'running') {   // fox, rhino: orange bar = dodge / charge ready, white bar = recharging
+    const left = animal.id === 'fox' ? P.foxCd / FOX_CD : P.ramCd / RAM_CD;
     const top = GROUND - P.h - 48 - 12;
     ctx.fillStyle = '#1b1b2b'; ctx.fillRect(PX + 11, top - 1, 26, 6);
-    ctx.fillStyle = P.foxCd > 0 ? '#ffffff' : '#ff8a2a';
-    ctx.fillRect(PX + 12, top, Math.round(24 * (P.foxCd > 0 ? 1 - P.foxCd / FOX_CD : 1)), 4);
+    ctx.fillStyle = left > 0 ? '#ffffff' : '#ff8a2a';
+    ctx.fillRect(PX + 12, top, Math.round(24 * (1 - Math.max(0, left))), 4);
+  }
+  if (animal.id === 'roo' && state === 'running' && (P.hops || P.land > 0)) {   // kangaroo: how high the bounce goes, 1 to 3
+    const top = GROUND - P.h - 48 - 12;
+    HOPS.forEach((_, i) => { ctx.fillStyle = '#1b1b2b'; ctx.fillRect(PX + 14 + i * 9, top - 1, 8, 8); ctx.fillStyle = i <= P.hops ? '#ffd23f' : '#5a5f7a'; ctx.fillRect(PX + 15 + i * 9, top, 6, 6); });
   }
   if (P.tired > 0 && P.ball <= 0 && state === 'running') {   // hedgehog: the ball smashed nothing, getting ready again
     const top = GROUND - P.h - 48 - 8;

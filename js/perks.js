@@ -20,8 +20,8 @@ const PERKS = {
 };
 const PERK_IDS = Object.keys(PERKS);
 const perkEl = $('perk'), perkList = $('perk-list');
-// what can come up: not the ones you have, nor those that would do nothing (the cat already jumps twice; in zen you cannot lose)
-const perkPool = () => PERK_IDS.filter((k) => !perks.has(k) && !(k === 'jump' && animal.id === 'cat') && !(runMode === 'zen' && PERKS[k].zen === false));
+// what can come up: not the ones you have, nor those that would do nothing (the cat already jumps twice, the raccoon pulls in coins; in zen you cannot lose)
+const perkPool = () => PERK_IDS.filter((k) => !perks.has(k) && !(k === 'jump' && animal.id === 'cat') && !(k === 'magnet' && animal.id === 'coon') && !(runMode === 'zen' && PERKS[k].zen === false));
 function perkOptions() {
   const r = courseRand(runSeed, 6e6 + lap), a = PERK_IDS.slice(), ok = perkPool();
   for (let i = a.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }   // shuffled whole, so what you own does not change the order

@@ -7,6 +7,7 @@ let W = 600, H = 200, GROUND = 160;                     // logical size (adapts 
 const S = 3;                                            // sprite scale
 const GRAV = 0.6, JUMP_V = 12, START_SPEED = 6, MAX_SPEED = 13;
 const FOX_CD = 480;                                      // frames (~8 s) the fox needs to recharge its bird dodge
+const RAM_CD = 1200;                                     // frames (~20 s) the rhino needs before the next charge
 const SPEED_RAMP = 14000;                               // how gradually the speed approaches MAX_SPEED (bigger = slower ramp; hard mode has its own)
 const PX = 50;                                          // player x
 const SP = 16;                                          // animal sprite size in cells
@@ -168,6 +169,48 @@ const ANIMALS = [
       ],
     ],
   },
+  {
+    id: 'roo', name: L('Canguro', 'Kangaroo'),
+    pal: { a: '#c98a52', b: '#f0d2a4', d: '#8f5a30', k: '#1a1a1a', p: '#e59a94' },
+    body: [
+      '..........a.a...', '..........apap..', '..........aaaaa.', '..........aakaaa',
+      '..........aaaaak', '..........aaaaa.', '.........aaaa...', '........aaaaaa..',
+      '.......aabbadd..', '......aaabba.d..', 'a....aaaabbb....', 'aa..aaaaabba....',
+      '.aaaaaaaaaa.....',
+    ],
+    legs: [
+      ['..aa..aaa.......', '......aaa.......', '......ddddd.....'],
+      ['..aa...aaa......', '.........aa.....', '........dddd....'],
+    ],
+  },
+  {
+    id: 'rhino', name: L('Rino', 'Rhino'),
+    pal: { a: '#8f98a3', b: '#6f7883', c: '#c3cad1', h: '#f3ead2', k: '#1a1a1a' },
+    body: [
+      '................', '................', '................', '...........a....',
+      '...aaaaa..aab...', '..aaaaaaaaaaa..h', '.aaaaaaaaaaaa.hh', '.aaaabaaaakaahh.',
+      'baaaabaaaaaaaah.', 'b.aaabaaaaaaaaa.', '.aaaabaaaaaaaaa.', '.aaaaaabaaabbb..',
+      '..accccccca.....',
+    ],
+    legs: [
+      ['..aaa....aaa....', '..aaa....aaa....', '..bbb....bbb....'],
+      ['...aaa..aaa.....', '...aaa..aaa.....', '...bbb..bbb.....'],
+    ],
+  },
+  {
+    id: 'coon', name: L('Mapache', 'Raccoon'),
+    pal: { a: '#8a8f98', b: '#c9ced6', d: '#3a3d47', w: '#f4f4f4', k: '#1a1a1a' },
+    body: [
+      '................', '..........d...d.', '..........da.ad.', '.dd.......aaaaa.',
+      'dddb......waaaww', 'bbbdd.....dkwdkw', '.ddddb....wwwwww', '.dbbbb.....wwkw.',
+      '..bbdaaaaaaaww..', '...ddaaaaaaaaa..', '....aaaaaaaaaa..', '....abbbbbbbaa..',
+      '....aaaaaaaaaa..',
+    ],
+    legs: [
+      ['....aa.....aa...', '....dd.....dd...', '....ddd....ddd..'],
+      ['.....aa...aa....', '.....dd...dd....', '.....ddd..ddd...'],
+    ],
+  },
 ];
 
 const CACTUS = [
@@ -296,7 +339,7 @@ function gearRows(rows, gear) {
 
 // Hats (bought in the shop, one per animal): drawn on top of the head. HEAD = [centre column, top row] of each
 // animal's head in its 16x16 grid; the hat's bottom row overlaps that top row.
-const HEAD = { dino: [10.5, 0], cat: [12.5, 1], dog: [11.5, 0], bunny: [12.5, 0], chick: [11, 1], peng: [9.5, 0], frog: [11.5, 3], fox: [12.5, 1], turtle: [14.5, 7], hedge: [9.5, 4] };
+const HEAD = { dino: [10.5, 0], cat: [12.5, 1], dog: [11.5, 0], bunny: [12.5, 0], chick: [11, 1], peng: [9.5, 0], frog: [11.5, 3], fox: [12.5, 1], turtle: [14.5, 7], hedge: [9.5, 4], roo: [12, 1], rhino: [10.5, 4], coon: [12.5, 2] };
 const HAT_PAD = 6;                                       // extra rows above the 16x16 grid so tall hats fit
 const HATS = [
   { id: 'none', name: L('Sin sombrero', 'No hat'), price: 0 },

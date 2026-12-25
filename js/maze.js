@@ -13,7 +13,7 @@ function enterStage(o) {
   portal = null;
   maze = { t: MZ_TIME, intro: MZ_INTRO, outro: 0, end: '', pts: 0, coins: 0, pops: [], want: null, ...o };
   obstacles = []; items = []; patternQ = []; popups = []; dust = []; shakeT = 0; jumpHeld = false; bufT = 0;
-  P.h = 0; P.vy = 0; P.fly = 0; P.doubled = false; P.fast = false; P.ball = 0;
+  P.h = 0; P.vy = 0; P.fly = 0; P.doubled = false; P.fast = false; P.ball = 0; P.hops = 0; P.land = 0;
   sfx.unlock(); haptic([40, 60, 40]);
 }
 
