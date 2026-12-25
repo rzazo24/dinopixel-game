@@ -68,8 +68,8 @@ una **bomba**: si la coges saltando, se la devuelves, pierde su último ataque y
 puntos avanzan a su propio ritmo hasta el final de la zona; a cambio, el premio (100, o 200 desde la segunda vuelta) se multiplica
 por tu combo. En un duelo, sus ataques son los mismos para los dos.
 
-**Fases especiales:** al superar el jefe de la segunda zona (3000 puntos) la carrera se detiene y entras en un minijuego. Después sale
-otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay siete y se **turnan** (el primero, al azar). Duran 40 segundos, completarlos da
+**Fases especiales:** al superar el jefe de la segunda zona (3000 puntos) se despeja el camino y se abre un **portal**
+que te lleva a un minijuego; al acabar sales por él y la carrera sigue donde estaba. Después sale otro tras un jefe, con al menos 2 minutos de carrera entre uno y otro. Hay siete y se **turnan** (el primero, al azar). Duran 40 segundos, completarlos da
 **+250 puntos y 25 monedas** y, si te pillan o se acaba el tiempo, la carrera sigue y conservas lo ganado. En un duelo son iguales para los dos.
 
 - **Laberinto**: deslizando el dedo (o con las flechas / WASD) recorres los pasillos comiendo migas (5 puntos) y monedas mientras te persiguen pájaros; una
@@ -380,7 +380,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v108';   // -> 'dinopixel-v109', ...
+const CACHE = 'dinopixel-v109';   // -> 'dinopixel-v110', ...
 ```
 
 Notas de instalación:
@@ -413,6 +413,7 @@ js/             el juego, dividido por temas y cargado en este orden:
   dig.js          fase especial: la excavación
   eggs.js         fase especial: la lluvia de huevos
   memo.js         fase especial: memoria
+  portal.js       el portal y el iris con los que se entra y se sale de ellas
   events.js       eventos sorpresa de las vueltas
   boss.js         jefes de zona en persona
   perks.js        ventajas que se eligen al completar una vuelta

@@ -34,6 +34,7 @@ const sfx = {
   coin: () => { beep(1319, 1319, 0.05, 'square', 0.045); setTimeout(() => beep(1760, 1760, 0.08, 'square', 0.045), 50); },
   power: () => [523, 784, 1047, 1568].forEach((f, i) => setTimeout(() => beep(f, f, 0.08, 'square', 0.06), i * 60)),
   jump: () => beep(300, 650, 0.12),
+  portal: (out) => { beep(out ? 1100 : 160, out ? 160 : 1100, 0.45, 'triangle', 0.1); beep(out ? 830 : 120, out ? 120 : 830, 0.45, 'sine', 0.08); },   // a whoosh, up on the way in and down on the way out
   die: () => beep(260, 40, 0.4, 'sawtooth', 0.1),
   // every 500 points: a soft two-note tick (the score blinks every 100 points, silently)
   mile: () => { beep(880, 880, 0.05, 'square', 0.04); setTimeout(() => beep(1175, 1175, 0.07, 'square', 0.04), 70); },

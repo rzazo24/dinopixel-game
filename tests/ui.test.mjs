@@ -941,8 +941,8 @@ try {
   const mazeRun = async (from) => { await startRun('dino'); await noObstacles(); await grounded(); await ev(`fightAt = Infinity; __dp.setScore(${from})`); };   // (fightAt: bosses come as waves here)
   await mazeRun(1495); await chrome.waitFor(`__dp.biome === 'snow'`, 5000, 30); await sleep(200);
   await ev(`stageKind = () => 'maze'`);                  // (it takes turns with the others)
-  t.check('maze: the first boss does not open it', (await ev(`__dp.stats.bosses`)) === 1 && !(await ev(`!!__dp.maze`)));
-  await ev(`__dp.setVars({ slowT: 200 }); __dp.setScore(2990)`);
+  t.check('maze: the first boss does not open it', (await ev(`__dp.stats.bosses`)) === 1 && !(await ev(`!!portal || !!maze`)));
+  await ev(`__dp.setVars({ slowT: 600 }); __dp.setScore(2990)`);
   t.check('maze: the second one does', await chrome.waitFor(`!!__dp.maze`, 5000, 30));
   await sleep(150);
   t.check('maze: it says what to do, and waits meanwhile', (await ev(`__dp.textBoxes.some((b) => b.t === 'Fase especial!')`)) && (await ev(`__dp.textBoxes.some((b) => /flechas|Desliza/.test(b.t))`)) && (await ev(`__dp.maze.t`)) === 2400);
@@ -1000,7 +1000,7 @@ try {
   t.check('maze: the run goes on with what you got, protected and with the road clear', (await ev(`__dp.state`)) === 'running' && (await ev(`__dp.score`)) >= kept && (await ev(`__dp.P.inv`)) > 0 && (await ev(`__dp.o.length`)) === 0);
   t.check('maze: its time does not count as running time', (await ev(`__dp.stats.longestRun`)) - run0 < 1.5, [run0, await ev(`__dp.stats.longestRun`)]);
   // spaced by running time, not by points
-  const nextBoss = async (from) => { const n = await ev(`__dp.stats.bosses`); await ev(`__dp.setScore(${from})`); await chrome.waitFor(`__dp.stats.bosses > ${n}`, 5000, 20); await sleep(100); return ev(`!!__dp.maze`); };
+  const nextBoss = async (from) => { const n = await ev(`__dp.stats.bosses`); await ev(`__dp.setScore(${from})`); await chrome.waitFor(`__dp.stats.bosses > ${n}`, 5000, 20); await sleep(100); return ev(`!!maze || !!portal && !portal.out`); };
   await ev(`perkAt = Infinity`);                         // (completing a lap must not stop the run to choose a perk)
   t.check('maze: the next bosses do not open another one right away', !(await nextBoss(4490)) && !(await nextBoss(5990)));
   await ev(`mazeAt = runTime - 118`);
@@ -1443,6 +1443,46 @@ try {
   await ev(`clearInterval(window.__clr)`);
   }
 
+  {
+  /* ---- to a bonus stage and back: the portal ---- */
+  await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off', 1400);
+  await startRun('dino'); await grounded();
+  // step by step, with the loop stopped: a boss about to be beaten, which opens a stage (fightAt: as a wave)
+  await ev(`window.__up = update; update = () => 0; stageKind = () => 'dig'; window.__go = (n) => { for (let i = 0; i < n; i++) __up(1); };
+    window.__boss = () => { reset(); state = 'running'; fightAt = Infinity; perkAt = Infinity; evAt = Infinity; score = 2995; zoneNo = 1; biome = zoneAt(1); bossZone = 1; boss = { zone: 'snow' }; obstacles = [{ type: 'bird', x: 420, dy: -34, w: 42, h: 30, f: 0 }]; items = [{ kind: 'coin', x: PX + 150, dy: -30, w: 14, h: 14 }]; let n = 0; while (!portal && !maze && n++ < 60) __up(1); };
+    window.__in = (each) => { let n = 0; while (!maze && state === 'running' && n++ < 400) { if (each) each(n); __up(1); } return n; };
+    window.__out = () => { maze.intro = 0; endMaze('time'); let n = 0; while (maze && n++ < 400) __up(1); return n; }; 1`);
+  await ev(`__boss(); __go(10); draw()`);
+  t.check('portal: a beaten boss opens it on the road ahead, not the stage at once', await ev(`!maze && !portal.out && portal.x > PX + 100 && portal.x < W`));
+  t.check('portal: the road clears, and it says where it leads', (await ev(`obstacles.length`)) === 0 && (await ev(`__dp.textBoxes.some((b) => b.t === 'Fase especial: Excavación')`)), await ev(`__dp.textBoxes.map((b) => b.t)`));
+  const trip = await ev(`(() => { __boss(); const n0 = spawnN; let busy = 0; const n = __in(() => { busy += obstacles.length + (evt ? 1 : 0); }); return [n > 50 && n < 110, busy, spawnN - n0, state, maze && maze.kind, stageN].join(); })()`);
+  t.check('portal: you go in within two seconds, with nothing on the way (nor used up from the course)', trip === 'true,0,0,running,dig,1', trip);
+  t.check('portal: jumping or on the rocket, you go in just the same', await ev(`['jump', 'fly'].every((how) => { __boss(); if (how === 'fly') { P.fly = 400; P.flyTo = 110; P.h = 110; } __in(() => { if (how === 'jump' && P.h === 0) { jumpHeld = true; jump(); } }); jumpHeld = false; return !!maze && P.h === 0 && P.fly === 0; })`));
+  t.check('portal: the coins on this side can still be taken', await ev(`(() => { __boss(); const c = coinsRun, there = items.length === 1; __in(); return there && coinsRun === c + 1; })()`));
+  // the picture closes and opens
+  const shut = await ev(`(() => { __boss(); let n = 0; while (!portal.shut && n++ < 200) __up(1); const a = irisShut(), s = score, w = worldX; __go(12); const b = irisShut(), still = score === s && worldX === w; __in(); const c = irisShut(); __go(12); const d = irisShut(); __go(12); return [portal === null, a < 0.01, b > 0.4 && b < 0.6, still, c === 1, d > 0.4 && d < 0.6, irisShut() <= 0].join(); })()`);
+  t.check('portal: the picture closes with the run still, and opens on the stage', shut === Array(7).fill('true').join(), shut);
+  const dark = () => ev(`(() => { draw(); const p = (x, y) => [...ctx.getImageData(Math.round(x * canvas.width / W), Math.round(y * canvas.height / H), 1, 1).data].slice(0, 3).join(); return [p(W - 6, H - 6), p(PX + 24, GROUND - 24)]; })()`);
+  await ev(`__boss(); { let n = 0; while (!portal.shut && n++ < 200) __up(1); } portal.shut = 0.7`);
+  const half = await dark(); await ev(`portal.shut = 1`); const full = await dark();
+  t.check('portal: it closes around the animal, from the edges', half[0] === '11,8,24' && half[1] !== '11,8,24' && full.every((c) => c === '11,8,24'), [half, full]);
+  await ev(`__in(); __go(1)`); const first = await dark(); t.check('portal: ...and the stage starts in the dark too', first.every((c) => c === '11,8,24'), first);
+  await ev(`__boss(); { let n = 0; while (!portal.shut && n++ < 200) __up(1); }`);
+  await chrome.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await ev(`portal.shut = 0.5`); const soft = await dark(); await chrome.send('Emulation.setEmulatedMedia', { features: [] });
+  t.check('portal: with reduced motion it is a plain fade', soft[0] !== '11,8,24' && soft[1] !== '11,8,24', soft);
+  // the way back
+  const back = await ev(`(() => { __boss(); const b = banner.text, bt = banner.t; __in(); maze.intro = 0; endMaze('time'); __go(MZ_OUTRO - 12); const closing = irisShut(); while (maze) __up(1); const s = score, r = [closing > 0.4 && closing < 0.6, portal.out, irisShut() === 1, banner.text === b && banner.t === bt]; __go(PT_OUT - 2); r.push(score === s, obstacles.length === 0); let n = 0; while (portal && n++ < 200) __up(1); r.push(n < 40, score > s, P.inv > 40, irisShut() === 0); return r.join(); })()`);
+  t.check('portal: you come out of it, protected; it stays behind and the zone notice was waiting', back === Array(10).fill('true').join(), back);
+  t.check('portal: a perk due is offered once you are out', await ev(`(() => { __boss(); perkDue = true; __in(); const a = !perk && perkDue; __out(); const b = !perk; __go(5); const c = !perk; let n = 0; while (!perk && n++ < 100) __up(1); const d = !!perk && !portal; perk = null; showPerk(); return a && b && c && d; })()`));
+  t.check('portal: a new run forgets it', await ev(`(() => { __boss(); const a = !!portal; reset(); return a && portal === null; })()`));
+  t.check('portal: every stage has a name', await ev(`STAGE_IDS.every((k) => STAGE_NAMES[k])`));
+  await startRun('dino'); await ev(`update = window.__up; mazeAt = -Infinity; openPortal(); portal.x = W - 60`); await sleep(100); await click('pause-btn');
+  const pt = await ev(`portal.t`); await sleep(250); t.check('portal: the pause stops it', pt > 0 && (await ev(`portal.t`)) === pt);
+  await click('resume'); t.check('portal: ...and then it goes on into the stage', await chrome.waitFor(`!!maze`, 5000, 20));
+  await click('pause-btn'); await click('home');
+  }
+
   /* ---- surprise events ---- */
   {
   await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off', 1400);
@@ -1541,7 +1581,7 @@ try {
   t.check('boss fight: a bomb gets loose; caught, it costs the boss an attack and twice the coins', bomb === '1,0,false,false,6/1,1,true,true,12/true', bomb);
   t.check('boss fight: the bomb is taken with a jump, not by running', await ev(`(() => { const go = (up) => { const f = __begin(0); f.shots = [0, 1].map((atk) => ({ kind: 'tumble', atk, at: 400 + atk * 100, go: 350 + atk * 100, warn: 320 + atk * 100, on: false })); f.end = 520; f.ammo = f.t + 60; let n = 0; while (n++ < 90) { const b = items.find((i) => i.kind === 'ammo'); if (up && b && P.h === 0 && (b.x - PX - 12) / b.v < 16) { jumpHeld = true; jump(); } P.inv = 9; update(1); } jumpHeld = false; return f.hits; }; return go(true) === 1 && go(false) === 0; })()`));
   // the ending: with a bonus stage, the coins go straight to your pocket; a second life or a new run leaves nothing behind
-  t.check('boss fight: it opens a bonus stage too, and its coins are not lost', await ev(`(() => { __begin(1); mazeAt = -Infinity; const c = coinsRun; __safe(); const r = !!maze && coinsRun - c === FIGHT_COINS && !fightOn(); maze = null; return r; })()`));
+  t.check('boss fight: it opens a bonus stage too, and its coins are not lost', await ev(`(() => { __begin(1); mazeAt = -Infinity; const c = coinsRun; __safe(); const r = !!portal && coinsRun - c === FIGHT_COINS && !fightOn(); portal = null; return r; })()`));
   t.check('boss fight: a hit with a second life leaves the fight going', await ev(`(() => { const f = __begin(0); perks.add('second'); let n = 0; while (perks.has('second') && n++ < 900) update(1); return state === 'running' && fightOn() === f && f.t < f.end; })()`));
   t.check('boss fight: a new run starts without it', await ev(`(() => { __begin(0); reset(); return !fightOn() && !bossOut && fightAt === -Infinity; })()`));
   t.check('boss fights: five different ones earn "Cazajefes"', await ev(`(() => { delete ach.bosses; stats.bossKinds = 0b1111; checkAch(); const a = !!ach.bosses; stats.bossKinds = 0b11111; checkAch(); return !a && !!ach.bosses; })()`));

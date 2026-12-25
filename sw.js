@@ -1,5 +1,5 @@
 // Bump this on every release: it is what makes browsers see a "new version".
-const CACHE = 'dinopixel-v108';
+const CACHE = 'dinopixel-v109';
 const ASSETS = [
   './',
   'index.html',
@@ -21,6 +21,7 @@ const ASSETS = [
   'js/dig.js',
   'js/eggs.js',
   'js/memo.js',
+  'js/portal.js',
   'js/events.js',
   'js/boss.js',
   'js/perks.js',

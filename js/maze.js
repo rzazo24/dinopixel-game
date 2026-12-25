@@ -10,6 +10,7 @@ const STAGE_ONLY = (location.search.match(/[?&]stage=(\w+)/) || [])[1];   // ?st
 function stageKind(n) { return STAGE_IDS.includes(STAGE_ONLY) ? STAGE_ONLY : STAGE_IDS[(n + ((courseRand(runSeed, 7e6)() * STAGE_IDS.length) | 0)) % STAGE_IDS.length]; }
 function startStage() { STAGES[stageKind(stageN++)](); }
 function enterStage(o) {
+  portal = null;
   maze = { t: MZ_TIME, intro: MZ_INTRO, outro: 0, end: '', pts: 0, coins: 0, pops: [], want: null, ...o };
   obstacles = []; items = []; patternQ = []; popups = []; dust = []; shakeT = 0; jumpHeld = false; bufT = 0;
   P.h = 0; P.vy = 0; P.fly = 0; P.doubled = false; P.fast = false;
@@ -102,7 +103,7 @@ function endMaze(how) {
   saveStats(); checkAch();
 }
 function leaveMaze() {                                   // back to the run: a clear road and a moment of protection
-  maze = null; mazeAt = runTime; P.inv = Math.max(P.inv, 90); distSince = 0; gap = 420; jumpHeld = false;
+  maze = null; mazeAt = runTime; P.inv = Math.max(P.inv, 90); distSince = 0; gap = 420; jumpHeld = false; comeBack();
 }
 function mzTurn(e) { e.x += e.dx; e.y += e.dy; e.dx = -e.dx; e.dy = -e.dy; e.p = 1 - e.p; }   // half way along: go back
 // Turns are asked for ahead of time and wait in line (up to MZ_AHEAD): each one is taken at the first way there is. Two quick ones are both done, in order;
@@ -247,7 +248,7 @@ function stageHud(how, ends) {                           // score, clock, the no
   ctx.fillStyle = k < 0.25 ? '#ff6b6b' : '#9be564'; ctx.fillRect(bx + 2, 32, Math.round((w - 4) * k), 4);
   if (maze.intro <= 0 && !maze.outro) return;
   const lines = maze.intro > 0
-    ? [{ t: L('Fase especial!', 'Bonus stage!'), s: 4, c: '#ffd23f', gap: 6 }, ...how]
+    ? [{ t: L('Fase especial!', 'Bonus stage!'), s: 2, gap: 2 }, { t: STAGE_NAMES[maze.kind], s: 4, c: '#ffd23f', gap: 6 }, ...how]
     : [{ t: ends[maze.end] || L('Tiempo!', 'Time is up!'), s: 4, c: '#ffd23f', gap: 6 },
       { t: '+' + maze.pts + L(' puntos', ' points') + (maze.coins ? L(', monedas: ', ', coins: ') + maze.coins : ''), s: 2, gap: 2 },
       ...(maze.end === 'clear' && runMode !== 'zen' ? [{ t: L('Premio: +', 'Prize: +') + MZ_PRIZE + L(' monedas', ' coins'), s: 2, c: '#9be564', gap: 2 }] : []),

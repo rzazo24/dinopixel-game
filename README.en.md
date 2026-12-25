@@ -66,8 +66,8 @@ It has 3 attacks (4 from the second lap on, and longer ones from the third), one
 the score moves at its own pace up to the end of the zone; in return, the prize (100, or 200 from the second lap on) is multiplied by
 your combo. In a duel, its attacks are the same for both.
 
-**Bonus stages:** beating the second zone's boss (3000 points) stops the run and takes you into a minigame. Later another one comes after a
-boss, with at least 2 minutes of running between them. There are seven and they **take turns** (the first one is random). They last 40 seconds, clearing one gives
+**Bonus stages:** beating the second zone's boss (3000 points) clears the road and opens a **portal** that takes
+you into a minigame; when it is over you come back out of it and the run goes on where it was. Later another one comes after a boss, with at least 2 minutes of running between them. There are seven and they **take turns** (the first one is random). They last 40 seconds, clearing one gives
 **+250 points and 25 coins**, and if you get caught or time runs out, the run goes on and you keep what you got. In a duel they are the same for both.
 
 - **Maze**: swipe (or use the arrow keys / WASD) through the corridors eating crumbs (5 points) and coins while birds chase you; a star scares them for 7
@@ -381,7 +381,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v108';   // -> 'dinopixel-v109', ...
+const CACHE = 'dinopixel-v109';   // -> 'dinopixel-v110', ...
 ```
 
 Install notes:
@@ -414,6 +414,7 @@ js/             the game, split by topic and loaded in this order:
   dig.js          bonus stage: the dig
   eggs.js         bonus stage: the rain of eggs
   memo.js         bonus stage: memory
+  portal.js       the portal and the iris that lead into them and back
   events.js       surprise events of the laps
   boss.js         zone bosses in person
   perks.js        perks chosen after each lap

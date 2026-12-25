@@ -48,7 +48,7 @@ function drawGhost() {
   ctx.globalAlpha = 1;
 }
 function drawPlayer() {
-  if (P.inv > 0 && Math.floor(P.inv / 5) % 2 === 0) return;     // blink while invulnerable
+  if (P.inv > 0 && !portal && Math.floor(P.inv / 5) % 2 === 0) return;     // blink while invulnerable
   const run = Math.floor(animT / 40) % 2;   // one step every 40 px of travel: ~6 frames at start, ~3 at top speed
   const f = P.h > 0 || P.fly > 0 || state !== 'running' ? 0 : run;
   const lk = lookOf(animal);                                  // colour skin + hat from the shop
@@ -280,7 +280,8 @@ function measureHud() {
 function stackLines(lines, y0, top) {
   const measure = () => { dryText = true; const h = lines.reduce((a, l) => a + pixFit(l.t, 0, l.s) + (l.gap || 0), 0); dryText = false; return h; };
   let h = measure();
-  if (y0 + h > H - 6 && lines[0].s > 3) { lines[0].s = 3; h = measure(); }
+  const big = lines.find((l) => l.s > 3);
+  if (y0 + h > H - 6 && big) { big.s = 3; h = measure(); }
   let y = Math.max(top, Math.min(y0, H - 6 - h));
   lines.forEach((l) => { y += pixFit(l.t, y, l.s, l.c) + (l.gap || 0); });
 }
@@ -329,7 +330,7 @@ function drawStorm() {
 }
 function draw() {
   textBoxes.length = 0;
-  if (maze && state === 'running') return drawMaze();
+  if (maze && state === 'running') { drawMaze(); return drawIris(); }
   // scroll clouds
   const v = state === 'running' ? speed : 0;
   clouds.forEach((c) => { c.x -= v * 0.2 + (state === 'running' ? 0 : 0.1); if (c.x < -80) { c.x = W + rnd(0, 80); c.y = rnd(20, Math.max(40, GROUND - 110)); } });
@@ -342,8 +343,7 @@ function draw() {
   if (twist('fog')) drawFog();
   drawBoss();
   drawGhost();
-  drawPlayer();
-  drawShieldBubble();
+  if (portal && state === 'running') { drawPortal(); drawTraveller(); } else { drawPlayer(); drawShieldBubble(); }
   drawBirdWarnings();
   ctx.fillStyle = '#fff';
   dust.forEach((d) => {
@@ -362,7 +362,8 @@ function draw() {
   if (!hudBottom || flapT % 30 < 1) measureHud();                // (also right after the stage shows up)
   let my = drawHUD();
   // in-run messages stack under the HUD (the game over screen lists unlocks and achievements itself)
-  if (banner.t > 0 && state === 'running' && !paused) my += pixFit(banner.text, my, 2, '#ffd23f');
+  if (portal && !portal.out && state === 'running' && !paused) my += pixFit(L('Fase especial: ', 'Bonus stage: ') + portal.name, my, 2, '#ffd23f');
+  else if (banner.t > 0 && state === 'running' && !paused) my += pixFit(banner.text, my, 2, '#ffd23f');
   if (achShow.t > 0 && state === 'running' && !paused) my += pixFit(L('Logro: ', 'Achievement: ') + achShow.text, my, 2, '#9be564');
   if (tipShow && state === 'running' && !paused) {                // tutorial tip: white text on a dark band, under the messages
     dryText = true; const th = pixFit(TIPS[tipShow.id], my, 2); dryText = false;
@@ -379,6 +380,7 @@ function draw() {
     ctx.globalAlpha = Math.min(1, p.t / 15); pixText(p.text, x, y, 2, 'center', p.color); ctx.globalAlpha = 1;
   });
 
+  drawIris();
   const ty = GROUND * 0.38;
   if (paused) {
     // the pause menu is a DOM overlay

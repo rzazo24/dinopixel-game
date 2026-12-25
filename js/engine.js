@@ -40,6 +40,7 @@ let evt = null, evAt = -Infinity, evZone = -1, evLast = '';   // surprise event 
 let fightAt = -Infinity, bossOut = null;                 // boss fights (boss.js): running time when the last one ended; the beaten boss on its way out
 let calmPts = 0;                                         // points earned in bonus stages: they do not speed the run up
 let mazeAt = -Infinity;                                  // running time when the last maze ended (they are spaced by time: with combos, points fly)
+let portal = null;                                       // on the way to a bonus stage or back (portal.js)
 let lap = 0, maze = null, stageN = 0;                    // maze: the bonus stage being played (maze.js, cross.js, chicks.js, climb.js, dig.js, eggs.js, memo.js), or null; how many there have been in this run
 const twist = (id) => lapTwists(lap).includes(id);
 const gust = () => (twist('wind') && flapT % GUST_EVERY < GUST_LEN ? Math.sin(flapT % GUST_EVERY / GUST_LEN * Math.PI) ** 0.5 : 0);   // 0..1, eases in and out
@@ -106,7 +107,7 @@ function reset() {
   obstacles = []; dust = [];
   items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; starT = 0; slowT = 0; recordBeat = false; duelBeat = false; spawnN = 0;
   bufT = 0; shakeT = 0; popups = []; patternQ = []; combo = 0; boss = null; bossZone = -1;
-  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null; stageN = 0; mazeAt = -Infinity; calmPts = 0; evt = null; evAt = -Infinity; evZone = -1; evLast = ''; fightAt = -Infinity; bossOut = null;
+  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null; portal = null; stageN = 0; mazeAt = -Infinity; calmPts = 0; evt = null; evAt = -Infinity; evZone = -1; evLast = ''; fightAt = -Infinity; bossOut = null;
   perks = new Set(); perk = null; perkDue = false; perkAt = -Infinity; shieldAt = 0;
   P.shield = animal.id === 'dog' ? 1 : 0;
   P.ownShield = P.shield;   // the dog's own shield (used first); only it counts for the achievement
@@ -447,14 +448,15 @@ function speedAt(pts) {
 }
 function update(dt) {
   if (maze && state === 'running') return updateMaze(dt);   // the run waits while the bonus stage is on
-  if (state === 'running' && perkDue) offerPerk();
+  if (state === 'running' && perkDue && !portal) offerPerk();
   if (state === 'running' && perk) return;                  // and while you choose a perk
+  if (state === 'running' && portal && updatePortal(dt)) return;   // and while the picture closes on the way to a stage, or opens on the way back
   nightTarget = NEWYEAR ? 1 : Math.floor((score + (HALLOWEEN ? 350 : 0)) / 700) % 2;   // Halloween: night comes sooner; New Year: always night (fireworks)
   night += Math.sign(nightTarget - night) * Math.min(Math.abs(nightTarget - night), 0.006 * dt);
   dust.forEach((d) => { d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt; });
   dust = dust.filter((d) => d.life > 0);
   if (flash > 0) flash -= dt;
-  if (banner.t > 0) banner.t -= dt;
+  if (banner.t > 0 && !portal) banner.t -= dt;            // (the zone's and the lap's notices wait for the way back)
   if (achShow.t > 0) achShow.t -= dt;
   else if (achQ.length) achShow = { text: achQ.shift(), t: 170 };
   if (P.inv > 0) P.inv -= dt;
@@ -553,12 +555,12 @@ function update(dt) {
     lapTwists(lap).forEach(tip);
     stats.bonus += lapPrize(lap); stats.laps = (stats.laps || 0) + 1; stats.bestLap = Math.max(stats.bestLap || 1, lap + 1);
     sfx.unlock(); haptic([40, 60, 40]); saveStats(); checkAch();
-    perkDue = EXTRAS_ON && runTime - perkAt >= PERK_EVERY;   // offered in the next step (after the maze, if there is one)
+    perkDue = EXTRAS_ON && runTime - perkAt >= PERK_EVERY;   // offered in the next step (after the bonus stage, if there is one)
   }
   if (biomeT < 1) biomeT = Math.min(1, biomeT + dt / 120);
-  if (toMaze) return startStage();                        // (once the zone and lap have changed, so their notices wait for the way back)
+  if (toMaze) openPortal();                               // (once the zone and lap have changed)
 
-  if (EXTRAS_ON) maybeEvent();
+  if (EXTRAS_ON && !portal) maybeEvent();
   if (evt) updateEvent(dt);
   updatePerks();
 
