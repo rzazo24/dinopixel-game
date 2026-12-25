@@ -76,7 +76,7 @@ try {
   await esc(); await sleep(100);
   t.check('Esc closes help', await hidden('help'));
   await click('ach-btn'); await sleep(200);
-  t.check('achievements screen: 0/37 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/37' && (await ev(`document.querySelectorAll('.ach').length`)) === 37);
+  t.check('achievements screen: 0/38 on a fresh profile', (await ev(`document.getElementById('ach-count').textContent`)) === '0/38' && (await ev(`document.querySelectorAll('.ach').length`)) === 38);
   await esc(); await sleep(100);
   t.check('Esc closes achievements', await hidden('ach'));
 
@@ -1008,7 +1008,7 @@ try {
   {
   /* ---- bonus stage: the crossing ---- */
   await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off', 1400);
-  t.check('stages: they take turns, starting with any, the same for the same seed (duels)', await ev(`(() => { const s0 = runSeed, first = {}; let ok = true; for (let s = 0; s < 300; s++) { runSeed = s; const k = [0, 1, 2, 3, 4, 5, 6, 7].map(stageKind); first[k[0]] = (first[k[0]] || 0) + 1; ok = ok && new Set(k.slice(0, 4)).size === 4 && k.slice(0, 4).join() === k.slice(4).join() && k.join() === [0, 1, 2, 3, 4, 5, 6, 7].map(stageKind).join(); } runSeed = s0; return ok && ['maze', 'cross', 'chicks', 'climb'].every((k) => first[k] > 45); })()`));
+  t.check('stages: they take turns, starting with any, the same for the same seed (duels)', await ev(`(() => { const s0 = runSeed, first = {}; let ok = true; for (let s = 0; s < 300; s++) { runSeed = s; const k = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(stageKind); first[k[0]] = (first[k[0]] || 0) + 1; ok = ok && new Set(k.slice(0, 5)).size === 5 && k.slice(0, 5).join() === k.slice(5).join() && k.join() === [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(stageKind).join(); } runSeed = s0; return ok && ['maze', 'cross', 'chicks', 'climb', 'dig'].every((k) => first[k] > 35); })()`));
   await startRun('dino'); await noObstacles(); await grounded();
   await ev(`score = 2995; zoneNo = 1; bossZone = 1; boss = { zone: 'snow' }; stageKind = () => 'cross'`);
   t.check('crossing: a boss opens it', (await chrome.waitFor(`!!maze`, 4000, 10)) && (await ev(`maze.kind + maze.lives + ',' + stageN`)) === 'cross3,1');
@@ -1211,6 +1211,89 @@ try {
   for (let z = 0; z < 5; z++) { await ev(`biome = biomePrev = ${z}; startClimb(); maze.intro = 0; maze.base = maze.me.y = ${z * 16}; maze.plats.forEach((p, i) => { if (i % 3 === 0) p.gone = 130; if (p.kind === 'spring') p.sprung = 14; })`); await sleep(80); }   // (a drawing error would show up at the end: no JavaScript errors)
   await click('pause-btn'); await click('home'); await sleep(200); await startRun('dino');
   t.check('climb: leaving to the menu forgets it', (await ev(`maze`)) === null);
+  await ev(`clearInterval(window.__clr)`);
+  }
+
+  {
+  /* ---- bonus stage: the dig ---- */
+  await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off&stage=dig', 1400);
+  await startRun('dino'); await noObstacles(); await grounded();
+  await ev(`score = 2995; zoneNo = 1; bossZone = 1; boss = { zone: 'snow' }`);
+  t.check('dig: a boss opens it', (await chrome.waitFor(`!!maze`, 4000, 10)) && (await ev(`maze.kind + maze.lives + maze.mole`)) === 'dig3null');
+  await sleep(120);
+  t.check('dig: it says how to play', (await ev(`__dp.textBoxes.some((b) => b.t === 'Fase especial!')`)) && (await ev(`__dp.textBoxes.some((b) => /14 fósiles/.test(b.t))`)) && (await ev(`maze.t`)) === 2400);
+  // the ground: rocks apart from each other (so there is a way to every cell), 14 fossils and 6 coins in the earth
+  const grounds = await ev(`(() => { let bad = 0, few = 99, many = 0; const seen = new Set(); for (let s = 0; s < 1000; s++) for (const h of [0, 9]) { const m = makeDig(courseRand(s, 3), h), f = Object.entries(m.food); seen.add(JSON.stringify(m)); if (h) many = Math.max(many, m.rocks.length); else few = Math.min(few, m.rocks.length);
+    if (f.filter((x) => x[1] === 'bone').length !== 14 || f.filter((x) => x[1] === 'coin').length !== 6) bad++; if (f.some(([k]) => m.rocks.some((o) => o.y * DG_COLS + o.x === +k) || k < DG_COLS || k >= DG_COLS * DG_ROWS)) bad++; if (!m.open[0].every(Boolean) || m.open.slice(1).flat().some(Boolean)) bad++;
+    m.rocks.forEach((a, i) => m.rocks.slice(i + 1).forEach((b) => { if (Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) < 2) bad++; })); if (m.rocks.some((o) => o.y < 1 || o.y > DG_ROWS - 2)) bad++; } return [bad, few, many, seen.size]; })()`);
+  t.check('dig: 2000 grounds, never a rock against another; varied, and with more rocks in later laps', grounds[0] === 0 && grounds[1] >= 8 && grounds[2] === 13 && grounds[3] === 2000, grounds);
+  t.check('dig: the ground comes from the seed of the run (duels)', await ev(`(() => { const s0 = runSeed, at = (s) => { runSeed = s; startDig(); return JSON.stringify([maze.food, maze.rocks]); }; const ok = at(8) === at(8) && at(8) !== at(9); runSeed = s0; return ok; })()`));
+  const key = (code, up) => ev(`document.dispatchEvent(new KeyboardEvent('key${up ? 'up' : 'down'}', { code: '${code}', bubbles: true, cancelable: true }))`);
+  const at = () => ev(`maze.me.x + ',' + maze.me.y`);
+  // step by step from here on (the loop is stopped). __dig: a ground with these rocks and things only
+  await ev(`muted = true; window.__up = update; update = () => 0; window.__go = (n) => { for (let i = 0; i < n && maze && !maze.outro; i++) updateMaze(1); };
+    window.__dig = (rocks = [], food = {}, x = 8, y = 0) => { startDig(); maze.intro = 0; maze.food = food; maze.mole = null; maze.rocks = rocks.map(([x, y]) => ({ x, y, shake: 0, fall: false, gone: 0 })); maze.me.x = x; maze.me.y = y; maze.open[y][x] = true; }`);
+  await ev(`__dig(); __go(20)`); t.check('dig: it waits until you say where to go', (await at()) === '8,0');
+  await key('ArrowRight'); await ev(`__go(1)`); await key('ArrowRight', true); await ev(`__go(60)`);
+  t.check('dig: a short press is one cell', (await at()) === '9,0', await at());
+  await key('ArrowDown'); await ev(`__go(40)`); const deep = await ev(`maze.me.y + maze.me.p`); await key('ArrowDown', true); await ev(`__go(60)`);
+  t.check('dig: held down it goes on digging, and stops on a cell when let go', Math.abs(deep - 2.2) < 0.01 && (await at()) === '9,3' && (await ev(`maze.open[1][9] && maze.open[3][9] && !maze.open[4][9]`)), [deep, await at()]);
+  await key('ArrowUp'); await ev(`__go(25)`); await key('ArrowUp', true); t.check('dig: a tunnel is quicker than earth', (await at()) === '9,0', await at());
+  await ev(`__go(20)`); await key('KeyS'); await ev(`__go(5)`); await key('KeyW'); await ev(`__go(9)`); await key('KeyW', true); await key('KeyS', true);
+  t.check('dig: half way into a cell you can turn back', (await at()) === '9,0' && (await ev(`!maze.me.dy`)), await at());
+  await ev(`__dig([[9, 1]], {}, 8, 1)`); await key('ArrowRight'); await ev(`__go(40)`); t.check('dig: a rock is in the way', (await at()) === '8,1'); await key('ArrowLeft'); await ev(`__go(300)`); t.check('dig: and so is the edge', (await at()) === '0,1');
+  await ev(`setPaused(true); setPaused(false)`); t.check('dig: a pause lets go of the key', (await ev(`maze.dir`)) === null);
+  // touch: swipe and hold
+  const point = (n, x, y) => ev(`document.getElementById('game').dispatchEvent(new PointerEvent('${n}', { clientX: ${x}, clientY: ${y}, buttons: 1, bubbles: true }))`);
+  await ev(`__dig()`); await point('pointerdown', 300, 300); await point('pointermove', 304, 330); await ev(`__go(40)`); const held = await ev(`maze.me.y`); await point('pointermove', 340, 332); await ev(`__go(40)`); const turned = await at(); await point('pointerup', 340, 332); await ev(`__go(40)`);
+  t.check('dig: swipe and hold to go on, turn without lifting, let go to stop', held === 2 && turned.split(',')[1] === '3' && Number(turned.split(',')[0]) >= 9 && (await ev(`maze.dir`)) === null && (await ev(`!maze.me.dx && !maze.me.dy`)), [held, turned, await at()]);
+  await ev(`__dig()`); await point('pointerdown', 300, 300); await point('pointermove', 330, 300); await point('pointerup', 330, 300); await ev(`__go(60)`); t.check('dig: a quick swipe is one cell', (await at()) === '9,0');
+  // rocks
+  await ev(`__dig([[5, 2]], {}, 8, 3); __go(100)`); t.check('dig: with earth below, a rock stays', (await ev(`maze.rocks.length === 1 && !maze.rocks[0].shake`)));
+  const fell = await ev(`(() => { maze.open[3][5] = maze.open[4][5] = maze.open[5][5] = true; __go(20); const o = maze.rocks[0], a = o.shake > 0 && !o.fall && o.y === 2; __go(30); const b = o.fall && o.y > 2; __go(40); return [a, b, maze.open[2][5], o.y, maze.rocks.length, maze.lives].join(); })()`);
+  t.check('dig: without it, it shakes, falls to the end of the tunnel and breaks', fell === 'true,true,true,5,0,3', fell);
+  const crush = await ev(`(() => { __dig([[8, 2]], {}, 8, 3); __go(38); const a = maze.lives; __go(20); const b = [a, maze.lives, maze.safe > 0, maze.rocks.length < 1 || maze.rocks[0].gone > 0, maze.end]; return b.join(); })()`);
+  t.check('dig: staying under it costs a heart, after a warning', crush === '3,2,true,true,', crush);
+  t.check('dig: moving aside in time saves you', await ev(`(() => { __dig([[8, 2]], {}, 8, 3); __go(15); maze.next = [1, 0]; __go(80); return maze.lives === 3 && maze.rocks.length === 0; })()`));
+  t.check('dig: after a hit, a moment of protection', await ev(`(() => { __dig([[8, 2]], {}, 8, 3); maze.safe = 200; __go(80); return maze.lives === 3; })()`));
+  await ev(`__dig([[8, 2]], {}, 8, 3); maze.lives = 1; __go(80)`); t.check('dig: without hearts it ends, not the run', (await ev(`maze.end + maze.lives`)) === 'hit0' && (await ev(`state`)) === 'running');
+  // the mole
+  await ev(`lap = 1; startDig()`); t.check('dig: a mole comes from the second lap on, along a row without rocks', await ev(`maze.mole.warn > DG_WARN && !maze.rocks.some((o) => o.y === maze.mole.y)`)); await ev(`lap = 0`);
+  const mole = await ev(`(() => { __dig([[3, 3]], { [4 * DG_COLS + 5]: 'bone' }, 8, 0); maze.mole = { dir: 1, y: 4, x: -1, warn: 20 }; __go(15); const a = maze.mole.x; __go(120); return [a, maze.open[4][2], maze.open[4][5], !!maze.food[4 * DG_COLS + 5], maze.rocks.length ? maze.rocks[0].shake > 0 : 'fell', maze.lives].join(); })()`);
+  t.check('dig: it warns, digs its way round the fossils and leaves rocks without support', mole === '-1,true,false,true,true,3' || mole === '-1,true,false,true,fell,3', mole);
+  t.check('dig: touching it costs a heart', await ev(`(() => { __dig([], {}, 8, 4); maze.mole = { dir: 1, y: 4, x: 5, warn: 0 }; __go(60); return maze.lives === 2; })()`));
+  const squash = await ev(`(() => { __dig([[8, 1]], {}, 2, 0); maze.open[2][8] = maze.open[3][8] = maze.open[4][8] = true; Object.assign(maze.rocks[0], { fall: true, y0: 1, y: 2.5 }); const m = maze.mole = { dir: 1, y: 4, x: 7.6, warn: 0 }; const p = maze.pts; __go(20); return [maze.pts - p, maze.mole !== m, maze.lives].join(); })()`);
+  t.check('dig: a rock on it gives 50 points', squash === '50,true,3', squash);
+  // things, the end, the clock
+  await ev(`__dig([], { [DG_COLS + 8]: 'coin', [2 * DG_COLS + 8]: 'bone', [3 * DG_COLS + 8]: 'bone' }); window.__c = coinsRun; maze.dir = [0, 1]; __go(42)`);
+  t.check('dig: coins (10 points) and fossils (25) are taken on the way', (await ev(`[maze.pts, maze.n, coinsRun - window.__c, maze.coins, Object.keys(maze.food).length].join()`)) === '35,1,1,1,1', await ev(`[maze.pts, maze.n, maze.coins].join()`));
+  await ev(`delete ach.dig; stats.digs = 0; __dig([], { [DG_COLS + 8]: 'bone' }); maze.n = 13; window.__b = stats.bonus; maze.dir = [0, 1]; __go(40)`);
+  t.check('dig: the last fossil clears it (+250, 25 coins, "Paleontólogo")', (await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.digs, !!__dp.ach.dig].join()`)) === 'clear,275,25,1,true', await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.digs].join()`));
+  await ev(`__dig(); maze.t = 0.5; updateMaze(1)`); t.check('dig: it also ends when the time is up', (await ev(`maze.end`)) === 'time');
+  // whole digs, with a player that goes for the nearest fossil and keeps clear of rocks and moles
+  const bots = await ev(`(() => { const out = [], s0 = runSeed, K = (x, y) => y * DG_COLS + x;
+    const danger = (x, y) => maze.rocks.some((o) => { if (o.gone || !(o.shake || o.fall) || o.x !== x || y < Math.floor(o.y)) return false; for (let q = Math.floor(o.y) + 1; q < y; q++) if (!maze.open[q][x]) return false; return true; }) || (maze.mole && maze.mole.warn < 30 && maze.mole.y === y && (maze.mole.warn > 0 ? (maze.mole.dir > 0 ? x < 4 : x > DG_COLS - 5) : Math.abs(maze.mole.x + maze.mole.dir - x) < 3));
+    for (let s = 0; s < 40; s++) { runSeed = s; lap = s % 5; startDig(); maze.intro = 0; const e = maze.me; let n = 0, last = '';
+      while (!maze.outro && n++ < 2500) { const x0 = e.x + e.dx, y0 = e.y + e.dy, still = !e.dx && !e.dy, id = x0 + ',' + y0;
+        if (still || e.p > 0.6 && last !== id) { last = id; const flee = danger(x0, y0), D = { [K(x0, y0)]: 0 }, F = {}, Q = [[0, x0, y0]]; let g = null;
+          while (Q.length) { Q.sort((a, b) => a[0] - b[0]); const [d, x, y] = Q.shift(); if (d > D[K(x, y)]) continue; if (flee ? !danger(x, y) : maze.food[K(x, y)] === 'bone' && (x !== x0 || y !== y0)) { g = [x, y]; break; }
+            for (const [a, b] of MZ_DIRS) { const X = x + a, Y = y + b; if (!dgIn(X, Y) || dgRock(X, Y) || !flee && danger(X, Y)) continue; const c = d + (maze.open[Y][X] ? 1 / DG_WALK : 1 / DG_DIG); if (D[K(X, Y)] === undefined || c < D[K(X, Y)] - 1e-9) { D[K(X, Y)] = c; F[K(X, Y)] = [x, y]; Q.push([c, X, Y]); } } }
+          maze.next = maze.dir = null; if (g) { while (F[K(...g)][0] !== x0 || F[K(...g)][1] !== y0) g = F[K(...g)]; maze.dir = [g[0] - x0, g[1] - y0]; } }
+        updateMaze(1); }
+      if (maze.end !== 'clear' || maze.lives < 3 || maze.pts > 1000) out.push([s, maze.end, maze.lives, maze.n, maze.pts]); } lap = 0; runSeed = s0; return out; })()`);
+  t.check('dig: 40 of them, on laps 1 to 5, can be cleared without a hit', bots.length === 0, bots);
+  await ev(`startDig(); maze.intro = 0; endMaze('time'); update = window.__up; maze.outro = 5`); await chrome.waitFor(`!maze`, 3000, 10);
+  t.check('dig: and the run goes on, protected', await ev(`state === 'running' && P.inv > 0 && obstacles.length === 0`));
+  for (const [w, h] of [[1000, 560], [640, 360], [568, 320]]) {
+    await chrome.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(150);
+    await ev(`startDig()`); await sleep(120);
+    const clash = await ev(`(() => { const T = __dp.textBoxes, bad = []; T.forEach((p, i) => { if (p.x < 0 || p.x + p.w > __dp.W || p.y + p.h > __dp.H) bad.push(p.t); T.slice(i + 1).forEach((q) => { if (p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y) bad.push(p.t + ' / ' + q.t); }); }); return bad; })()`);
+    t.check(`dig ${w}x${h}: the texts fit and do not overlap`, clash.length === 0, clash);
+  }
+  await chrome.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 560, deviceScaleFactor: 1, mobile: false });
+  for (let z = 0; z < 5; z++) { await ev(`lap = 1; biome = biomePrev = ${z}; startDig(); maze.intro = 0; maze.mole.warn = ${z % 2 ? 40 : 1}; maze.rocks[0].gone = 2; maze.rocks[1].shake = 1; maze.dir = [0, 1]; lap = 0`); await sleep(80); }   // (a drawing error would show up at the end: no JavaScript errors)
+  await click('pause-btn'); await click('home'); await sleep(200); await startRun('dino');
+  t.check('dig: leaving to the menu forgets it', (await ev(`maze`)) === null);
   await ev(`clearInterval(window.__clr)`);
   }
 
