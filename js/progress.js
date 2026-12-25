@@ -5,7 +5,7 @@
 /* ---------- unlocks: animals open up as your best score grows ---------- */
 // Best score needed per animal. Points come at ~43/s at the start and approach ~94/s as the speed ramps up,
 // so a new animal every 1000 points: 1000 is ~22 s of perfect play and 8000 about 2 min 15 s without a mistake.
-const UNLOCK = { dino: 0, cat: 1000, dog: 2000, bunny: 3000, chick: 4000, peng: 5000, frog: 6000, fox: 7000, turtle: 8000 };
+const UNLOCK = { dino: 0, cat: 1000, dog: 2000, bunny: 3000, chick: 4000, peng: 5000, frog: 6000, fox: 7000, turtle: 8000, hedge: 9000 };
 ANIMALS.forEach((a) => { a.unlock = UNLOCK[a.id] || 0; });
 let best = Number(store.get('dp-best', '0')) || 0;      // best score reached with any animal
 const jsonList = (k) => { try { const v = JSON.parse(store.get(k, '[]')); return Array.isArray(v) ? v : []; } catch { return []; } };
@@ -63,6 +63,7 @@ const ACH = [
   { id: 'shield5', name: L('Escudo de hierro', 'Iron shield'), desc: L('Salva 5 golpes con el perro', 'Survive 5 hits with the dog'), goal: 5, val: () => stats.shields },
   { id: 'glide20', name: L('Planeador', 'Glider'), desc: L('Planea 20 segundos con la gallina', 'Glide 20 seconds with the chicken'), goal: 20, val: () => Math.floor(stats.glideSec) },
   { id: 'slide1000', name: L('Surfista', 'Surfer'), desc: L('1000 puntos extra con el pingüino', '1000 bonus points with the penguin'), goal: 1000, val: () => Math.floor(stats.slidePts) },
+  { id: 'smash50', name: L('Bola de pinchos', 'Spiky ball'), desc: L('Rompe 50 obstáculos con el erizo', 'Smash 50 obstacles with the hedgehog'), goal: 50, val: () => stats.smashed || 0 },
   { id: 'master', name: L('Maestro', 'Master'), desc: L('1500 puntos con cada animal', '1500 points with every animal'), goal: ANIMALS.length, val: () => ANIMALS.filter((a) => animalBest[a.id] >= 1500).length },
   { id: 'collector', name: L('Coleccionista', 'Collector'), desc: L('Desbloquea los ' + ANIMALS.length + ' animales', 'Unlock all ' + ANIMALS.length + ' animals'), goal: ANIMALS.length, val: () => ANIMALS.filter(unlocked).length },
   { id: 'podium', name: L('Podio', 'Podium'), desc: L('Entra en el top 3 del ranking global', 'Reach the top 3 of the global ranking'), goal: 1, val: () => stats.podium },
@@ -111,6 +112,7 @@ const ABILITY = {
   frog: L(['Supersalto', 'Espera un momento en el suelo y salta altísimo'], ['Super jump', 'Wait a moment on the ground and jump sky-high']),
   fox: L(['Esquiva', 'El primer pájaro que le toca lo atraviesa; se recarga en 8 s'], ['Dodge', 'Passes through the first bird that hits it; recharges in 8 s']),
   turtle: L(['Caparazón', 'Los pájaros no le hacen daño'], ['Shell', 'Birds can\'t hurt it']),
+  hedge: L(['Bola', 'En el aire, desliza abajo: rompe lo que aplaste'], ['Ball', 'In the air, swipe down: it smashes what it lands on']),
 };
 const INVULN = 90;
 const FROG_READY = 45;                                  // frames on the ground (~3/4 s) the frog needs before a super jump                                      // frames of invulnerability after the dog's shield breaks

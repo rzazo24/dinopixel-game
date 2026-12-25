@@ -73,13 +73,21 @@ function drawPlayer() {
     ctx.fillStyle = '#ffd23f';
     for (let i = 0; i < 6; i++) { const a = flapT / 14 + i * Math.PI / 3; ctx.fillRect(Math.round(PX + 23 + Math.cos(a) * 36), Math.round(GROUND - P.h - 26 + Math.sin(a) * 30), 4, 4); }
   }
-  blit(frames[f], PX + jx, GROUND - P.h - (SP + lk.pad) * S, SP * S, (SP + lk.pad) * S);
+  if (P.ball > 0 && lk.ball && state === 'running') {              // hedgehog: rolled up, spinning
+    const n = Math.floor(flapT / 3), c = Math.round(GROUND - P.h - 13 * S / 2);
+    ctx.save(); ctx.translate(PX + 24, c); ctx.rotate((n >> 1) % 4 * Math.PI / 2); blit(lk.ball[n % 2], -13 * S / 2, -13 * S / 2, 13 * S, 13 * S); ctx.restore();
+  } else blit(frames[f], PX + jx, GROUND - P.h - (SP + lk.pad) * S, SP * S, (SP + lk.pad) * S);
   ctx.globalAlpha = 1;
   if (animal.id === 'fox' && state === 'running') {          // fox: orange bar = dodge ready, white bar = recharging
     const top = GROUND - P.h - 48 - 12;
     ctx.fillStyle = '#1b1b2b'; ctx.fillRect(PX + 11, top - 1, 26, 6);
     ctx.fillStyle = P.foxCd > 0 ? '#ffffff' : '#ff8a2a';
     ctx.fillRect(PX + 12, top, Math.round(24 * (P.foxCd > 0 ? 1 - P.foxCd / FOX_CD : 1)), 4);
+  }
+  if (P.tired > 0 && P.ball <= 0 && state === 'running') {   // hedgehog: the ball smashed nothing, getting ready again
+    const top = GROUND - P.h - 48 - 8;
+    ctx.fillStyle = '#1b1b2b'; ctx.fillRect(PX + 11, top - 1, 26, 6);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(PX + 12, top, Math.round(24 * (1 - P.tired / BALL_REST)), 4);
   }
   if (frogReady) {                                                // super jump ready: yellow bar + blinking sparkles
     const top = GROUND - 48 - 12;

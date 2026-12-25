@@ -135,12 +135,14 @@ i[data-icon] { display: inline-flex; vertical-align: middle; --c: 2px; }
 .actions { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; margin-top: 18px; }
 .picker {
   width: 100%;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
-  gap: 18px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;                                /* the last row stays centred, however many animals there are */
+  gap: 18px 14px;
   padding: 0 var(--u);
 }
 .pick {
+  flex: 0 0 98px;
   padding: 12px 4px 12px;
   display: flex;
   flex-direction: column;
@@ -269,8 +271,10 @@ i[data-icon] { display: inline-flex; vertical-align: middle; --c: 2px; }
   h1 { margin: 2px 0 6px; font-size: 22px; text-shadow: 3px 3px 0 var(--shadow); }
   .tag { margin: 0; font-size: 8px; }
   .label { margin: 10px 0 12px; font-size: 8px; }
-  .picker { grid-template-columns: repeat(9, 1fr); gap: 10px; }
-  .pick { padding: 8px 2px; gap: 6px; font-size: 8px; }
+  /* one row that slides sideways: they no longer fit at a readable size */
+  .picker { flex-wrap: nowrap; justify-content: flex-start; gap: 10px; padding: 6px 6px 10px; margin: -6px 0 -10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .picker::-webkit-scrollbar { display: none; }
+  .pick { flex: 1 0 70px; padding: 8px 2px; gap: 6px; font-size: 8px; }
   .pick canvas { width: 42px; height: 42px; }
   .pick small { font-size: 8px; }
   .big { margin: 16px 0 0; padding: 12px 26px; font-size: 12px; }
@@ -295,7 +299,6 @@ i[data-icon] { display: inline-flex; vertical-align: middle; --c: 2px; }
   .duel { margin: 0 0 8px; font-size: 8px; }
   .duel .small { padding: 4px; }
   .label { display: none; }
-  .picker { gap: 10px; }
   .pick { padding: 6px 2px 5px; gap: 4px; }
   .pick canvas { width: 36px; height: 36px; }
   .ability { margin: 10px 0 0; font-size: 7px; min-height: 0; }

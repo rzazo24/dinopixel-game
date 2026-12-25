@@ -54,6 +54,7 @@ const tipsSeen = jsonList('dp-tips-seen');
 const TIPS = {
   jump: L('Toca o pulsa espacio para saltar. Mantén para saltar más alto', 'Tap or press space to jump. Hold to jump higher'),
   fall: L('En el aire, desliza abajo (o pulsa abajo) para caer rápido', 'In the air, swipe down (or press down) to drop fast'),
+  ball: L('En el aire, desliza abajo (o pulsa abajo): caes hecho una bola y rompes lo que aplastes', 'In the air, swipe down (or press down): you drop as a ball and smash what you land on'),
   bird: L('Pájaro bajo o medio: sáltalo. Pájaro alto: pasa por debajo', 'Low or middle bird: jump it. High bird: run under it'),
   coin: L('Monedas: +10 puntos, y se gastan en la tienda', 'Coins: +10 points, and you spend them in the shop'),
   gold: L('Monedas doradas: valen 2, pero están en sitios con riesgo', 'Gold coins: worth 2, but they sit in risky spots'),
@@ -94,7 +95,7 @@ function updateTips(dt) {
 }
 const HARD = { start: 7.5, max: 15, ramp: 7000, birds: 0.45, birdsFrom: 150 };   // this run's mini-missions; the zone boss (end-of-zone wave)   // combo: obstacles dodged in a row without a hit                // jump buffer, screen shake, floating texts ("Cerca! +20")
 const MIN_H = 75, CUT_V = 4;                           // variable jump: released early => cut once above MIN_H
-const P = { h: 0, vy: 0, doubled: false, shield: 0, ownShield: 0, inv: 0, charge: 0, dodge: 0, fly: 0, flyTo: 0 };
+const P = { h: 0, vy: 0, doubled: false, shield: 0, ownShield: 0, inv: 0, charge: 0, dodge: 0, fly: 0, flyTo: 0, ball: 0, tired: 0 };
 
 const specks = Array.from({ length: 110 }, () => ({ x: rnd(0, 1400), y: rnd(GROUND + 10, H - 4), w: Math.floor(rnd(1, 4)) * 2 }));
 const clouds = Array.from({ length: 7 }, (_, i) => ({ x: i * 170 + rnd(0, 60), y: rnd(20, Math.max(40, GROUND - 110)), s: rnd(3, 5) | 0 }));
@@ -107,7 +108,7 @@ function reset() {
   obstacles = []; dust = [];
   items = []; coinsRun = 0; coinsMissed = 0; magnetT = 0; starT = 0; slowT = 0; recordBeat = false; duelBeat = false; spawnN = 0;
   bufT = 0; shakeT = 0; popups = []; patternQ = []; combo = 0; boss = null; bossZone = -1;
-  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; maze = null; portal = null; stageN = 0; mazeAt = -Infinity; calmPts = 0; evt = null; evAt = -Infinity; evZone = -1; evLast = ''; fightAt = -Infinity; bossOut = null;
+  P.h = 0; P.vy = 0; P.doubled = false; P.inv = 0; P.charge = 0; P.dodge = 0; P.foxCd = 0; P.fly = 0; P.fast = false; P.ball = 0; P.tired = 0; maze = null; portal = null; stageN = 0; mazeAt = -Infinity; calmPts = 0; evt = null; evAt = -Infinity; evZone = -1; evLast = ''; fightAt = -Infinity; bossOut = null;
   perks = new Set(); perk = null; perkDue = false; perkAt = -Infinity; shieldAt = 0;
   P.shield = animal.id === 'dog' ? 1 : 0;
   P.ownShield = P.shield;   // the dog's own shield (used first); only it counts for the achievement
@@ -176,6 +177,19 @@ const FAST_FALL = 10;                                   // down / swipe down in 
 function fastFall() {
   if (state !== 'running' || P.h <= 0 || P.fly > 0) return;
   P.vy = Math.min(P.vy, -FAST_FALL); bufT = 0; P.fast = true;
+  if (animal.id === 'hedge' && P.tired <= 0) { P.ball = BALL_ROLL; P.tired = BALL_REST; beep(700, 240, 0.12, 'square', 0.05); }
+}
+// Hedgehog: dropping fast it rolls into a ball that smashes what it falls on, and bounces off it (so it can drop on the next one).
+// P.ball: frames of ball left; they only run out once it is not dropping, so it still rolls for a moment on the ground.
+// P.tired: frames until the next one, counted from the end of a ball that smashed nothing (or going up and down non-stop would make it invincible).
+const BALL_ROLL = 8, BALL_REST = 75, BALL_POINTS = 30, BALL_HOP = 8.5;
+const smashes = (o) => P.ball > 0 && P.fly <= 0 && o.type !== 'pit' && o.kind !== 'quake';   // (there is nothing to smash in a pit or a tremor)
+function smash(o) {
+  o.gone = true; o.close = false; dodged(o);
+  score += BALL_POINTS * comboMult(); stats.smashed = (stats.smashed || 0) + 1; checkAch();
+  popup(L('Aplastado! +', 'Smashed! +') + BALL_POINTS * comboMult(), '#ffd23f');
+  P.vy = BALL_HOP; P.h = Math.max(P.h, 1); P.fast = false; P.doubled = false; P.ball = BALL_ROLL; P.tired = 0;
+  shakeT = Math.max(shakeT, 5); beep(180, 90, 0.08, 'square', 0.06); haptic(20); burst(o);
 }
 const COMBO_X2 = 10, COMBO_X3 = 25;                     // combo needed for double / triple points
 const comboMult = () => (combo >= (perks.has('combo') ? PERK_X3 : COMBO_X3) ? 3 : combo >= (perks.has('combo') ? PERK_X2 : COMBO_X2) ? 2 : 1) + (starT > 0 ? 1 : 0);   // the star adds one more
@@ -200,6 +214,13 @@ function jump() {
   puff(8);
 }
 
+function dodged(o) {                                     // passed, or smashed by the hedgehog: it counts, and the combo grows
+  stats.dodged++; if (o.type === 'bird') stats.birds++;
+  const m0 = comboMult(); combo++; stats.bestCombo = Math.max(stats.bestCombo || 0, combo); runBest.combo = Math.max(runBest.combo || 0, combo);
+  if (combo >= 3) tip('combo');
+  if (comboMult() > m0) { popup('Combo x' + comboMult() + '!', '#ffd23f'); sfx.mile(); }
+}
+function burst(o) { for (let i = 0; i < 12; i++) dust.push({ x: o.x + rnd(0, o.w), y: GROUND + o.dy + rnd(0, o.h), vx: rnd(-1, 4), vy: rnd(-3, 0.5), life: rnd(14, 26) }); }
 function puff(n) {
   for (let i = 0; i < n; i++) {
     dust.push({ x: PX + rnd(4, 20), y: GROUND - rnd(0, 4), vx: rnd(-2.5, -0.5), vy: rnd(-1.5, -0.2), life: rnd(14, 26) });
@@ -276,7 +297,7 @@ function collect(it) {
     slowT += SLOW_TIME * LONGER(); sfx.power(); banner = { text: L('Cámara lenta!', 'Slow motion!'), t: 90 };
   } else if (it.kind === 'rocket') {
     if (P.fly <= 0) P.flyTo = flyH();
-    P.fly = FLY_TIME * LONGER(); P.vy = 0; P.doubled = false; P.fast = false; bufT = 0; sfx.power(); haptic([30, 30, 30]);
+    P.fly = FLY_TIME * LONGER(); P.vy = 0; P.doubled = false; P.fast = false; P.ball = 0; bufT = 0; sfx.power(); haptic([30, 30, 30]);
     banner = { text: fine ? L('Cohete! Arriba y abajo con las flechas', 'Rocket! Up and down with the arrow keys') : L('Cohete! Mueve el dedo arriba y abajo', 'Rocket! Move your finger up and down'), t: 120 };
     const r = courseRand(runSeed, 11e6 + spawnN), long = 50 + r() * 14, mid = (flyTop() + FLY_LOW) / 2, first = Math.asin((flyH() - mid) / (flyTop() - mid));   // the row starts at take-off height, goes down and waves
     for (let i = 0; i < (LONGER() > 1 ? 20 : FLY_COINS); i++) {
@@ -477,6 +498,7 @@ function update(dt) {
   if (animal.id === 'frog' && P.h === 0) P.charge = Math.min(60, P.charge + dt);   // frog: charges by itself while running on the ground
   if (P.dodge > 0) P.dodge -= dt;
   if (P.foxCd > 0) P.foxCd -= dt;
+  if (P.ball > 0) { if (!P.fast) P.ball -= dt; } else if (P.tired > 0) P.tired -= dt;
   if (starT > 0) starT -= dt;
   if (slowT > 0) slowT -= dt;
   if (P.fly > 0) {                                        // rocket: it goes where you steer it; then a protected fall
@@ -492,7 +514,7 @@ function update(dt) {
     if (evOn('moon') && P.h > GROUND - 75) { P.h = GROUND - 75; P.vy = Math.min(P.vy, 0); }   // low gravity: not off the top of the screen
     if (P.h <= 0) { P.h = 0; P.vy = 0; P.doubled = false; P.fast = false; puff(5); if (bufT > 0) { bufT = 0; jump(); } }
   } else if (Math.floor(animT) % 18 === 0 && Math.random() < 0.15) puff(1);
-  if (P.h > 70 && P.vy < 0 && !P.fast) tip('fall');
+  if (P.h > 70 && P.vy < 0 && !P.fast) tip(animal.id === 'hedge' ? 'ball' : 'fall');
   updateTips(dt);
   if (bufT > 0) bufT -= dt;
   if (shakeT > 0) shakeT -= dt;
@@ -583,20 +605,15 @@ function update(dt) {
     moveNew(o);
     if (P.fly > 0) {                                        // flown over, or knocked away: neither a hit nor a dodge
       if (o.x < PX + 48) o.hit = true;
-      if (overlap(pb, hitbox(o))) {                       // (never a pit: it does not fly that low)
-        o.gone = true; shakeT = Math.max(shakeT, 5); beep(180, 90, 0.08, 'square', 0.05); haptic(15);
-        for (let i = 0; i < 12; i++) dust.push({ x: o.x + rnd(0, o.w), y: GROUND + o.dy + rnd(0, o.h), vx: rnd(-1, 4), vy: rnd(-3, 0.5), life: rnd(14, 26) });
-      }
+      if (overlap(pb, hitbox(o))) { o.gone = true; shakeT = Math.max(shakeT, 5); beep(180, 90, 0.08, 'square', 0.05); haptic(15); burst(o); }   // (never a pit: it does not fly that low)
     }
+    else if (smashes(o) && overlap(pb, hitbox(o))) { smash(o); continue; }
     else if (P.inv > 0 && overlap(pb, hitbox(o))) o.hit = true;   // walking through an obstacle while invulnerable is not a dodge
     else if (!o.close) { const hb = hitbox(o); if (overlap(pb, { x: hb.x - NEAR_PAD, y: hb.y - NEAR_PAD, w: hb.w + 2 * NEAR_PAD, h: hb.h + 2 * NEAR_PAD })) o.close = true; }
     if (!o.counted && o.x + o.w < PX) {               // passed the player without touching: dodged
       o.counted = true;
       if (!o.hit) {
-        stats.dodged++; if (o.type === 'bird') stats.birds++;
-        const m0 = comboMult(); combo++; stats.bestCombo = Math.max(stats.bestCombo || 0, combo); runBest.combo = Math.max(runBest.combo || 0, combo);
-        if (combo >= 3) tip('combo');
-        if (comboMult() > m0) { popup('Combo x' + comboMult() + '!', '#ffd23f'); sfx.mile(); }
+        dodged(o);
         if (o.close) { score += nearPoints() * comboMult(); stats.close = (stats.close || 0) + 1; popup(L('Cerca! +', 'Close! +') + nearPoints(), '#7fd0ff'); haptic(12); tip('close'); }   // near miss
         checkAch();
       }

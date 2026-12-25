@@ -142,6 +142,32 @@ const ANIMALS = [
       ['....hh...hh.....', '....hh...hh.....', '...hhh..hhh.....'],
     ],
   },
+  {
+    id: 'hedge', name: L('Erizo', 'Hedgehog'),
+    pal: { s: '#6b4a36', t: '#a8825e', f: '#f0cfa0', d: '#c98f5e', k: '#1a1a1a' },
+    body: [
+      '................', '................', '......t..t......', '...t..st.st.t...',
+      '...st.sssss.st..', '.t.ssssssssssst.', '.st.stssstssss..', '..sssssssssssff.',
+      'tssstssstssfffff', '.sssssssssffkfff', '..sstssstssffffk', '.tsssssssfffffff',
+      '..ssdddddddfff..',
+    ],
+    legs: [
+      ['...dd......dd...', '...dd......dd...', '...ddd.....ddd..'],
+      ['....dd....dd....', '....dd....dd....', '....ddd...ddd...'],
+    ],
+    rolled: [                                            // rolled up, 13x13: two poses, also drawn a quarter turn round
+      [
+        '....t...t....', '..t.ss.ss.t..', '..sssssssss..', 't.ssttsssss.t', '.sstssssstss.',
+        '.ssssssssstss', 'tsssssdsssss.', '.sstssssssst.', '.sstsssstsss.', 't.sssstttss.t',
+        '..sssssssss..', '..t.ss.ss.t..', '....t...t....',
+      ],
+      [
+        '..t...t...t..', '...ss.s.ss...', 't.sssssssss.t', '.sssstsssss..', '.sstssssttss.',
+        'tsstssssssss.', '.sssssdssssst', '.sssssssstsst', '.ssttsssstss.', '..sssssssss..',
+        't.ssssttsss.t', '...ss.s.ss...', '..t...t...t..',
+      ],
+    ],
+  },
 ];
 
 const CACTUS = [
@@ -191,6 +217,7 @@ function buildLooks(a, pal, gear) {
   const mk = (body, legs) => { const rows = [...body, ...legs].map((r) => r.padEnd(SP, '.')); return sprite(gear ? gearRows(rows, gear) : rows, gear ? { ...pal, ...GEAR_PAL } : pal); };
   const looks = { frames: a.legs.map((l) => mk(a.body, l)) };
   if (a.bodyUp) looks.framesUp = a.legs.map((l) => mk(a.bodyUp, l));   // animals with flapping wings get a second set
+  if (a.rolled) looks.ball = a.rolled.map((b) => sprite(b, pal));
   return looks;
 }
 ANIMALS.forEach((a) => Object.assign(a, buildLooks(a, a.pal)));
@@ -269,7 +296,7 @@ function gearRows(rows, gear) {
 
 // Hats (bought in the shop, one per animal): drawn on top of the head. HEAD = [centre column, top row] of each
 // animal's head in its 16x16 grid; the hat's bottom row overlaps that top row.
-const HEAD = { dino: [10.5, 0], cat: [12.5, 1], dog: [11.5, 0], bunny: [12.5, 0], chick: [11, 1], peng: [9.5, 0], frog: [11.5, 3], fox: [12.5, 1], turtle: [14.5, 7] };
+const HEAD = { dino: [10.5, 0], cat: [12.5, 1], dog: [11.5, 0], bunny: [12.5, 0], chick: [11, 1], peng: [9.5, 0], frog: [11.5, 3], fox: [12.5, 1], turtle: [14.5, 7], hedge: [9.5, 4] };
 const HAT_PAD = 6;                                       // extra rows above the 16x16 grid so tall hats fit
 const HATS = [
   { id: 'none', name: L('Sin sombrero', 'No hat'), price: 0 },
@@ -302,7 +329,7 @@ function dressedLooks(a, skinId, hatId, gearId = 'none') {
   if (!hat || !hat.rows) return Object.assign({ pad: 0 }, lk, { pad: 0 });
   const key = a.id + ':' + skinId + ':' + hatId + ':' + gearId;
   if (!dressCache[key]) {
-    dressCache[key] = { pad: HAT_PAD, frames: lk.frames.map((f) => withHat(f, a, hat)) };
+    dressCache[key] = { pad: HAT_PAD, frames: lk.frames.map((f) => withHat(f, a, hat)), ball: lk.ball };
     if (lk.framesUp) dressCache[key].framesUp = lk.framesUp.map((f) => withHat(f, a, hat));
   }
   return dressCache[key];

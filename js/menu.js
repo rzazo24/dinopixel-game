@@ -37,12 +37,17 @@ function refreshPicker() {
   const next = ANIMALS.filter((a) => !unlocked(a)).sort((x, y) => x.unlock - y.unlock)[0];
   $('tag').textContent = (HALLOWEEN ? L('¡Feliz Halloween! - ', 'Happy Halloween! - ') : NEWYEAR ? L('¡Feliz ', 'Happy ') + newYear() + '! - ' : KINGS ? L('¡Felices Reyes! - ', 'Happy Three Kings! - ') : CHRISTMAS ? L('¡Feliz Navidad! - ', 'Merry Christmas! - ') : '') + (next ? L('Próximo animal a los ', 'Next animal at ') + next.unlock : L('Todos desbloqueados!', 'All unlocked!'));
 }
+function showPick() {                                    // phones: the animals slide sideways; bring the chosen one into view
+  const b = picker.querySelector('.pick.on');
+  if (b && picker.scrollWidth > picker.clientWidth) picker.scrollLeft = b.offsetLeft - picker.offsetLeft - (picker.clientWidth - b.offsetWidth) / 2;
+}
 function selectAnimal(id) {
   const a = ANIMALS.find((x) => x.id === id) || ANIMALS[0];
   if (!unlocked(a)) return;
   animal = a;
   store.set('dp-animal', animal.id);
   [...picker.children].forEach((b) => b.classList.toggle('on', b.dataset.id === animal.id));
+  showPick();
   hi = Number(store.get('dp-hi-' + animal.id, '0'));
   showAbility();
 }
@@ -65,6 +70,7 @@ ANIMALS.forEach((a) => {
 });
 selectAnimal(animal.id);
 refreshPicker();
+addEventListener('resize', showPick);
 if (HALLOWEEN) {                                         // menu decoration: bats at the top, pumpkins in the bottom corners
   const deco = document.createElement('div'); deco.className = 'spooky'; deco.setAttribute('aria-hidden', 'true');
   const put = (img, cls, k, css) => { const c = spriteCanvas(img, k); c.className = cls; Object.assign(c.style, css); deco.appendChild(c); };
