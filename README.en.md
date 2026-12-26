@@ -89,9 +89,10 @@ you into a minigame; when it is over you come back out of it and the run goes on
 - **Rain of eggs**: the hens on the beam lay eggs (the one about to lay shakes) and you catch them with the basket, sliding your finger sideways (or with the
   arrow keys / A and D). They only count (15 points each) once left in one of the two nests, on the sides; you have to gather 24. The basket holds 8, and golden
   ones are worth 3. Rocks take one of your 3 lives and break the eggs you carry. Every lap everything falls faster and there are more rocks.
-- **Memory**: four animals, each with its colour and its note, sing in turns and you repeat the tune by tapping them in the same order (or with ← ↓ ↑ →, from
-  left to right). There are 5 rounds: the first one has 3 notes and each one adds another to the same tune (8 points per note, and 30 plus a coin per round). A
-  mistake takes one of your 3 lives and they sing it again. The clock only runs in your turn. From the second lap, two of them swap places right before your turn, and every lap they sing faster.
+- **Pairs**: 16 cards with animals, face down. At first you see them all for about 2 seconds (less every lap) and then you turn them over two at a time, by tapping
+  them or with the arrow keys and space. Two alike stay up (50 points and a coin); two different ones go back, and there is no need to wait if you tap another.
+  There are 8 pairs and no lives: only the clock counts, and it stops while you see them all. From the second lap there are 9 pairs and, every two misses (every miss from the
+  third), two cards swap places in full view.
 
 To try a particular one: `?stage=maze`, `?stage=cross`, `?stage=chicks`, `?stage=climb`, `?stage=dig`, `?stage=eggs` or `?stage=memo` in the address makes it always that one.
 
@@ -258,7 +259,7 @@ Records are saved per animal in the browser (`localStorage`).
 progress of each one. Among them: scores (500 to 7000), runs played, jumps, obstacles and birds dodged, coins (100
 and 1000), lasting 2 minutes, one per ability (cat's double jump, dog's shield, chicken's glide, penguin's slide, hedgehog's ball, kangaroo's bounce, rhino's charge, raccoon's double coins),
 1500 with every animal, unlocking all 13, reaching the top 3 of the ranking, being number 1 of the week, completing 7
-daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, a crossing, a line of chicks, a climb, a dig, a rain of eggs and a memory stage, getting through the 4 surprise events, choosing 5 different perks, beating 5 different bosses in person, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
+daily challenges, a 50 combo, completing a lap of every zone, using all 5 power-ups, clearing a maze, a crossing, a line of chicks, a climb, a dig, a rain of eggs and a pairs stage, getting through the 4 surprise events, choosing 5 different perks, beating 5 different bosses in person, sharing, winning a duel, collecting 100 candies at Halloween and 100 presents at Christmas. They are saved in the browser (`localStorage`); the ones you already meet when you
 open the game are marked by themselves, without notices.
 
 ## Settings
@@ -386,7 +387,7 @@ The service worker stores the files in a named cache. For players to get a chang
 notice, bump the `CACHE` number in [sw.js](sw.js) on every release:
 
 ```js
-const CACHE = 'dinopixel-v112';   // -> 'dinopixel-v113', ...
+const CACHE = 'dinopixel-v113';   // -> 'dinopixel-v114', ...
 ```
 
 Install notes:
@@ -418,7 +419,7 @@ js/             the game, split by topic and loaded in this order:
   climb.js        bonus stage: the climb
   dig.js          bonus stage: the dig
   eggs.js         bonus stage: the rain of eggs
-  memo.js         bonus stage: memory
+  memo.js         bonus stage: the pairs
   portal.js       the portal and the iris that lead into them and back
   events.js       surprise events of the laps
   boss.js         zone bosses in person

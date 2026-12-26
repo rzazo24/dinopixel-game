@@ -79,7 +79,7 @@ function sideMove(dt, key, finger) {                     // key, finger: cells p
   e.x = Math.max(0.5, Math.min(maze.cols - 0.5, e.x + vx));
   e.go = Math.abs(vx) > 0.01; if (e.go) e.face = Math.sign(vx);
 }
-function mazeDir(dx, dy) { if (maze && !maze.outro && maze.kind === 'maze') return mzPress(dx, dy); if (maze && !maze.outro && maze.kind === 'chicks') return ckDir(dx, dy); if (maze && maze.kind === 'dig') return dgPress(dx, dy); if (maze && maze.kind === 'memo') return mmPick(dx < 0 ? 0 : dy > 0 ? 1 : dy < 0 ? 2 : 3); if (sideways()) { if (dx) maze.dir = dx; return; } if (maze && !maze.outro && !(maze.kind === 'cross' && (maze.intro > 0 || maze.slide > 0))) maze.want = [dx, dy]; }   // (in the crossing, a press too early would be a hop onto the road)
+function mazeDir(dx, dy) { if (maze && !maze.outro && maze.kind === 'maze') return mzPress(dx, dy); if (maze && !maze.outro && maze.kind === 'chicks') return ckDir(dx, dy); if (maze && maze.kind === 'dig') return dgPress(dx, dy); if (maze && maze.kind === 'memo') return mmMove(dx, dy); if (sideways()) { if (dx) maze.dir = dx; return; } if (maze && !maze.outro && !(maze.kind === 'cross' && (maze.intro > 0 || maze.slide > 0))) maze.want = [dx, dy]; }   // (in the crossing, a press too early would be a hop onto the road)
 const mzOpen = (x, y) => !!(maze.open[y] && maze.open[y][x]);
 const mzPos = (e) => [e.x + e.dx * e.p, e.y + e.dy * e.p];
 function mzPop(text, color) { const [x, y] = mzPos(maze.me); maze.pops.push({ text, color, x, y, t: 50 }); }

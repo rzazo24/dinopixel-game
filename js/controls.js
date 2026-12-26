@@ -201,6 +201,7 @@ document.addEventListener('keydown', (e) => {
   if (e.repeat) { if (e.code === 'Space' || e.code === 'ArrowUp') e.preventDefault(); return; }
   const to = MAZE_KEYS[e.code] || (e.code === 'Space' && maze && maze.kind === 'cross' ? [0, -1] : null);
   if (maze && !paused && to) { e.preventDefault(); mazeDir(...to); return; }
+  if (maze && !paused && maze.kind === 'memo' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); mmFlip(maze.cur); return; }
   if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) flyDir = 1; else if (e.code === 'ArrowDown' || e.code === 'KeyS') flyDir = -1;   // steering the rocket
   switch (e.code) {
     case 'Space': case 'ArrowUp': case 'KeyW':
@@ -225,7 +226,7 @@ document.addEventListener('keyup', (e) => {
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (paused || perk) return;
-  if (maze && maze.kind === 'memo') return mmTap(e.clientX * W / innerWidth, e.clientY * H / innerHeight);   // the choir: tap a singer
+  if (maze && maze.kind === 'memo') return mmTap(e.clientX * W / innerWidth, e.clientY * H / innerHeight);   // the pairs: tap a card
   if (maze) { mazeFrom = [e.clientX, e.clientY]; return; }
   jumpHeld = true; press();                                  // tap anywhere: jump (hold for a higher jump)
   swipeY = e.clientY;

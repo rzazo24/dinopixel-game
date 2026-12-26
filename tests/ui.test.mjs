@@ -1478,58 +1478,62 @@ try {
   }
 
   {
-  /* ---- bonus stage: memory ---- */
+  /* ---- bonus stage: the pairs ---- */
   await fresh(`localStorage.setItem('dp-pace', '1')`); await chrome.goto(base + '/index.html?test=1&season=off&stage=memo', 1400);
   await startRun('dino'); await noObstacles(); await grounded();
   await ev(`score = 2995; zoneNo = 1; bossZone = 1; boss = { zone: 'snow' }`);
-  t.check('memory: a boss opens it', (await chrome.waitFor(`!!maze`, 4000, 10)) && (await ev(`maze.kind + maze.lives + maze.phase`)) === 'memo3show');
+  t.check('pairs: a boss opens it', (await chrome.waitFor(`!!maze`, 4000, 10)) && (await ev(`[maze.kind, maze.cards.length, maze.pairs, maze.found].join()`)) === 'memo,16,8,0');
   await sleep(120);
-  t.check('memory: it says how to play, and nobody sings meanwhile', (await ev(`__dp.textBoxes.some((b) => b.t === 'Fase especial!')`)) && (await ev(`__dp.textBoxes.some((b) => /Repite la canción|Tócalos/.test(b.t))`)) && (await ev(`maze.t === 2400 && maze.k === 0 && maze.lit === -1`)));
-  const tunes = await ev(`(() => { let bad = 0; const seen = new Set(); for (let s = 0; s < 3000; s++) { const m = makeTune(courseRand(s, 3)); seen.add(m.join('')); if (m.length !== 7 || m.some((x, i) => x < 0 || x > 3 || i > 1 && m[i - 1] === x && m[i - 2] === x) || new Set(m.slice(0, 4)).size < 3) bad++; } return [bad, seen.size]; })()`);
-  t.check('memory: 3000 tunes of 7 notes, with at least 3 singers and none three times in a row; varied', tunes[0] === 0 && tunes[1] > 2000, tunes);
-  t.check('memory: the tune comes from the seed of the run (duels), and so do the swaps', await ev(`(() => { const s0 = runSeed, at = (s) => { runSeed = s; lap = 1; startMemo(); maze.intro = 0; const tune = maze.tune.join(''); let n = 0; while (maze.phase !== 'play' && n++ < 999) updateMemo(1); lap = 0; return tune + maze.who.join(''); }; const ok = at(8) === at(8) && new Set([1, 2, 3, 4, 5].map(at)).size > 3; runSeed = s0; return ok; })()`));
+  t.check('pairs: it says how to play, with the cards face down', (await ev(`['Fase especial!', 'Parejas', 'Encuentra las 8 parejas'].every((x) => __dp.textBoxes.some((b) => b.t === x))`)) && (await ev(`maze.t === 2400 && maze.cards.every((c) => c.k === 0)`)));
+  const decks = await ev(`(() => { let bad = 0, halves = 0; const seen = new Set(); for (let s = 0; s < 3000; s++) for (const n of [8, 9]) { const d = makeDeck(courseRand(s, 3), n), by = {}; d.forEach((c) => { (by[c.f] = by[c.f] || []).push(c.c); }); seen.add(d.map((c) => c.f).join()); if (d.length !== 2 * n || Object.keys(by).length !== n || Object.values(by).some((v) => v.length !== 2 || v[0] !== v[1]) || new Set(d.map((c) => c.c)).size !== n || d.some((c) => !ANIMALS[c.f] || !MM_COLORS[c.c])) bad++; if (new Set(d.slice(0, n).map((c) => c.f)).size === n) halves++; } return [bad, seen.size, halves]; })()`);
+  t.check('pairs: 6000 decks with every animal exactly twice, each with its own colour; varied and shuffled', decks[0] === 0 && decks[1] === 6000 && decks[2] < 300, decks);
+  t.check('pairs: the cards come from the seed of the run (duels), and so do the swaps', await ev(`(() => { const s0 = runSeed, at = (s) => { runSeed = s; lap = 2; startMemo(); maze.intro = 0; maze.peek = 0; mmFlip(0); mmFlip(maze.cards.findIndex((c) => c.f !== maze.cards[0].f)); for (let i = 0; i < 60; i++) updateMemo(1); lap = 0; return maze.cards.map((c) => c.f).join(); }; const ok = at(8) === at(8) && new Set([1, 2, 3, 4, 5].map(at)).size === 5; runSeed = s0; return ok; })()`));
   const key = (code) => ev(`document.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}', bubbles: true, cancelable: true }))`);
-  // step by step from here on (the loop is stopped). __turn: they sing until it is your turn; __right / __wrong: the key of the next note, or of another one
-  await ev(`muted = true; window.__up = update; update = () => 0; window.__sung = []; { const f = mmSing; mmSing = (s, t) => { window.__sung.push(s); f(s, t); }; }
-    window.__new = (l = 0) => { lap = l; startMemo(); lap = l; maze.intro = 0; window.__sung = []; }; window.__turn = () => { let n = 0; while (maze.phase !== 'play' && !maze.outro && n++ < 2000) updateMaze(1); return n; };
-    window.__right = () => mmPick(maze.who.indexOf(maze.tune[maze.k])); window.__wrong = () => mmPick((maze.who.indexOf(maze.tune[maze.k]) + 1) % 4); window.__round = () => { __turn(); const n = maze.round; while (maze.round === n && !maze.outro) __right(); }; 1`);
-  await ev(`__new()`); await key('ArrowLeft'); const early = await ev(`maze.lives + ',' + maze.pts`); const len = await ev(`__turn()`);
-  t.check('memory: they sing the first 3 notes in order, and taps do not count meanwhile', early === '3,0' && (await ev(`window.__sung.join() === maze.tune.slice(0, 3).join()`)) && len > 90 && len < 160, [early, len]);
-  t.check('memory: the clock only runs in your turn', await ev(`(() => { const a = maze.t; for (let i = 0; i < 30; i++) updateMaze(1); return a >= 2399 && maze.t === a - 30; })()`));
-  // keys, by place
-  await ev(`maze.tune = [0, 1, 2, 3, 0, 1, 2]`); await key('ArrowLeft'); await key('ArrowDown'); const two = await ev(`[maze.k, maze.pts, maze.lives].join()`); await key('KeyW');
-  t.check('memory: the arrow keys (or WASD) tap each place: 8 points per note, and 30 and a coin per round', two === '2,16,3' && (await ev(`[maze.round, maze.pts, maze.coins, maze.phase].join()`)) === '1,64,1,good', two);
-  await ev(`window.__sung = []; __turn()`);
-  t.check('memory: the next round is the same tune and one more', (await ev(`window.__sung.join()`)) === '0,1,2,3');
-  // touch: the whole column of each one
-  const tapAt = (i, y = 'b.top + b.h - 10') => ev(`(() => { const b = mmBox(); document.getElementById('game').dispatchEvent(new PointerEvent('pointerdown', { clientX: (b.x + b.w * (${i} + 0.5) / 4) * innerWidth / W, clientY: (${y}) * innerHeight / H, bubbles: true })); })()`);
-  await tapAt(0, '20'); const above = await ev(`maze.k`); await tapAt(0); await tapAt(1, 'b.top + 5'); await tapAt(2); await tapAt(3);
-  t.check('memory: tapping them works, anywhere in their column but not up in the score', above === 0 && (await ev(`[maze.round, maze.lives].join()`)) === '2,3', [above, await ev(`[maze.round, maze.k, maze.lives].join()`)]);
-  // mistakes
-  await ev(`__turn(); __right(); __wrong()`); const miss = await ev(`[maze.lives, maze.phase, maze.round, maze.end].join()`); await ev(`__right(); window.__sung = []; __turn()`);
-  t.check('memory: a mistake costs a heart and they sing the same again', miss === '2,bad,2,' && (await ev(`window.__sung.length`)) === 5 && (await ev(`maze.round + ',' + maze.k`)) === '2,0', miss);
-  await ev(`__wrong(); __turn(); __wrong()`); t.check('memory: without hearts it ends, not the run', (await ev(`maze.end + maze.lives`)) === 'hit0' && (await ev(`state`)) === 'running');
-  // later laps: two of them swap places before your turn, and they sing faster
-  const swap = await ev(`(() => { let ok = true, moved = 0; const slow = (__new(0), __turn()); __new(4); const quick = __turn() - MM_SWAP; for (let s = 0; s < 40; s++) { runSeed = s; __new(1); let n = 0; while (maze.phase !== 'swap' && n++ < 999) updateMaze(1); mmPick(0); ok = ok && maze.lives === 3; const from = maze.from.join(); __turn(); const diff = maze.who.filter((w, i) => w !== +from.split(',')[i]).length; ok = ok && diff === 2 && new Set(maze.who).size === 4; moved += diff; __right(); ok = ok && maze.k === 1; } lap = 0; return [ok, moved, quick < slow - 15].join(); })()`);
-  t.check('memory: from the second lap two swap places before your turn (what counts is who sang); and it is quicker every lap', swap === 'true,80,true', swap);
-  t.check('memory: not in the first lap', await ev(`(() => { __new(0); __turn(); return maze.who.join() === '0,1,2,3'; })()`));
-  // the end, the clock
-  await ev(`delete ach.memo; stats.memos = 0; __new(); window.__b = stats.bonus; for (let i = 0; i < 5; i++) __round()`);
-  t.check('memory: the 5 rounds clear it (+250, 25 coins, "Buen oído")', (await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.memos, !!__dp.ach.memo, maze.coins].join()`)) === 'clear,650,25,1,true,5', await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.memos, maze.coins].join()`));
-  await ev(`__new(); __turn(); maze.t = 0.5; updateMaze(1)`); t.check('memory: it also ends when the time is up', (await ev(`maze.end`)) === 'time');
+  // step by step from here on (the loop is stopped). __two: the places of a pair still to find; __miss: turns over two different ones
+  await ev(`muted = true; window.__up = update; update = () => 0; window.__go = (n) => { for (let i = 0; i < n; i++) updateMaze(1); };
+    window.__new = (l = 0, peek = 0) => { lap = l; startMemo(); lap = l; maze.intro = 0; if (!peek) maze.peek = 0; }; window.__two = () => { const a = maze.cards.findIndex((c) => !c.done); return [a, maze.cards.findIndex((c, i) => i !== a && c.f === maze.cards[a].f)]; };
+    window.__other = (a) => maze.cards.findIndex((c) => !c.done && c.f !== maze.cards[a].f); window.__miss = () => { const [a] = __two(), b = __other(a); mmFlip(a); mmFlip(b); return [a, b]; }; window.__faces = () => maze.cards.map((c) => c.f).join(); 1`);
+  const peek = await ev(`(() => { __new(0, 1); __go(20); const up = maze.cards.every((c) => c.k === 1), t0 = maze.t; mmFlip(0); const no = maze.open.length === 0; __go(MM_PEEK - 19); __go(MM_TURN); return [up, no, maze.cards.every((c) => c.k === 0), t0 === 2400 && maze.t >= 2400 - MM_TURN - 2].join(); })()`);
+  t.check('pairs: first you see them all for a moment, without the clock or taps', peek === 'true,true,true,true', peek);
+  const pair = await ev(`(() => { __new(); const [a, b] = __two(), c0 = coinsRun; mmFlip(a); __go(10); const one = maze.cards[a].k === 1 && maze.cards[b].k === 0; mmFlip(a); const same = maze.open.length === 1; mmFlip(b); __go(200); return [one, same, maze.found, maze.pts, maze.coins, coinsRun - c0, maze.miss, maze.cards[a].k + maze.cards[b].k, maze.cards.filter((c) => c.k > 0).length].join(); })()`);
+  t.check('pairs: two alike stay up (50 points and a coin); the same card twice does not count', pair === 'true,true,1,50,1,1,0,2,2', pair);
+  const miss = await ev(`(() => { __new(); const f = __faces(), [a, b] = __miss(); __go(20); const up = maze.cards[a].k === 1 && maze.cards[b].k === 1; __go(MM_LOOK); return [up, maze.cards.every((c) => c.k === 0), maze.open.length, maze.miss, maze.pts, maze.end, __faces() === f].join(); })()`);
+  t.check('pairs: two different ones go back after a moment, and nothing else happens in the first lap', miss === 'true,true,0,1,0,,true', miss);
+  t.check('pairs: no need to wait: turning over another one sends them back', await ev(`(() => { __new(); const [a, b] = __miss(); __go(5); const c = maze.cards.findIndex((_, i) => i !== a && i !== b); mmFlip(c); return maze.open.join() === String(c) && maze.miss === 1 && maze.wait === 0; })()`));
+  t.check('pairs: ...even one of those two', await ev(`(() => { __new(); const [a] = __miss(); mmFlip(a); return maze.open.join() === String(a) && maze.miss === 1; })()`));
+  // later laps: one more pair, a shorter first look, and swaps after a miss
+  t.check('pairs: from the second lap there are 9, in three rows, and a shorter first look', (await ev(`[0, 1, 3].map((l) => { __new(l, 1); return [maze.pairs, maze.rows, mmCols(), maze.peek].join('/'); }).join()`)) === '8/2/8/130,9/3/6/115,9/3/6/85');
+  const swap = await ev(`(() => { let ok = true; const when = [1, 2].map((l) => { let out = ''; for (let s = 0; s < 30; s++) { runSeed = s; __new(l); out = ''; for (let k = 0; k < 4; k++) { const f = maze.cards.slice(), [a, b] = __miss(); __go(MM_LOOK); const w = maze.swap, moved = maze.cards.map((c, i) => (c !== f[i] ? i : -1)).filter((i) => i >= 0); out += w ? 1 : 0;
+    ok = ok && (w ? moved.length === 2 && moved.includes(w.a) && moved.includes(w.b) && f[w.a].f !== f[w.b].f : moved.length === 0); if (w) { const t0 = maze.t; mmFlip(0); ok = ok && maze.open.length === 0; __go(MM_SWAP + 1); ok = ok && !maze.swap && t0 - maze.t <= 1; } } } return out; }); lap = 0; return [ok, ...when].join(); })()`);
+  t.check('pairs: two cards swap places every other miss in the second lap, and after every miss from the third', swap === 'true,0101,1111', swap);
+  t.check('pairs: ...but not the ones already found, nor with a single pair left', await ev(`(() => { let ok = true; for (let s = 0; s < 60; s++) { runSeed = s; __new(2); const two = __two(); two.forEach(mmFlip); __miss(); __go(MM_LOOK); ok = ok && !two.includes(maze.swap.a) && !two.includes(maze.swap.b); } __new(2); while (maze.found < 8) __two().forEach(mmFlip); mmBack(); lap = 0; return ok && !maze.swap; })()`));
+  // touch: each card, and nothing around them
+  const tapAt = (i, x = 0.5, y = 0.5) => ev(`(() => { const b = mmBox(); document.getElementById('game').dispatchEvent(new PointerEvent('pointerdown', { clientX: (b.x + (${i} % b.n + ${x}) * b.cw) * innerWidth / W, clientY: (b.y + (((${i} / b.n) | 0) + ${y}) * b.ch) * innerHeight / H, bubbles: true })); return maze.open.join(); })()`);
+  await ev(`__new()`); const out = [await tapAt(0, -0.3), await tapAt(3, 0.5, -0.3), await tapAt(7, 1.2)].join('');
+  t.check('pairs: tapping a card turns it over, but not outside them', out === '' && (await tapAt(3)) === '3' && (await ev(`__new(), 1`)) && (await tapAt(13, 0.1, 0.9)) === '13', out);
+  // keys: the frame moves round the edges; space or Enter turns it over
+  await ev(`__new()`); await key('ArrowLeft'); const k1 = await ev(`maze.cur`); await key('ArrowDown'); const k2 = await ev(`maze.cur`); await key('KeyD'); const k3 = await ev(`maze.cur`); await key('Space'); const k4 = await ev(`maze.open.join()`); await key('ArrowRight'); await key('Enter');
+  t.check('pairs: arrow keys (or WASD) choose a card, and space or Enter turns it over', [k1, k2, k3, k4].join() === '7,15,8,8' && (await ev(`maze.cards[9].done || maze.open.includes(9)`)) && (await ev(`P.h === 0 && !paused`)), [k1, k2, k3, k4]);
+  t.check('pairs: holding the key down does not turn anything over again', await ev(`(() => { __new(); const [, b] = __miss(); maze.cur = b; document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', repeat: true, bubbles: true, cancelable: true })); return maze.open.length === 2 && maze.miss === 0; })()`));
+  // the end
+  await ev(`delete ach.memo; stats.memos = 0; __new(); window.__b = stats.bonus; for (let i = 0; i < 8; i++) __two().forEach(mmFlip)`);
+  t.check('pairs: all of them clear it (+250, 25 coins, "Buena memoria")', (await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.memos, !!__dp.ach.memo, maze.coins].join()`)) === 'clear,650,25,1,true,8', await ev(`[maze.end, maze.pts, stats.bonus - window.__b, stats.memos, maze.coins].join()`));
+  await ev(`__new(); maze.t = 0.5; updateMaze(1)`); t.check('pairs: only the clock ends it, not the run', (await ev(`maze.end + state`)) === 'timerunning' && (await ev(`(() => { __new(); for (let i = 0; i < 20; i++) { __miss(); __go(MM_LOOK); } return maze.end === '' && maze.miss === 20; })()`)));
   await ev(`startMemo(); maze.intro = 0; endMaze('time'); update = window.__up; maze.outro = 5`); await chrome.waitFor(`!maze`, 3000, 10);
-  t.check('memory: and the run goes on, protected', await ev(`state === 'running' && P.inv > 0 && obstacles.length === 0`));
+  t.check('pairs: and the run goes on, protected', await ev(`state === 'running' && P.inv > 0 && obstacles.length === 0`));
   for (const [w, h] of [[1000, 560], [640, 360], [568, 320]]) {
     await chrome.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(150);
-    const clashes = `(() => { const T = __dp.textBoxes, bad = []; T.forEach((p, i) => { if (p.x < 0 || p.x + p.w > __dp.W || p.y + p.h > __dp.H) bad.push(p.t); T.slice(i + 1).forEach((q) => { if (p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y) bad.push(p.t + ' / ' + q.t); }); }); return bad; })()`;
-    await ev(`lap = 1; startMemo(); lap = 0`); await sleep(120); const clash = await ev(clashes);
-    await ev(`startMemo(); maze.intro = 0; mmPhase('play', 0)`); await sleep(120); clash.push(...(await ev(clashes)), ...(await ev(`(() => { const b = mmBox(); return b.x > insetL + 40 && b.x + b.w <= W && b.top + b.h <= H && b.w / 4 > 60 && b.h > 80 ? [] : [JSON.stringify(b)]; })()`)));
-    t.check(`memory ${w}x${h}: the texts fit and do not overlap, and the singers are big enough to tap`, clash.length === 0, clash);
+    const clashes = `(() => { const T = __dp.textBoxes, bad = []; T.forEach((p, i) => { if (p.x < 0 || p.x + p.w > __dp.W || p.y + p.h > __dp.H) bad.push(p.t); T.slice(i + 1).forEach((q) => { if (p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y) bad.push(p.t + ' / ' + q.t); }); }); return bad; })()`, clash = [];
+    for (const l of [0, 1]) {
+      await ev(`lap = ${l}; startMemo(); lap = 0`); await sleep(120); clash.push(...(await ev(clashes)));
+      await ev(`maze.intro = 0; maze.found = 8`); await sleep(120); clash.push(...(await ev(clashes)), ...(await ev(`(() => { const b = mmBox(); return b.x >= insetL + 54 && b.x + b.cw * b.n <= W && b.y >= 50 && b.y + b.ch * maze.rows <= H && b.cw >= 58 && b.ch >= 58 ? [] : [JSON.stringify(b)]; })()`)));
+    }
+    t.check(`pairs ${w}x${h}: the texts fit and do not overlap, and the cards are big enough to tap`, clash.length === 0, clash);
   }
   await chrome.send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 560, deviceScaleFactor: 1, mobile: false });
-  for (let z = 0; z < 5; z++) { await ev(`lap = 1; biome = biomePrev = ${z}; startMemo(); maze.intro = 0; maze.k = 9; maze.wait = 0; ${['', 'updateMemo(1)', "mmPhase('play', 0); mmPick(maze.who.indexOf(maze.tune[0]))", "mmPhase('play', 0); mmPick((maze.tune[0] + 1) % 4)", "mmPhase('good', 40)"][z]}; lap = 0`); await sleep(80); }   // (a drawing error would show up at the end: no JavaScript errors)
+  for (let z = 0; z < 5; z++) { await ev(`lap = 2; biome = biomePrev = ${z}; startMemo(); maze.intro = 0; ${['', 'maze.peek = 0; maze.wait = 40; maze.open = [0, 1]', 'maze.peek = 0; maze.miss = 1; mmBack()', 'maze.peek = 0; __two().forEach(mmFlip)', "endMaze('clear')"][z]}; lap = 0`); await sleep(120); }   // (a drawing error would show up at the end: no JavaScript errors)
   await click('pause-btn'); await click('home'); await sleep(200); await startRun('dino');
-  t.check('memory: leaving to the menu forgets it', (await ev(`maze`)) === null);
+  t.check('pairs: leaving to the menu forgets it', (await ev(`maze`)) === null);
   await ev(`clearInterval(window.__clr)`);
   }
 

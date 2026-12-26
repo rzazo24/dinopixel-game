@@ -91,9 +91,10 @@ que te lleva a un minijuego; al acabar sales por él y la carrera sigue donde es
 - **Lluvia de huevos**: las gallinas de la viga ponen huevos (la que va a poner, tiembla) y tú los coges con la cesta, moviéndote con el dedo a los lados (o con
   las flechas / A y D). Solo cuentan (15 puntos cada uno) al dejarlos en uno de los dos nidos, a los lados; hay que reunir 24. En la cesta caben 8 y los dorados
   valen por 3. Las piedras te quitan una de tus 3 vidas y rompen los huevos que lleves. En cada vuelta todo cae más rápido y hay más piedras.
-- **Memoria**: cuatro animales, cada uno con su color y su nota, cantan por turnos y tú repites la canción tocándolos en el mismo orden (o con ← ↓ ↑ →, de
-  izquierda a derecha). Son 5 rondas: la primera tiene 3 notas y cada una añade otra a la misma canción (8 puntos por nota, y 30 más una moneda por ronda). Fallar
-  te quita una de tus 3 vidas y la cantan otra vez. El reloj solo corre en tu turno. Desde la segunda vuelta, dos se cambian de sitio justo antes de tu turno, y en cada vuelta cantan más rápido.
+- **Parejas**: 16 tarjetas con animales, boca abajo. Al empezar las ves todas unos 2 segundos (menos en cada vuelta) y después las levantas de dos en dos,
+  tocándolas o con las flechas y espacio. Dos iguales se quedan (50 puntos y una moneda); dos distintas se vuelven a tapar, y si tocas otra no hace falta
+  esperar. Son 8 parejas; no hay vidas: solo cuenta el reloj, que se para mientras las ves todas. Desde la segunda vuelta son 9 parejas y, cada dos fallos (cada fallo
+  desde la tercera), dos tarjetas se cambian de sitio a la vista.
 
 Para probar uno en concreto: `?stage=maze`, `?stage=cross`, `?stage=chicks`, `?stage=climb`, `?stage=dig`, `?stage=eggs` o `?stage=memo` en la dirección hace que siempre salga ese.
 
@@ -260,7 +261,7 @@ Los récords se guardan por animal en el navegador (`localStorage`).
 
 44 logros con aviso en pantalla al conseguirlos y una pantalla **Logros** (botón del menú) con el progreso de cada
 uno. Entre ellos: puntuaciones (500 a 7000), partidas jugadas, saltos, obstáculos y pájaros esquivados, monedas (100 y 1000), aguantar 2 minutos, uno por habilidad (doble salto del gato, escudo del perro, planeo de la gallina, deslizar del
-pingüino, bola del erizo, rebote del canguro, embestida del rino, monedas dobles del mapache), 1500 con cada animal, desbloquear los 13, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, un cruce, una fila de pollitos, una subida, una excavación, una lluvia de huevos y una fase de memoria, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, superar a 5 jefes distintos en persona, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
+pingüino, bola del erizo, rebote del canguro, embestida del rino, monedas dobles del mapache), 1500 con cada animal, desbloquear los 13, entrar en el top 3 del ranking, ser el número 1 de la semana, completar 7 retos diarios, un combo de 50, completar una vuelta a todas las zonas, usar los 5 potenciadores, completar un laberinto, un cruce, una fila de pollitos, una subida, una excavación, una lluvia de huevos y una fase de parejas, superar los 4 eventos sorpresa, elegir 5 ventajas distintas, superar a 5 jefes distintos en persona, compartir, ganar un duelo, recoger 100 caramelos en Halloween y 100 regalos en Navidad. Se guardan en el
 navegador (`localStorage`); los que ya cumplas al abrir el juego se marcan solos, sin avisos.
 
 ## Ajustes
@@ -385,7 +386,7 @@ El service worker guarda los archivos en una caché con nombre. Para que los usu
 aviso **"Nueva versión"**, sube el número de `CACHE` en [sw.js](sw.js) en cada publicación:
 
 ```js
-const CACHE = 'dinopixel-v112';   // -> 'dinopixel-v113', ...
+const CACHE = 'dinopixel-v113';   // -> 'dinopixel-v114', ...
 ```
 
 Notas de instalación:
@@ -417,7 +418,7 @@ js/             el juego, dividido por temas y cargado en este orden:
   climb.js        fase especial: la subida
   dig.js          fase especial: la excavación
   eggs.js         fase especial: la lluvia de huevos
-  memo.js         fase especial: memoria
+  memo.js         fase especial: las parejas
   portal.js       el portal y el iris con los que se entra y se sale de ellas
   events.js       eventos sorpresa de las vueltas
   boss.js         jefes de zona en persona

@@ -9,7 +9,7 @@ const PT_AHEAD = 70, PT_SHUT = 24, PT_OPEN = 24, PT_OUT = 20;   // frames: how f
 const PT_RX = 28, PT_RY = 48;                            // half its size
 const STAGE_NAMES = {
   maze: L('Laberinto', 'Maze'), cross: L('Cruce', 'Crossing'), chicks: L('Fila de pollitos', 'Line of chicks'), climb: L('Subida', 'Climb'),
-  dig: L('Excavación', 'Dig'), eggs: L('Lluvia de huevos', 'Rain of eggs'), memo: L('Memoria', 'Memory'),
+  dig: L('Excavación', 'Dig'), eggs: L('Lluvia de huevos', 'Rain of eggs'), memo: L('Parejas', 'Pairs'),
 };
 function openPortal() {
   portal = { out: false, x: Math.min(PX + 24 + speed * PT_AHEAD, W - insetR - 40), h: P.h, t: 0, shut: 0, name: STAGE_NAMES[stageKind(stageN)] };

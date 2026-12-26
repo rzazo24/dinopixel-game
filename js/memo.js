@@ -1,106 +1,113 @@
-// DinoPixel - fase especial: memoria, cuatro animales que cantan por turnos y hay que repetir la canción.
+// DinoPixel - fase especial: parejas, tarjetas boca abajo que se levantan de dos en dos.
 // Classic script: shares the page's global scope with the other js/ files, loaded in order by index.html.
 'use strict';
 
-/* ---------- the choir (bonus stage) ---------- */
+/* ---------- pairs (bonus stage) ---------- */
 // It takes turns with the others and shares their state (maze, with kind 'memo'), clock, intro and summary.
-// Four singers, each with its colour and its note. They sing a tune and you repeat it by tapping them; every round adds one more note to the same tune.
-// A wrong one costs a heart and they sing it again. From the second lap two of them swap places right before your turn.
-// maze.who: which singer stands in each place, left to right. maze.phase: show (they sing) - swap - play (your turn) - good / bad (a moment to see it) - show...
-const MM_FIRST = 3, MM_ROUNDS = 5, MM_LIVES = 3;         // notes in the first round; rounds
-const MM_NOTE = 8, MM_ROUND = 30;                        // points per note repeated and per round (all of them pay like the others: MZ_CLEAR, MZ_PRIZE)
-const MM_SWAP = 40, MM_GOOD = 45, MM_BAD = 60;           // frames each pause lasts
-const MM_SINGERS = [
-  { id: 'bunny', c: '#f0609a', f: 330 }, { id: 'cat', c: '#f5c542', f: 415 }, { id: 'dino', c: '#4cbf5a', f: 494 }, { id: 'peng', c: '#4a9fe8', f: 659 },
-];
+// Cards with animals, face down. You see them all for a moment, and then turn them over two at a time: two alike stay up, two different ones go back.
+// Only the clock can end it. From the second lap there is one more pair and two cards swap places after every other miss; from the third, after every miss.
+// maze.cards: { f: animal, k: 0 face down to 1 face up (what is drawn), done }. maze.open: the ones turned over; maze.wait: frames until a miss goes back.
+const MM_PAIRS = [[8, 2], [9, 3]];                       // pairs and rows: in the first lap, and later
+const MM_PAIR = 40;                                      // points per pair, besides its coin (all of them pay like the others: MZ_CLEAR, MZ_PRIZE)
+const MM_PEEK = 130, MM_LOOK = 50, MM_SWAP = 45, MM_TURN = 8;   // frames: seeing them all, seeing a miss, two swapping, turning a card over
+const MM_COLORS = ['#e8596f', '#f0a23a', '#f2d24a', '#5fbf5a', '#3fb8b0', '#4a90e2', '#8f6be0', '#e07ac0', '#9aa4b8'];
 
-function makeTune(r) {                                   // never the same one three times in a row, and at least three singers
-  const tune = [];
-  while (tune.length < MM_FIRST + MM_ROUNDS - 1) {
-    const s = (r() * 4) | 0, n = tune.length;
-    if (n > 1 && tune[n - 1] === s && tune[n - 2] === s || n === 3 && new Set([...tune, s]).size < 3) continue;
-    tune.push(s);
-  }
-  return tune;
+function makeDeck(r, pairs) {                            // that many different animals, twice each, shuffled; each one with its own colour
+  const mix2 = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const kinds = mix2(ANIMALS.map((_, i) => i)).slice(0, pairs);
+  return mix2([...kinds, ...kinds].map((f, i) => ({ f, c: i % pairs, k: 0, done: false })));
 }
 function startMemo() {
-  const r = courseRand(runSeed, 16e6 + Math.floor(score / BIOME_LEN));
-  enterStage({ kind: 'memo', r, tune: makeTune(r), who: [0, 1, 2, 3], from: null, round: 0, k: 0, lives: MM_LIVES, phase: 'show', wait: 30, lit: -1, litT: 0, wrong: -1, me: { x: 0, y: 0, dx: 0, dy: 0, p: 0 } });
+  const r = courseRand(runSeed, 16e6 + Math.floor(score / BIOME_LEN)), [pairs, rows] = MM_PAIRS[lap ? 1 : 0];
+  enterStage({ kind: 'memo', r, cards: makeDeck(r, pairs), pairs, rows, found: 0, open: [], wait: 0, miss: 0, peek: MM_PEEK - 15 * Math.min(4, lap), swap: null, cur: 0, keys: fine, me: { x: 0, y: 0, dx: 0, dy: 0, p: 0 } });
 }
-const mmLen = () => MM_FIRST + maze.round;               // notes in this round
-const mmBeat = () => 28 - 2 * Math.min(4, lap) - maze.round;   // frames from one note to the next: quicker every round and every lap
-function mmSing(s, t) { maze.lit = s; maze.litT = t; beep(MM_SINGERS[s].f, MM_SINGERS[s].f, t / 60, 'triangle', 0.12); }
-function mmPhase(phase, wait) { maze.phase = phase; maze.wait = wait; maze.k = 0; if (phase === 'show') maze.wrong = -1; }
-function mmTurn() {                                      // they have finished: your turn, or first two of them swap places
-  if (!lap || maze.phase === 'swap') return mmPhase('play', 0);
-  const a = (maze.r() * 4) | 0, b = (a + 1 + ((maze.r() * 3) | 0)) % 4;
-  maze.from = maze.who.slice(); [maze.who[a], maze.who[b]] = [maze.who[b], maze.who[a]];
-  mmPhase('swap', MM_SWAP); beep(300, 600, 0.2, 'square', 0.03);
+const mmCols = () => maze.cards.length / maze.rows;
+function mmBack() {                                      // the two that did not match go face down again; from the second lap, now and then two swap places
+  maze.open = []; maze.wait = 0; maze.miss++;
+  if (!lap || lap === 1 && maze.miss % 2) return;
+  const left = maze.cards.map((c, i) => i).filter((i) => !maze.cards[i].done), a = left[(maze.r() * left.length) | 0], other = left.filter((i) => maze.cards[i].f !== maze.cards[a].f);
+  if (!other.length) return;                             // (only one pair left)
+  const b = other[(maze.r() * other.length) | 0];
+  [maze.cards[a], maze.cards[b]] = [maze.cards[b], maze.cards[a]]; maze.swap = { a, b, t: MM_SWAP }; beep(300, 600, 0.2, 'square', 0.03);
 }
-function mmPick(place) {                                 // the player taps a place (0 to 3)
-  if (maze.phase !== 'play' || maze.intro > 0 || maze.outro) return;
-  const s = maze.who[place];
-  if (s !== maze.tune[maze.k]) {
-    maze.wrong = s; maze.lit = -1; maze.litT = 0;
-    if (!--maze.lives) return endMaze('hit');
-    sfx.die(); haptic(60); return mmPhase('bad', MM_BAD);
-  }
-  mmSing(s, 14); haptic(10); mzScore(MM_NOTE); maze.k++;
-  if (maze.k < mmLen()) return;
-  mzScore(MM_ROUND + COIN_POINTS); earnCoins(coinValue({})); maze.coins++; maze.round++;
-  if (maze.round < MM_ROUNDS) { mmPhase('good', MM_GOOD); return sfx.mile(); }
+function mmFlip(i) {                                     // the player turns card i over
+  if (maze.intro > 0 || maze.outro || maze.peek > 0 || maze.swap) return;
+  if (maze.wait > 0) { mmBack(); if (maze.swap) return; }   // no need to wait for the last two to go back
+  const c = maze.cards[i];
+  if (!c || c.done || maze.open.includes(i)) return;
+  maze.open.push(i); beep(420, 620, 0.05, 'square', 0.03); haptic(10);
+  if (maze.open.length < 2) return;
+  const o = maze.cards[maze.open[0]];
+  if (o.f !== c.f) { maze.wait = MM_LOOK; return beep(220, 150, 0.14, 'triangle', 0.09); }
+  o.done = c.done = true; maze.open = []; maze.found++;
+  mzScore(MM_PAIR + COIN_POINTS); earnCoins(coinValue({})); maze.coins++; haptic(20);
+  maze.pops.push({ text: '+' + (MM_PAIR + COIN_POINTS), color: '#ffd23f', x: i % mmCols(), y: (i / mmCols()) | 0, t: 50 });
+  if (maze.found < maze.pairs) return sfx.coin();
   mzScore(MZ_CLEAR); stats.bonus += MZ_PRIZE; stats.memos = (stats.memos || 0) + 1;
   endMaze('clear');
 }
+function mmMove(dx, dy) {                                // arrow keys: the frame goes from card to card, and round the edges
+  const n = mmCols(), x = maze.cur % n, y = (maze.cur / n) | 0;
+  maze.keys = true; maze.cur = (y + dy + maze.rows) % maze.rows * n + (x + dx + n) % n;
+}
 function updateMemo(dt) {
-  if (maze.litT > 0 && (maze.litT -= dt) <= 0) maze.lit = -1;
-  if (maze.phase !== 'play' && (maze.wait -= dt) <= 0) {
-    if (maze.phase === 'good' || maze.phase === 'bad') mmPhase('show', 25);
-    else if (maze.phase === 'swap') mmTurn();
-    else if (maze.k < mmLen()) { mmSing(maze.tune[maze.k++], mmBeat() * 0.65); maze.wait += mmBeat(); }
-    else mmTurn();
-  }
-  if (maze.phase === 'play' && !maze.outro && (maze.t -= dt) <= 0) endMaze('time');   // the clock only runs in your turn
+  maze.cards.forEach((c, i) => { const up = maze.peek > 0 || c.done || maze.open.includes(i); c.k = Math.max(0, Math.min(1, c.k + (up ? dt : -dt) / MM_TURN)); });
+  if (maze.peek > 0) { if ((maze.peek -= dt) <= 0) beep(600, 300, 0.12, 'square', 0.04); return; }   // the clock does not run while you see them all, nor while two swap
+  if (maze.swap) { if ((maze.swap.t -= dt) <= 0) maze.swap = null; return; }
+  if (maze.wait > 0 && (maze.wait -= dt) <= 0) mmBack();
+  if ((maze.t -= dt) <= 0) endMaze('time');
 }
 
 /* ---------- drawing, and where to tap ---------- */
-const mmBox = () => { const x = insetL + 60, w = Math.min(560, W - insetR - x - 16), top = 112; return { x: Math.round(x + (W - insetR - 16 - x - w) / 2), w, top, h: Math.min(240, H - top - 12) }; };   // (60: the hearts are on the left)
-function mmTap(px, py) {                                 // logical px: the whole column of each singer counts
-  const b = mmBox(), i = Math.floor((px - b.x) / (b.w / 4));
-  if (py > b.top - 30 && i >= -1 && i <= 4) mmPick(Math.max(0, Math.min(3, i)));
+function mmBox() {                                       // the cards, centred in what the count on the left leaves free
+  const n = mmCols(), x = insetL + 60, room = W - insetR - 12 - x, tall = H - 56 - 12;
+  const cw = Math.floor(Math.min(room / n, 104, tall / maze.rows / 0.95)), ch = Math.floor(Math.min(tall / maze.rows, cw * 1.45));
+  return { x: Math.round(x + (room - cw * n) / 2), y: Math.round(56 + (tall - ch * maze.rows) / 2), cw, ch, n };
 }
-const NOTE_IMG = sprite(['...ww..', '...www.', '...w.ww', '...w..w', '.www...', 'wwww...', '.ww....'], { w: '#ffffff' });
-const MM_ARROWS = ['left', 'down', 'up', 'right'].map((d) => ({ left: ['..w..', '.ww..', 'wwwww', '.ww..', '..w..'], down: ['..w..', '..w..', 'wwwww', '.www.', '..w..'], up: ['..w..', '.www.', 'wwwww', '..w..', '..w..'], right: ['..w..', '..ww.', 'wwwww', '..ww.', '..w..'] })[d]).map((rows) => sprite(rows, { w: '#ffffff' }));
+function mmTap(px, py) {                                 // logical px
+  const b = mmBox(), x = Math.floor((px - b.x) / b.cw), y = Math.floor((py - b.y) / b.ch);
+  if (x >= 0 && x < b.n && y >= 0 && y < maze.rows) { maze.keys = false; maze.cur = y * b.n + x; mmFlip(maze.cur); }
+}
 function drawMemo() {
-  const pal = { ...DAY, ...BIOMES[biome].day }, b = mmBox(), cw = b.w / 4, sing = maze.phase === 'show', mine = maze.phase === 'play' && maze.intro <= 0 && !maze.outro;
+  const pal = { ...DAY, ...BIOMES[biome].day }, b = mmBox(), back = mix(pal.hill2, '#2a2f6a', 0.6), sw = maze.swap;
   ctx.fillStyle = mix('#12132b', '#000000', 0.35); ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = mix(pal.lip, '#1b1b3a', 0.5); ctx.fillRect(b.x - 6, b.top - 6, b.w + 12, b.h + 12);
-  const floor = Math.round(b.h * 0.3);
-  [0, 1].forEach((pass) => maze.who.forEach((s, place) => {   // the panels and then the singers; when two swap, they cross over
-    const S = MM_SINGERS[s], k = maze.phase === 'swap' ? Math.max(0, Math.min(1, maze.wait / MM_SWAP)) : 0, was = k ? maze.from.indexOf(s) : place, at = place + (was - place) * k * k * (3 - 2 * k);
-    const x = Math.round(b.x + at * cw), w = Math.round(cw) - 4, on = maze.lit === s, bad = maze.wrong === s && Math.floor(flapT / 6) % 2;
-    const dim = mix(S.c, '#12132b', on ? 0 : mine ? 0.45 : 0.68), hop = on ? Math.round(Math.sin(Math.min(1, maze.litT / 14) * Math.PI) * 10) + 4 : k && was < place ? Math.round(Math.sin(k * Math.PI) * b.h * 0.2) : 0;   // (one jumps over the other)
-    if (!pass) {
-      ctx.fillStyle = bad ? '#ffffff' : dim; ctx.fillRect(x + 2, b.top, w, b.h);
-      ctx.fillStyle = mix(dim, '#ffffff', on ? 0.5 : 0.18); ctx.fillRect(x + 2, b.top, w, 4);
-      ctx.fillStyle = mix(dim, '#000000', 0.35); ctx.fillRect(x + 2, b.top + b.h - floor, w, floor);
-      if (fine) blit(MM_ARROWS[place], x + 2 + (w >> 1) - 8, b.top + b.h - (floor >> 1) - 4, 16, 16);
-      return;
+  ctx.fillStyle = mix(pal.lip, '#1b1b3a', 0.62); ctx.fillRect(b.x - 6, b.y - 6, b.cw * b.n + 12, b.ch * maze.rows + 12);
+  const at = (i) => [b.x + (i % b.n + 0.5) * b.cw, b.y + (((i / b.n) | 0) + 0.5) * b.ch], q = sw ? Math.max(0, sw.t / MM_SWAP) : 0, s = q * q * (3 - 2 * q);
+  const order = maze.cards.map((_, i) => i).sort((i, j) => (sw ? (i === sw.a || i === sw.b) - (j === sw.a || j === sw.b) : 0));   // (the two that swap, on top)
+  order.forEach((i) => {
+    const c = maze.cards[i], w = (b.cw - 8) * Math.max(0.06, Math.abs(2 * c.k - 1)), h = b.ch - 8, face = c.k > 0.5;
+    let [x, y] = at(i);
+    if (sw && (i === sw.a || i === sw.b)) { const [ox, oy] = at(i === sw.a ? sw.b : sw.a); x += (ox - x) * s; y += (oy - y) * s - Math.sin(q * Math.PI) * (i === sw.a ? 14 : -14); }   // still on its way from where the other one is
+    const l = Math.round(x - w / 2), t = Math.round(y - h / 2), rw = Math.round(w), col = MM_COLORS[c.c];
+    const missed = maze.wait > 0 && maze.open.includes(i);
+    ctx.fillStyle = '#0b0818'; ctx.fillRect(l - 2, t - 2, rw + 4, h + 6);
+    ctx.fillStyle = !face ? back : c.done ? mix(col, '#12132b', 0.45) : col; ctx.fillRect(l, t, rw, h);
+    ctx.fillStyle = missed ? '#ff6b6b' : !face ? mix(back, '#ffffff', 0.35) : c.done ? '#9be564' : '#ffffff';   // the edge: green once found, red for a miss
+    ctx.fillRect(l, t, rw, 3); ctx.fillRect(l, t + h - 3, rw, 3); ctx.fillRect(l, t, 3, h); ctx.fillRect(l + rw - 3, t, 3, h);
+    if (rw < b.cw * 0.45) return;                        // edge on: nothing to see yet
+    const k = w / (b.cw - 8);
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(k, 1);
+    if (face) {
+      const sz = Math.max(16, Math.floor(Math.min(b.cw - 12, h * 0.66) / 16) * 16);
+      ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(-(b.cw >> 1) + 10, -Math.round(h * 0.34), b.cw - 20, Math.round(h * 0.68));
+      if (c.done) ctx.globalAlpha = 0.75;
+      blit(ANIMALS[c.f].frames[0], -sz / 2, -sz / 2, sz, sz); ctx.globalAlpha = 1;
+    } else {                                             // the back: a paw print
+      const u = Math.max(2, Math.floor(b.cw / 20)); ctx.fillStyle = mix(back, '#ffffff', 0.35);
+      [[-2, 0, 4, 3], [-3, 1, 6, 2], [-4, -2, 2, 2], [-2, -4, 2, 2], [1, -4, 2, 2], [3, -2, 2, 2]].forEach(([a, d, f, g]) => ctx.fillRect(a * u, d * u, f * u, g * u));
     }
-    const a = ANIMALS.find((z) => z.id === S.id), sz = Math.max(32, Math.floor(Math.min(cw * 0.6, b.h * 0.5) / 16) * 16), cx = x + 2 + (w >> 1), y = b.top + b.h - floor + 6 - sz - hop;
-    ctx.fillStyle = '#000000'; ctx.globalAlpha = 0.3; ctx.fillRect(cx - (sz >> 2) - 4, b.top + b.h - floor + 4, (sz >> 1) + 8, 4); ctx.globalAlpha = 1;
-    ctx.save(); ctx.translate(cx, 0); ctx.scale(place < 2 ? 1 : -1, 1); blit(a.frames[on ? 1 : 0], -(sz >> 1), y, sz, sz); ctx.restore();   // they face the middle
-    if (on) blit(NOTE_IMG, cx + (place < 2 ? 1 : -1) * (sz >> 1) - 9, y - 16, 18, 21);
-  }));
-  for (let i = 0; i < maze.lives; i++) blit(PERK_IMGS.second, insetL + 22, b.top + i * 24, 18, 18);
-  // whose turn it is, and one dot per note
-  const n = maze.outro ? 0 : mmLen(), y = b.top - 22, dw = 18, x0 = Math.round(b.x + b.w / 2 - n * dw / 2);
-  if (maze.intro <= 0 && !maze.outro) {
-    const [t, c] = sing ? [L('Escucha...', 'Listen...'), '#e8e8ff'] : maze.phase === 'swap' ? [L('Cambio!', 'Swap!'), '#ff8a1a'] : mine ? [L('Te toca!', 'Your turn!'), '#9be564'] : maze.phase === 'bad' ? [L('Otra vez!', 'Again!'), '#ff6b6b'] : [L('Bien!', 'Good!'), '#ffd23f'];
-    pixText(t, b.x + b.w / 2, y - 28, 3, 'center', c);
-    for (let i = 0; i < n; i++) { const done = maze.phase === 'good' || (mine && i < maze.k); ctx.fillStyle = '#000000'; ctx.fillRect(x0 + i * dw + 3, y, 12, 12); ctx.fillStyle = done ? '#9be564' : sing && i < maze.k ? '#e8e8ff' : '#4a4d78'; ctx.fillRect(x0 + i * dw + 5, y + 2, 8, 8); }
+    ctx.restore();
+  });
+  if (maze.keys && !maze.outro && maze.peek <= 0) {      // where the keys are
+    const [x, y] = at(maze.cur), w = b.cw - 2, h = b.ch - 2, l = Math.round(x - w / 2), t = Math.round(y - h / 2);
+    ctx.fillStyle = '#ffd23f'; ctx.fillRect(l, t, w, 3); ctx.fillRect(l, t + h - 3, w, 3); ctx.fillRect(l, t, 3, h); ctx.fillRect(l + w - 3, t, 3, h);
   }
-  stageHud([{ t: fine ? L('Repite la canción con las flechas', 'Repeat the tune with the arrow keys') : L('Tócalos en el orden en que cantan', 'Tap them in the order they sing'), s: 2, gap: 2 },
-    { t: L('Cada ronda canta uno más', 'Every round adds one more'), s: 2, gap: 2 }, ...(lap ? [{ t: L('Ojo: se cambian de sitio', 'Careful: they swap places'), s: 2, c: '#7fd0ff' }] : [{ t: L('Tienes ' + MM_LIVES + ' vidas', 'You have ' + MM_LIVES + ' lives'), s: 2, c: '#7fd0ff' }])],
-  { clear: L('Concierto perfecto!', 'A perfect concert!'), hit: L('Qué desafinado!', 'Out of tune!') });
+  const mx = insetL + 28;                                // pairs found, on the left
+  [0, 5].forEach((d) => { ctx.fillStyle = '#0b0818'; ctx.fillRect(mx - 13 + d, 62 + d, 18, 22); ctx.fillStyle = d ? '#ffd23f' : '#e8e8ff'; ctx.fillRect(mx - 11 + d, 64 + d, 14, 18); });
+  pixText(String(maze.found), mx, 98, 3, 'center', '#ffd23f'); pixText('/' + maze.pairs, mx, 124, 2, 'center', '#e8e8ff');
+  maze.pops.forEach((p) => pixText(p.text, b.x + (p.x + 0.5) * b.cw, b.y + (p.y + 0.5) * b.ch - 20 - (50 - p.t) * 0.5, 2, 'center', p.color));
+  stageHud([{ t: fine ? L('Levanta tarjetas con el ratón, o flechas y espacio', 'Turn cards over with the mouse, or arrows and space') : L('Toca las tarjetas para levantarlas', 'Tap the cards to turn them over'), s: 2, gap: 2 },
+    { t: L('Encuentra las ' + maze.pairs + ' parejas', 'Find the ' + maze.pairs + ' pairs'), s: 2, gap: 2 },
+    { t: lap ? L('Ojo: al fallar, algunas se cambian de sitio', 'Careful: after a miss, some swap places') : L('Fíjate bien: al empezar las verás todas', 'Look closely: you will see them all at first'), s: 2, c: '#7fd0ff' }],
+  { clear: L('Todas las parejas!', 'Every pair found!') });
 }
